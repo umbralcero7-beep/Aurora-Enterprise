@@ -48,13 +48,17 @@ export function AppSidebar() {
   const { user } = useUser()
   const { t, language, setLanguage } = useLanguage()
 
+  const isSuperUser = user?.email?.toLowerCase() === 'umbralcero7@gmail.com';
+
   const userProfileRef = React.useMemo(() => {
     if (!db || !user?.email) return null
     return doc(db, "users", user.email.toLowerCase())
   }, [db, user?.email])
 
   const { data: profile } = useDoc(userProfileRef)
-  const role = profile?.role || 'WAITER'
+  
+  // Si no hay perfil pero es el superusuario, otorgar rol de SUPPORT
+  const role = profile?.role || (isSuperUser ? 'SUPPORT' : 'WAITER');
 
   const handleLogout = async () => {
     if (auth) {

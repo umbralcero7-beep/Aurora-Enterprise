@@ -57,7 +57,8 @@ export default function Dashboard() {
   const db = useFirestore();
   const router = useRouter();
 
-  // Usamos el email real del usuario de Google
+  const isSuperUser = user?.email?.toLowerCase() === 'umbralcero7@gmail.com';
+
   const userProfileRef = useMemo(() => {
     if (!db || !user?.email) return null;
     return doc(db, "users", user.email.toLowerCase());
@@ -66,12 +67,13 @@ export default function Dashboard() {
   const { data: profile, loading } = useDoc(userProfileRef);
 
   useEffect(() => {
-    if (!loading && profile) {
-      if (profile.role === 'WAITER' || profile.role === 'CASHIER') {
+    if (!loading) {
+      const currentRole = profile?.role || (isSuperUser ? 'SUPPORT' : null);
+      if (currentRole === 'WAITER' || currentRole === 'CASHIER') {
         router.push('/pos');
       }
     }
-  }, [profile, loading, router]);
+  }, [profile, loading, router, isSuperUser]);
 
   if (loading) {
     return (
@@ -82,7 +84,7 @@ export default function Dashboard() {
     );
   }
 
-  if (!profile) {
+  if (!profile && !isSuperUser) {
     return (
       <div className="h-full w-full flex flex-col items-center justify-center p-20 text-center space-y-6">
         <div className="bg-destructive/10 p-6 rounded-full">
@@ -113,8 +115,12 @@ export default function Dashboard() {
     <div className="p-8 space-y-8">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-headline font-bold text-primary">{t.dashboard.title}</h1>
-          <p className="text-muted-foreground">{t.dashboard.subtitle}</p>
+          <h1 className="text-3xl font-headline font-bold text-primary">
+            {isSuperUser && !profile ? "Bienvenido (Acceso Maestro)" : t.dashboard.title}
+          </h1>
+          <p className="text-muted-foreground">
+            {isSuperUser && !profile ? "Eres umbralcero7@gmail.com. Por favor regístrate formalmente en el panel de usuarios." : t.dashboard.subtitle}
+          </p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline">{t.common.export}</Button>
