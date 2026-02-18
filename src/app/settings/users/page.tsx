@@ -40,10 +40,8 @@ import {
   Copy,
   Check,
   ShieldAlert,
-  Info,
   Wrench,
   Key,
-  ChevronRight,
   ShieldCheck
 } from 'lucide-react';
 import { 
@@ -65,7 +63,6 @@ export default function UserManagementPage() {
   const [loading, setLoading] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  // Form State
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [role, setRole] = useState('WAITER');
@@ -83,7 +80,6 @@ export default function UserManagementPage() {
     setLoading(true);
     
     try {
-      // Sanitización estricta para el ID del documento
       const sanitizedId = username
         .toLowerCase()
         .trim()
@@ -114,7 +110,7 @@ export default function UserManagementPage() {
 
       toast({
         title: "Paso 1 Completado",
-        description: `Perfil "${sanitizedId}" guardado localmente. Ahora activa el Paso 2 en Firebase.`,
+        description: `Perfil de ${role} guardado. Ahora actívalo en Firebase.`,
       });
       
       setIsOpen(false);
@@ -132,7 +128,7 @@ export default function UserManagementPage() {
     setTimeout(() => setCopiedId(null), 2000);
     toast({
       title: "Copiado",
-      description: "Email técnico copiado para usar en la Consola de Firebase",
+      description: "Email técnico copiado correctamente.",
     });
   };
 
@@ -151,7 +147,7 @@ export default function UserManagementPage() {
             <Users className="h-8 w-8" />
             {t.nav.users}
           </h1>
-          <p className="text-muted-foreground">Gestiona quién accede al sistema y sus permisos operativos.</p>
+          <p className="text-muted-foreground">Gestiona el personal y los niveles de acceso al sistema.</p>
         </div>
         
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -164,26 +160,26 @@ export default function UserManagementPage() {
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 text-primary">
                 <UserPlus className="h-5 w-5" />
-                Registrar Nuevo Empleado
+                Registrar Nuevo Perfil
               </DialogTitle>
               <DialogDescription className="text-xs font-medium text-emerald-600 bg-emerald-50 p-2 rounded border border-emerald-100">
-                <strong>Paso 1:</strong> Crea el perfil en la base de datos de la aplicación.
+                <strong>Paso 1 de 2:</strong> Define los permisos en la base de datos de Aurora.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">
               <div className="space-y-2">
                 <Label className="text-xs font-bold uppercase tracking-wider">{t.users.username}</Label>
                 <Input 
-                  placeholder="ej: antonio.mesero" 
+                  placeholder="ej: soporte.tecnico" 
                   value={username} 
                   onChange={(e) => setUsername(e.target.value)}
                 />
-                <p className="text-[10px] text-muted-foreground">Este será el ID de acceso único.</p>
+                <p className="text-[10px] text-muted-foreground italic">Este será su ID de acceso.</p>
               </div>
               <div className="space-y-2">
-                <Label className="text-xs font-bold uppercase tracking-wider">Nombre del Empleado</Label>
+                <Label className="text-xs font-bold uppercase tracking-wider">Nombre Completo</Label>
                 <Input 
-                  placeholder="Antonio Rodríguez" 
+                  placeholder="Juan Pérez" 
                   value={displayName} 
                   onChange={(e) => setDisplayName(e.target.value)}
                 />
@@ -195,21 +191,21 @@ export default function UserManagementPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="ADMIN">Administrador (Control total)</SelectItem>
-                    <SelectItem value="WAITER">Mesero (Solo Pedidos/POS)</SelectItem>
-                    <SelectItem value="CASHIER">Cajero (POS y Facturas)</SelectItem>
-                    <SelectItem value="SUPPORT">Soporte Técnico (Mantenimiento)</SelectItem>
+                    <SelectItem value="SUPPORT">Soporte Técnico (Acceso Total + Mantenimiento)</SelectItem>
+                    <SelectItem value="ADMIN">Administrador (Gerente del Restaurante)</SelectItem>
+                    <SelectItem value="WAITER">Mesero (Toma de Pedidos)</SelectItem>
+                    <SelectItem value="CASHIER">Cajero (Facturación y Pagos)</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
                 <Label className="text-xs font-bold uppercase tracking-wider flex items-center gap-2">
                   <Mail className="h-4 w-4" />
-                  Email de Reportes (Solo para IA)
+                  Email de Reportes (Opcional)
                 </Label>
                 <Input 
                   type="email" 
-                  placeholder="empleado@ejemplo.com" 
+                  placeholder="soporte@empresa.com" 
                   value={reportEmail} 
                   onChange={(e) => setReportEmail(e.target.value)}
                 />
@@ -219,7 +215,7 @@ export default function UserManagementPage() {
               <Button variant="outline" onClick={() => setIsOpen(false)} className="flex-1">Cancelar</Button>
               <Button onClick={handleCreateUser} disabled={loading} className="bg-primary flex-1 font-bold">
                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Guardar Perfil (Paso 1)
+                Guardar Perfil
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -232,28 +228,28 @@ export default function UserManagementPage() {
             <CardHeader className="bg-muted/30 border-b py-4">
               <CardTitle className="text-lg flex items-center gap-2">
                 <ShieldCheck className="h-5 w-5 text-primary" />
-                Listado de Personal Activo
+                Personal Registrado
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
               <Table>
                 <TableHeader className="bg-muted/10">
                   <TableRow>
-                    <TableHead className="font-bold">Usuario</TableHead>
-                    <TableHead className="font-bold">Rol</TableHead>
-                    <TableHead className="font-bold">Email Técnico para Firebase (Paso 2)</TableHead>
+                    <TableHead className="font-bold">Username</TableHead>
+                    <TableHead className="font-bold">Rol en el Sistema</TableHead>
+                    <TableHead className="font-bold">Email Técnico para Firebase</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {usersLoading ? (
                     <TableRow><TableCell colSpan={3} className="text-center py-20"><Loader2 className="h-8 w-8 animate-spin mx-auto text-primary"/></TableCell></TableRow>
                   ) : users?.length === 0 ? (
-                    <TableRow><TableCell colSpan={3} className="text-center py-20 text-muted-foreground italic">No hay usuarios registrados. Comienza agregando uno arriba.</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={3} className="text-center py-20 text-muted-foreground italic">No hay perfiles creados aún.</TableCell></TableRow>
                   ) : users?.map((u) => (
                     <TableRow key={u.id} className="hover:bg-muted/50 transition-colors">
                       <TableCell className="font-bold text-primary">@{u.username}</TableCell>
                       <TableCell>
-                        <Badge variant={u.role === 'ADMIN' ? 'default' : u.role === 'SUPPORT' ? 'secondary' : 'outline'} className="font-bold px-2 py-0.5">
+                        <Badge variant={u.role === 'SUPPORT' ? 'secondary' : u.role === 'ADMIN' ? 'default' : 'outline'} className="font-bold px-2 py-0.5">
                           {u.role === 'SUPPORT' && <Wrench className="mr-1 h-3 w-3" />}
                           {u.role}
                         </Badge>
@@ -266,7 +262,7 @@ export default function UserManagementPage() {
                             size="icon" 
                             className="h-7 w-7 hover:bg-primary/10" 
                             onClick={() => copyToClipboard(`${u.username}@aurora.internal`)}
-                            title="Copiar email para Firebase"
+                            title="Copiar email técnico"
                           >
                             {copiedId === `${u.username}@aurora.internal` ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4 text-muted-foreground" />}
                           </Button>
@@ -284,39 +280,39 @@ export default function UserManagementPage() {
           <Card className="bg-blue-50 border-blue-200 border-l-4 border-l-blue-500 shadow-sm">
             <CardHeader className="pb-2">
               <CardTitle className="text-blue-800 flex items-center gap-2 font-bold text-lg">
-                <Key className="h-5 w-5" />
-                Guía de Activación
+                <ShieldAlert className="h-5 w-5" />
+                Cómo crear un Soporte
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
-              <div className="space-y-5">
+              <div className="space-y-4">
                 <div className="flex gap-3">
-                  <div className="h-7 w-7 rounded-full bg-blue-200 text-blue-800 flex items-center justify-center shrink-0 font-black text-xs">1</div>
+                  <div className="h-6 w-6 rounded-full bg-blue-200 text-blue-800 flex items-center justify-center shrink-0 font-bold text-xs">1</div>
                   <p className="text-[11px] text-blue-900 leading-relaxed">
-                    <strong>Paso 1 (App):</strong> Crea el perfil arriba. El sistema guardará sus permisos (Mesero, Cajero, etc.).
+                    <strong>Paso 1 (App):</strong> Crea el perfil arriba seleccionando el rol <strong>Soporte Técnico</strong>.
                   </p>
                 </div>
                 <div className="flex gap-3">
-                  <div className="h-7 w-7 rounded-full bg-blue-200 text-blue-800 flex items-center justify-center shrink-0 font-black text-xs">2</div>
-                  <div className="space-y-3">
+                  <div className="h-6 w-6 rounded-full bg-blue-200 text-blue-800 flex items-center justify-center shrink-0 font-bold text-xs">2</div>
+                  <div className="space-y-2">
                     <p className="text-[11px] text-blue-900 leading-relaxed">
-                      <strong>Paso 2 (Firebase):</strong> Ve a la Consola y registra el <strong>Email Técnico</strong> para que puedan loguearse.
+                      <strong>Paso 2 (Consola):</strong> Registra el <strong>Email Técnico</strong> y contraseña en Firebase Auth.
                     </p>
                     <Button variant="default" size="sm" className="w-full bg-blue-600 hover:bg-blue-700 h-9 text-xs font-bold" asChild>
-                      <a href="https://console.firebase.google.com/u/0/project/_/authentication/users" target="_blank">
-                        <ExternalLink className="mr-2 h-4 w-4" /> Abrir Consola Firebase
+                      <a href="https://console.firebase.google.com/u/0/project/_/authentication/users" target="_blank" rel="noopener noreferrer">
+                        <ExternalLink className="mr-2 h-4 w-4" /> Consola de Firebase
                       </a>
                     </Button>
                   </div>
                 </div>
               </div>
 
-              <div className="p-4 bg-white/80 rounded-xl border border-blue-100 space-y-3 shadow-inner">
+              <div className="p-3 bg-white/80 rounded-lg border border-blue-100 space-y-2 shadow-inner">
                 <p className="text-[10px] font-bold text-blue-800 uppercase tracking-widest flex items-center gap-2">
-                  <ShieldAlert className="h-4 w-4" /> Importante
+                  <Key className="h-3 w-3" /> Nota de Seguridad
                 </p>
-                <p className="text-[11px] text-blue-700 italic leading-relaxed">
-                  Si un usuario recibe "Credenciales inválidas", es porque el Paso 2 no se ha completado correctamente en la consola de Google.
+                <p className="text-[10px] text-blue-700 leading-relaxed">
+                  El rol de soporte tiene acceso a la gestión de todos los usuarios y configuración del sistema. Úsalo con precaución.
                 </p>
               </div>
             </CardContent>
