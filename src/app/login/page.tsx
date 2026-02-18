@@ -28,16 +28,20 @@ export default function LoginPage() {
     setError(null);
 
     try {
-      // El sistema usa un sufijo interno para permitir login solo por username.
-      const internalEmail = `${username.toLowerCase().trim()}@aurora.internal`;
+      // Transformamos el username exactamente igual que en la creación:
+      // minúsculas, sin espacios al inicio/final y reemplazando espacios internos por puntos.
+      const sanitizedUsername = username.toLowerCase().trim().replace(/\s+/g, '.');
+      const internalEmail = `${sanitizedUsername}@aurora.internal`;
+      
       await signInWithEmailAndPassword(auth, internalEmail, password);
       router.push('/');
     } catch (err: any) {
-      console.error('Error de login:', err.code, err.message);
-      if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found') {
-        setError("Usuario o contraseña incorrectos. Si acabas de crear el usuario, asegúrate de haberlo activado también en la Consola de Firebase con el dominio @aurora.internal.");
+      if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
+        setError("Usuario o contraseña incorrectos. Verifica que el usuario haya sido activado en la Consola de Firebase con el dominio @aurora.internal.");
+      } else if (err.code === 'auth/invalid-email') {
+        setError("El nombre de usuario tiene un formato no permitido.");
       } else {
-        setError(t.login.error);
+        setError(t.login.error || "Ocurrió un error inesperado al intentar acceder.");
       }
     } finally {
       setLoading(false);
