@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Utensils, LogIn, AlertCircle, ShieldAlert, Info } from 'lucide-react';
+import { Utensils, LogIn, AlertCircle, ShieldAlert, Info, HelpCircle } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export default function LoginPage() {
@@ -17,6 +17,7 @@ export default function LoginPage() {
   const auth = useAuth();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
+  const [debugEmail, setDebugEmail] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -26,18 +27,22 @@ export default function LoginPage() {
     if (!auth) return;
     setLoading(true);
     setError(null);
+    setDebugEmail(null);
 
+    // Transformamos el username exactamente igual que en la creación:
+    // minúsculas, sin espacios al inicio/final y reemplazando espacios internos por puntos.
+    const sanitizedUsername = username.toLowerCase().trim().replace(/\s+/g, '.');
+    const internalEmail = `${sanitizedUsername}@aurora.internal`;
+    
     try {
-      // Transformamos el username exactamente igual que en la creación:
-      // minúsculas, sin espacios al inicio/final y reemplazando espacios internos por puntos.
-      const sanitizedUsername = username.toLowerCase().trim().replace(/\s+/g, '.');
-      const internalEmail = `${sanitizedUsername}@aurora.internal`;
-      
       await signInWithEmailAndPassword(auth, internalEmail, password);
       router.push('/');
     } catch (err: any) {
+      console.error('Login Error:', err.code);
+      setDebugEmail(internalEmail);
+      
       if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
-        setError("Usuario o contraseña incorrectos. Verifica que el usuario haya sido activado en la Consola de Firebase con el dominio @aurora.internal.");
+        setError("Usuario o contraseña incorrectos.");
       } else if (err.code === 'auth/invalid-email') {
         setError("El nombre de usuario tiene un formato no permitido.");
       } else {
@@ -67,11 +72,25 @@ export default function LoginPage() {
         <CardContent>
           <form onSubmit={handleLogin} className="space-y-4">
             {error && (
-              <Alert variant="destructive">
-                <AlertCircle className="h-4 w-4" />
-                <AlertTitle>Error de Acceso</AlertTitle>
-                <AlertDescription className="text-xs">{error}</AlertDescription>
-              </Alert>
+              <div className="space-y-3">
+                <Alert variant="destructive">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertTitle>Error de Acceso</AlertTitle>
+                  <AlertDescription className="text-xs">{error}</AlertDescription>
+                </Alert>
+                
+                <div className="bg-orange-50 border border-orange-200 p-3 rounded-lg text-[11px] text-orange-900 leading-relaxed animate-in fade-in zoom-in duration-300">
+                  <div className="flex items-center gap-2 mb-1 font-bold">
+                    <HelpCircle className="h-3 w-3" />
+                    ¿Cómo solucionarlo?
+                  </div>
+                  <ol className="list-decimal list-inside space-y-1">
+                    <li>Verifica que el usuario <strong>{debugEmail}</strong> exista en la sección "Authentication" de tu Consola de Firebase.</li>
+                    <li>Si no existe, agrégalo manualmente con ese email exacto y una contraseña.</li>
+                    <li>Asegúrate de haber habilitado el método "Correo/Contraseña" en Firebase.</li>
+                  </ol>
+                </div>
+              </div>
             )}
             <div className="space-y-2">
               <Label htmlFor="username">{t.login.username}</Label>
@@ -98,7 +117,7 @@ export default function LoginPage() {
             </div>
             <Button 
               type="submit"
-              className="w-full h-12 text-lg font-bold mt-2" 
+              className="w-full h-12 text-lg font-bold mt-2 shadow-lg" 
               disabled={loading}
             >
               {loading ? (
@@ -112,18 +131,11 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <div className="mt-8 space-y-4">
-            <div className="p-4 bg-blue-50 border border-blue-100 rounded-lg flex gap-3">
-              <Info className="h-5 w-5 text-blue-600 shrink-0" />
-              <div className="text-xs text-blue-800 leading-relaxed">
-                <strong>¿No puedes entrar?</strong> El administrador debe crear tu usuario primero en la app y luego activarlo en la consola de soporte.
-              </div>
-            </div>
-
-            <div className="p-4 bg-orange-50 border border-orange-100 rounded-lg flex gap-3">
-              <ShieldAlert className="h-5 w-5 text-orange-600 shrink-0" />
-              <div className="text-xs text-orange-800 leading-relaxed">
-                <strong>Nota para Administrador:</strong> Asegúrate de haber habilitado "Correo/Contraseña" en Firebase Console &gt; Authentication.
+          <div className="mt-8 space-y-4 border-t pt-6">
+            <div className="flex items-start gap-3 p-3 bg-blue-50/50 rounded-lg">
+              <Info className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
+              <div className="text-[10px] text-blue-800 leading-relaxed">
+                <strong>Nota técnica:</strong> El sistema usa un dominio interno (@aurora.internal) para permitir accesos por nombre de usuario sin requerir emails reales del personal.
               </div>
             </div>
           </div>
