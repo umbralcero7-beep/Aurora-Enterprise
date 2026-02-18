@@ -1,4 +1,3 @@
-
 "use client"
 
 import { 
@@ -9,7 +8,8 @@ import {
   ArrowDownRight, 
   DollarSign, 
   Loader2,
-  UserX
+  UserX,
+  ShieldCheck
 } from "lucide-react"
 import { 
   Card, 
@@ -56,7 +56,7 @@ export default function Dashboard() {
   const db = useFirestore();
   const router = useRouter();
 
-  // Extraemos el username del email técnico (ej: antonio@aurora.internal -> antonio)
+  // Identificamos al usuario por la parte local de su email técnico
   const username = useMemo(() => {
     if (!user?.email) return null;
     return user.email.split('@')[0];
@@ -71,7 +71,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (!loading && profile) {
-      // Redirección inmediata según el rol
+      // Redirección inmediata según el rol para agilizar la operativa
       if (profile.role === 'WAITER' || profile.role === 'CASHIER') {
         router.push('/pos');
       }
@@ -82,44 +82,42 @@ export default function Dashboard() {
     return (
       <div className="h-full w-full flex flex-col items-center justify-center p-20 gap-4 text-primary">
         <Loader2 className="h-10 w-10 animate-spin" />
-        <p className="font-bold text-lg animate-pulse">Sincronizando privilegios...</p>
+        <p className="font-bold text-lg animate-pulse">Sincronizando perfil de {username}...</p>
       </div>
     );
   }
 
-  // Caso: El usuario existe en Auth pero no tiene perfil en Firestore (Paso 1 no completado)
+  // Caso: No hay perfil en Firestore (Paso 1 no realizado)
   if (!profile) {
     return (
-      <div className="h-full w-full flex flex-col items-center justify-center p-20 text-center space-y-4">
-        <div className="bg-destructive/10 p-4 rounded-full">
+      <div className="h-full w-full flex flex-col items-center justify-center p-20 text-center space-y-6">
+        <div className="bg-destructive/10 p-6 rounded-full">
           <UserX className="h-12 w-12 text-destructive" />
         </div>
-        <div className="max-w-md space-y-2">
-          <h2 className="text-2xl font-bold text-primary">Perfil no encontrado</h2>
+        <div className="max-w-md space-y-4">
+          <h2 className="text-3xl font-headline font-bold text-primary text-balance">Perfil no configurado</h2>
           <p className="text-muted-foreground">
-            Hola <strong>{username}</strong>, tu cuenta de acceso funciona, pero no tienes un perfil de empleado asignado en la base de datos.
+            El usuario <strong>{username}</strong> está autenticado, pero falta completar su registro en el sistema.
           </p>
-          <div className="p-4 bg-muted rounded-lg text-sm text-left border-l-4 border-l-primary">
-            <p className="font-bold mb-1">¿Cómo solucionar esto?</p>
-            <p>Pide a un administrador que te agregue en la sección de <strong>Gestión de Usuarios</strong> de la app usando el nombre de usuario: <code className="bg-primary/10 px-1 rounded font-bold">{username}</code></p>
+          <div className="p-5 bg-card border rounded-xl shadow-sm text-left border-l-4 border-l-primary space-y-3">
+            <p className="font-bold text-sm text-primary flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4" /> Instrucciones para el Administrador:
+            </p>
+            <ol className="text-xs space-y-2 list-decimal list-inside text-muted-foreground leading-relaxed">
+              <li>Inicia sesión con una cuenta de <strong>ADMIN</strong> o <strong>SUPPORT</strong>.</li>
+              <li>Ve a <strong>Gestión de Usuarios</strong>.</li>
+              <li>Agrega un nuevo empleado con el nombre exacto: <code className="bg-primary/10 px-1 rounded font-bold text-primary">{username}</code></li>
+            </ol>
           </div>
-          <Button variant="outline" onClick={() => window.location.reload()} className="mt-4">
-            Reintentar acceso
+          <Button variant="outline" onClick={() => window.location.reload()} className="w-full h-11">
+            Verificar nuevamente
           </Button>
         </div>
       </div>
     );
   }
 
-  // Si no es Admin/Support, no mostramos el dashboard (ya debería haber sido redirigido o mostrado el error de arriba)
-  if (!['ADMIN', 'SUPPORT'].includes(profile.role)) {
-    return (
-      <div className="h-full w-full flex items-center justify-center p-20 text-muted-foreground italic">
-        Redirigiendo a tu módulo de trabajo...
-      </div>
-    );
-  }
-
+  // Los ADMIN y SUPPORT ven el Dashboard principal
   return (
     <div className="p-8 space-y-8">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
