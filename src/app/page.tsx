@@ -1,3 +1,4 @@
+
 "use client"
 
 import { 
@@ -7,7 +8,8 @@ import {
   ArrowUpRight, 
   ArrowDownRight, 
   DollarSign, 
-  Loader2
+  Loader2,
+  UserX
 } from "lucide-react"
 import { 
   Card, 
@@ -54,7 +56,11 @@ export default function Dashboard() {
   const db = useFirestore();
   const router = useRouter();
 
-  const username = user?.email?.split('@')[0];
+  // Extraemos el username del email técnico (ej: antonio@aurora.internal -> antonio)
+  const username = useMemo(() => {
+    if (!user?.email) return null;
+    return user.email.split('@')[0];
+  }, [user]);
   
   const userProfileRef = useMemo(() => {
     if (!db || !username) return null;
@@ -81,8 +87,32 @@ export default function Dashboard() {
     );
   }
 
-  // Si no hay perfil o no es Admin/Support, no mostramos nada mientras redirige
-  if (!profile || !['ADMIN', 'SUPPORT'].includes(profile.role)) {
+  // Caso: El usuario existe en Auth pero no tiene perfil en Firestore (Paso 1 no completado)
+  if (!profile) {
+    return (
+      <div className="h-full w-full flex flex-col items-center justify-center p-20 text-center space-y-4">
+        <div className="bg-destructive/10 p-4 rounded-full">
+          <UserX className="h-12 w-12 text-destructive" />
+        </div>
+        <div className="max-w-md space-y-2">
+          <h2 className="text-2xl font-bold text-primary">Perfil no encontrado</h2>
+          <p className="text-muted-foreground">
+            Hola <strong>{username}</strong>, tu cuenta de acceso funciona, pero no tienes un perfil de empleado asignado en la base de datos.
+          </p>
+          <div className="p-4 bg-muted rounded-lg text-sm text-left border-l-4 border-l-primary">
+            <p className="font-bold mb-1">¿Cómo solucionar esto?</p>
+            <p>Pide a un administrador que te agregue en la sección de <strong>Gestión de Usuarios</strong> de la app usando el nombre de usuario: <code className="bg-primary/10 px-1 rounded font-bold">{username}</code></p>
+          </div>
+          <Button variant="outline" onClick={() => window.location.reload()} className="mt-4">
+            Reintentar acceso
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  // Si no es Admin/Support, no mostramos el dashboard (ya debería haber sido redirigido o mostrado el error de arriba)
+  if (!['ADMIN', 'SUPPORT'].includes(profile.role)) {
     return (
       <div className="h-full w-full flex items-center justify-center p-20 text-muted-foreground italic">
         Redirigiendo a tu módulo de trabajo...
