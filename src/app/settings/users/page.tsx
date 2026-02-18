@@ -39,7 +39,9 @@ import {
   UserPlus, 
   Loader2,
   Settings2,
-  Wrench
+  Wrench,
+  Key,
+  Info
 } from 'lucide-react';
 import { 
   Dialog, 
@@ -49,6 +51,7 @@ import {
   DialogTrigger,
   DialogFooter
 } from '@/components/ui/dialog';
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 export default function UserManagementPage() {
   const { t } = useLanguage();
@@ -61,6 +64,7 @@ export default function UserManagementPage() {
   const [displayName, setDisplayName] = useState('');
   const [role, setRole] = useState('WAITER');
   const [reportEmail, setReportEmail] = useState('');
+  const [password, setPassword] = useState('');
 
   const usersRef = useMemo(() => {
     if (!db) return null;
@@ -100,6 +104,7 @@ export default function UserManagementPage() {
     setDisplayName('');
     setRole('WAITER');
     setReportEmail('');
+    setPassword('');
   };
 
   const getRoleIcon = (role: string) => {
@@ -139,6 +144,20 @@ export default function UserManagementPage() {
                   value={username} 
                   onChange={(e) => setUsername(e.target.value)}
                 />
+              </div>
+              <div className="space-y-2">
+                <Label>{t.users.password}</Label>
+                <div className="relative">
+                  <Key className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input 
+                    type="password"
+                    placeholder="••••••••" 
+                    className="pl-10"
+                    value={password} 
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                </div>
+                <p className="text-[10px] text-muted-foreground italic">{t.users.passwordHint}</p>
               </div>
               <div className="space-y-2">
                 <Label>Nombre Completo</Label>
@@ -186,6 +205,14 @@ export default function UserManagementPage() {
           </DialogContent>
         </Dialog>
       </div>
+
+      <Alert className="bg-blue-50 border-blue-200">
+        <Info className="h-4 w-4 text-blue-700" />
+        <AlertTitle className="text-blue-800 font-bold">Instrucción para Administrador</AlertTitle>
+        <AlertDescription className="text-blue-700">
+          Para activar el acceso de un nuevo empleado, crea primero el perfil aquí y luego registra la credencial en <strong>Firebase Console > Authentication</strong> usando el formato: <code>{username || 'usuario'}@aurora.internal</code> y la clave elegida.
+        </AlertDescription>
+      </Alert>
 
       <Card>
         <CardContent className="p-0">
