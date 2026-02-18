@@ -41,7 +41,8 @@ import {
   Settings2,
   Wrench,
   Key,
-  Info
+  Info,
+  ExternalLink
 } from 'lucide-react';
 import { 
   Dialog, 
@@ -208,10 +209,29 @@ export default function UserManagementPage() {
 
       <Alert className="bg-blue-50 border-blue-200">
         <Info className="h-4 w-4 text-blue-700" />
-        <AlertTitle className="text-blue-800 font-bold">Instrucción para Administrador</AlertTitle>
-        <AlertDescription className="text-blue-700">
-          Para activar el acceso de un nuevo empleado, crea primero el perfil aquí y luego registra la credencial en <strong>Firebase Console > Authentication</strong> usando el formato: <code>{username || 'usuario'}@aurora.internal</code> y la clave elegida.
-        </AlertDescription>
+        <div className="flex-1">
+          <AlertTitle className="text-blue-800 font-bold">Instrucción para Administrador</AlertTitle>
+          <AlertDescription className="text-blue-700 space-y-2">
+            <p>
+              Para activar el acceso de un nuevo empleado, crea primero el perfil aquí y luego registra la credencial en la sección de **Authentication** de tu consola de Firebase.
+            </p>
+            <div className="flex items-center gap-4 mt-2">
+              <code className="bg-blue-100 px-2 py-1 rounded text-xs">
+                {username || 'usuario'}@aurora.internal
+              </code>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="h-8 text-xs border-blue-300 text-blue-700 hover:bg-blue-100"
+                asChild
+              >
+                <a href="https://console.firebase.google.com/u/0/project/_/authentication/providers" target="_blank" rel="noopener noreferrer">
+                  <ExternalLink className="mr-2 h-3 w-3" /> Abrir Consola de Firebase
+                </a>
+              </Button>
+            </div>
+          </AlertDescription>
+        </div>
       </Alert>
 
       <Card>
@@ -295,7 +315,7 @@ export default function UserManagementPage() {
           </CardHeader>
           <CardContent>
             <p className="text-sm text-orange-800 leading-relaxed">
-              El rol <strong>SUPPORT</strong> está diseñado para personal técnico. Permite el acceso total a la configuración del sistema para resolver incidencias sin afectar las estadísticas operativas del restaurante.
+              El rol <strong>SUPPORT</strong> está diseñado para personal técnico. Permite el acceso total a la configuración del sistema para resolver icidencias sin afectar las estadísticas operativas del restaurante.
             </p>
           </CardContent>
         </Card>
