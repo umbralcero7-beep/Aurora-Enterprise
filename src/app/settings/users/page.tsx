@@ -38,7 +38,8 @@ import {
   Mail, 
   UserPlus, 
   Loader2,
-  Settings2
+  Settings2,
+  Wrench
 } from 'lucide-react';
 import { 
   Dialog, 
@@ -73,10 +74,6 @@ export default function UserManagementPage() {
     setLoading(true);
     
     try {
-      // Nota: En Firebase Client SDK no podemos crear la cuenta de Auth directamente para otro.
-      // En una app real esto se haría vía Cloud Function (Admin SDK).
-      // Para este prototipo, guardamos el perfil. El usuario deberá tener su cuenta de Auth
-      // previamente creada o vinculada.
       const userId = username.toLowerCase().trim();
       const userRef = doc(db, 'users', userId);
       
@@ -103,6 +100,11 @@ export default function UserManagementPage() {
     setDisplayName('');
     setRole('WAITER');
     setReportEmail('');
+  };
+
+  const getRoleIcon = (role: string) => {
+    if (role === 'SUPPORT') return <Wrench className="h-3 w-3" />;
+    return <ShieldCheck className="h-3 w-3" />;
   };
 
   return (
@@ -153,9 +155,10 @@ export default function UserManagementPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="ADMIN">Administrador / Gerente</SelectItem>
-                    <SelectItem value="WAITER">Mesero / Atencion</SelectItem>
-                    <SelectItem value="CASHIER">Cajero / Facturación</SelectItem>
+                    <SelectItem value="ADMIN">{t.users.roles.admin}</SelectItem>
+                    <SelectItem value="WAITER">{t.users.roles.waiter}</SelectItem>
+                    <SelectItem value="CASHIER">{t.users.roles.cashier}</SelectItem>
+                    <SelectItem value="SUPPORT">{t.users.roles.support}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -218,8 +221,11 @@ export default function UserManagementPage() {
                     <TableCell className="font-mono text-sm font-bold text-primary">@{user.username}</TableCell>
                     <TableCell className="font-medium">{user.displayName}</TableCell>
                     <TableCell>
-                      <Badge variant={user.role === 'ADMIN' ? 'default' : 'outline'} className="flex w-fit items-center gap-1">
-                        <ShieldCheck className="h-3 w-3" />
+                      <Badge 
+                        variant={user.role === 'ADMIN' || user.role === 'SUPPORT' ? 'default' : 'outline'} 
+                        className={`flex w-fit items-center gap-1 ${user.role === 'SUPPORT' ? 'bg-orange-600 text-white' : ''}`}
+                      >
+                        {getRoleIcon(user.role)}
                         {user.role}
                       </Badge>
                     </TableCell>
@@ -253,16 +259,16 @@ export default function UserManagementPage() {
             </p>
           </CardContent>
         </Card>
-        <Card className="bg-secondary/5 border-secondary/10">
+        <Card className="bg-orange-50 border-orange-100">
           <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2 text-secondary">
-              <ShieldCheck className="h-5 w-5" />
-              Seguridad de Accesos
+            <CardTitle className="text-lg flex items-center gap-2 text-orange-700">
+              <Wrench className="h-5 w-5" />
+              Soporte Técnico
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              Los usuarios solo pueden acceder con su nombre de usuario. El sistema de IA monitorea el origen de cada login para prevenir accesos no autorizados fuera de la red del restaurante.
+            <p className="text-sm text-orange-800 leading-relaxed">
+              El rol <strong>SUPPORT</strong> está diseñado para personal técnico. Permite el acceso total a la configuración del sistema para resolver incidencias sin afectar las estadísticas operativas del restaurante.
             </p>
           </CardContent>
         </Card>

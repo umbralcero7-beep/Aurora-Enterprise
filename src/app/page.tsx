@@ -60,16 +60,13 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (!loading && profile) {
-      // Redirección automática basada en rol al entrar al Dashboard
-      if (profile.role === 'WAITER') {
+      if (profile.role === 'WAITER' || profile.role === 'CASHIER') {
         router.push('/pos');
-      } else if (profile.role === 'CASHIER') {
-        router.push('/pos'); // O /invoices según prefieras
       }
     }
   }, [profile, loading, router]);
 
-  if (loading || (profile && profile.role !== 'ADMIN')) {
+  if (loading || (profile && !['ADMIN', 'SUPPORT'].includes(profile.role))) {
     return (
       <div className="p-8 flex items-center justify-center h-full">
         <p className="text-muted-foreground">{t.common.loading}</p>

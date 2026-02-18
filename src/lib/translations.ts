@@ -35,7 +35,13 @@ export const translations = {
       create: "Create User",
       save: "Save Changes",
       delete: "Remove Access",
-      emailHint: "Used only for AI reports and audits."
+      emailHint: "Used only for AI reports and audits.",
+      roles: {
+        admin: "Administrator / Manager",
+        waiter: "Waiter / Service",
+        cashier: "Cashier / Billing",
+        support: "Technical Support"
+      }
     },
     dashboard: {
       title: "Operation Control",
@@ -117,7 +123,13 @@ export const translations = {
       create: "Crear Usuario",
       save: "Guardar Cambios",
       delete: "Eliminar Acceso",
-      emailHint: "Usado solo para reportes y auditorías de IA."
+      emailHint: "Usado solo para reportes y auditorías de IA.",
+      roles: {
+        admin: "Administrador / Gerente",
+        waiter: "Mesero / Atención",
+        cashier: "Cajero / Facturación",
+        support: "Soporte Técnico"
+      }
     },
     dashboard: {
       title: "Control de Operaciones",

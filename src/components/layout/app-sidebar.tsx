@@ -13,7 +13,8 @@ import {
   Clock,
   ClipboardList,
   User,
-  Users
+  Users,
+  Wrench
 } from "lucide-react"
 
 import {
@@ -50,7 +51,6 @@ export function AppSidebar() {
 
   const userProfileRef = React.useMemo(() => {
     if (!db || !user) return null
-    // Si el usuario se logueó con username, el UID es su username o un ID asociado
     return doc(db, "users", user.uid)
   }, [db, user])
 
@@ -64,56 +64,56 @@ export function AppSidebar() {
     }
   }
 
-  const canAccess = (roles: string[]) => roles.includes(role)
+  const canAccess = (roles: string[]) => roles.includes(role) || role === 'SUPPORT'
 
   const navigation = [
     {
       title: t.nav.dashboard,
       url: "/",
       icon: LayoutDashboard,
-      roles: ['ADMIN']
+      roles: ['ADMIN', 'SUPPORT']
     },
     {
       title: t.nav.pos,
       url: "/pos",
       icon: ShoppingCart,
-      roles: ['ADMIN', 'WAITER', 'CASHIER']
+      roles: ['ADMIN', 'WAITER', 'CASHIER', 'SUPPORT']
     },
     {
       title: t.nav.users,
       url: "/settings/users",
       icon: Users,
-      roles: ['ADMIN']
+      roles: ['ADMIN', 'SUPPORT']
     },
     {
       title: t.nav.menu,
       url: "/inventory",
       icon: Utensils,
-      roles: ['ADMIN']
+      roles: ['ADMIN', 'SUPPORT']
     },
     {
       title: t.nav.orders,
       url: "/orders",
       icon: Clock,
-      roles: ['ADMIN', 'WAITER']
+      roles: ['ADMIN', 'WAITER', 'SUPPORT']
     },
     {
       title: t.nav.invoices,
       url: "/invoices",
       icon: FileText,
-      roles: ['ADMIN', 'CASHIER']
+      roles: ['ADMIN', 'CASHIER', 'SUPPORT']
     },
     {
       title: t.nav.reports,
       url: "/reports",
       icon: ClipboardList,
-      roles: ['ADMIN']
+      roles: ['ADMIN', 'SUPPORT']
     },
     {
       title: t.nav.settings,
       url: "/settings",
       icon: Settings,
-      roles: ['ADMIN']
+      roles: ['ADMIN', 'SUPPORT']
     },
   ]
 
@@ -123,7 +123,7 @@ export function AppSidebar() {
     const currentItem = navigation.find(n => n.url === pathname)
     if (currentItem && !canAccess(currentItem.roles)) {
       if (role === 'WAITER') router.push('/pos')
-      else if (role === 'CASHIER') router.push('/invoices')
+      else if (role === 'CASHIER') router.push('/pos')
       else router.push('/')
     }
   }, [pathname, role])
@@ -168,13 +168,15 @@ export function AppSidebar() {
           <SidebarMenuItem>
             <div className="flex items-center gap-3 p-2 group-data-[collapsible=icon]:hidden">
               <Avatar className="h-8 w-8 border">
-                <AvatarFallback className="bg-primary text-primary-foreground text-xs font-bold">
-                  {profile?.username?.charAt(0).toUpperCase() || <User className="h-4 w-4" />}
+                <AvatarFallback className={`${role === 'SUPPORT' ? 'bg-orange-600' : 'bg-primary'} text-primary-foreground text-xs font-bold`}>
+                  {role === 'SUPPORT' ? <Wrench className="h-4 w-4" /> : (profile?.username?.charAt(0).toUpperCase() || <User className="h-4 w-4" />)}
                 </AvatarFallback>
               </Avatar>
               <div className="flex flex-col overflow-hidden">
                 <span className="text-sm font-bold truncate">{profile?.displayName || profile?.username}</span>
-                <span className="text-[10px] text-muted-foreground uppercase font-black tracking-widest">{role}</span>
+                <span className={`text-[10px] uppercase font-black tracking-widest ${role === 'SUPPORT' ? 'text-orange-600' : 'text-muted-foreground'}`}>
+                  {role}
+                </span>
               </div>
             </div>
           </SidebarMenuItem>
