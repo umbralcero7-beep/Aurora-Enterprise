@@ -1,13 +1,13 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/firebase';
 import { signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Utensils, LogIn, AlertCircle, ShieldCheck } from 'lucide-react';
+import { Utensils, LogIn, AlertCircle, ShieldCheck, Globe } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export default function LoginPage() {
@@ -15,6 +15,13 @@ export default function LoginPage() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [currentDomain, setCurrentDomain] = useState('');
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setCurrentDomain(window.location.hostname);
+    }
+  }, []);
 
   const handleGoogleLogin = async () => {
     if (!auth) return;
@@ -28,7 +35,11 @@ export default function LoginPage() {
       router.push('/');
     } catch (err: any) {
       console.error('Login Error:', err);
-      setError("No se pudo iniciar sesión con Google. Intenta de nuevo.");
+      if (err.code === 'auth/unauthorized-domain') {
+        setError("unauthorized-domain");
+      } else {
+        setError("No se pudo iniciar sesión con Google. Intenta de nuevo.");
+      }
     } finally {
       setLoading(false);
     }
@@ -51,7 +62,25 @@ export default function LoginPage() {
           </div>
         </CardHeader>
         <CardContent className="space-y-6">
-          {error && (
+          {error === "unauthorized-domain" ? (
+            <Alert variant="destructive" className="bg-destructive/10 border-destructive/20 text-destructive">
+              <Globe className="h-4 w-4" />
+              <AlertTitle className="font-bold">Dominio no Autorizado</AlertTitle>
+              <AlertDescription className="space-y-3 mt-2 text-xs">
+                <p>Firebase no permite el login desde este dominio todavía.</p>
+                <div className="p-2 bg-background/50 rounded border border-destructive/20 font-mono break-all select-all">
+                  {currentDomain}
+                </div>
+                <p className="font-bold">Instrucciones:</p>
+                <ol className="list-decimal pl-4 space-y-1">
+                  <li>Ve a la <b>Consola de Firebase</b>.</li>
+                  <li>Sección <b>Authentication</b> &gt; <b>Settings</b>.</li>
+                  <li>Busca <b>Authorized domains</b>.</li>
+                  <li>Haz clic en <b>Add domain</b> y pega el dominio de arriba.</li>
+                </ol>
+              </AlertDescription>
+            </Alert>
+          ) : error && (
             <Alert variant="destructive">
               <AlertCircle className="h-4 w-4" />
               <AlertTitle>Error de Acceso</AlertTitle>
@@ -64,7 +93,6 @@ export default function LoginPage() {
             className="w-full h-14 text-lg font-bold shadow-lg flex items-center justify-center gap-3 bg-white text-black hover:bg-gray-50 border border-gray-200"
             disabled={loading}
           >
-            <img src="https://www.gstatic.com/firebase/anonymous-scan.png" className="h-6 w-6 hidden" alt="" />
             <svg className="h-6 w-6" viewBox="0 0 24 24">
               <path
                 d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -90,7 +118,7 @@ export default function LoginPage() {
             <div className="flex items-start gap-3 p-3 bg-blue-50/50 rounded-lg border border-blue-100">
               <ShieldCheck className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
               <div className="text-[10px] text-blue-800 leading-relaxed">
-                <strong>Nota:</strong> Tu administrador debe haber registrado tu correo de Gmail previamente en la sección de usuarios para que puedas acceder.
+                <strong>Importante:</strong> Tu administrador debe haber autorizado tu email de Gmail en el sistema para permitirte el acceso.
               </div>
             </div>
           </div>
