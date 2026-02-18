@@ -29,16 +29,13 @@ export default function LoginPage() {
 
     try {
       // El sistema usa un sufijo interno para permitir login solo por username.
-      // Es vital que este usuario exista en la consola de Firebase con este formato.
       const internalEmail = `${username.toLowerCase().trim()}@aurora.internal`;
       await signInWithEmailAndPassword(auth, internalEmail, password);
       router.push('/');
     } catch (err: any) {
       console.error('Error de login:', err.code, err.message);
-      if (err.code === 'auth/invalid-credential') {
-        setError("Usuario o contraseña incorrectos. Si acabas de crear el usuario, asegúrate de haberlo registrado también en la Consola de Firebase con el dominio @aurora.internal.");
-      } else if (err.code === 'auth/user-not-found') {
-        setError("El usuario no existe. Debe ser creado primero por un administrador.");
+      if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found') {
+        setError("Usuario o contraseña incorrectos. Si acabas de crear el usuario, asegúrate de haberlo activado también en la Consola de Firebase con el dominio @aurora.internal.");
       } else {
         setError(t.login.error);
       }
@@ -115,14 +112,14 @@ export default function LoginPage() {
             <div className="p-4 bg-blue-50 border border-blue-100 rounded-lg flex gap-3">
               <Info className="h-5 w-5 text-blue-600 shrink-0" />
               <div className="text-xs text-blue-800 leading-relaxed">
-                <strong>¿No puedes entrar?</strong> Recuerda que el administrador debe crear tu usuario primero en la app y luego activarlo en la consola de soporte.
+                <strong>¿No puedes entrar?</strong> El administrador debe crear tu usuario primero en la app y luego activarlo en la consola de soporte.
               </div>
             </div>
 
             <div className="p-4 bg-orange-50 border border-orange-100 rounded-lg flex gap-3">
               <ShieldAlert className="h-5 w-5 text-orange-600 shrink-0" />
               <div className="text-xs text-orange-800 leading-relaxed">
-                <strong>Nota para Administrador:</strong> Asegúrate de haber habilitado "Correo/Contraseña" en Firebase Console > Authentication.
+                <strong>Nota para Administrador:</strong> Asegúrate de haber habilitado "Correo/Contraseña" en Firebase Console &gt; Authentication.
               </div>
             </div>
           </div>
