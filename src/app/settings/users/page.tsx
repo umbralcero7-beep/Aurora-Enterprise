@@ -51,7 +51,7 @@ import {
   DialogTrigger,
   DialogFooter,
   DialogDescription
-} from '@/components/ui/dialog';
+} from '@/components/Dialog';
 import { useToast } from "@/hooks/use-toast";
 
 export default function UserManagementPage() {
@@ -80,7 +80,24 @@ export default function UserManagementPage() {
     setLoading(true);
     
     try {
-      const sanitizedId = username.toLowerCase().trim().replace(/\s+/g, '.');
+      // Sanitización estricta idéntica al login para evitar auth/invalid-email
+      const sanitizedId = username
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]/g, '.')
+        .replace(/\.+/g, '.')
+        .replace(/^\.|\.$/g, '');
+
+      if (!sanitizedId) {
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: "Nombre de usuario no válido.",
+        });
+        setLoading(false);
+        return;
+      }
+
       const userRef = doc(db, 'users', sanitizedId);
       
       await setDoc(userRef, {
@@ -94,7 +111,7 @@ export default function UserManagementPage() {
 
       toast({
         title: "Paso 1 Completado",
-        description: `Perfil "@${sanitizedId}" guardado. No olvides realizar el Paso 2.`,
+        description: `Perfil "@${sanitizedId}" guardado. No olvides realizar el Paso 2 en la Consola de Firebase.`,
       });
       
       setIsOpen(false);
@@ -158,7 +175,7 @@ export default function UserManagementPage() {
                   value={username} 
                   onChange={(e) => setUsername(e.target.value)}
                 />
-                <p className="text-[10px] text-muted-foreground italic">Se convertirá automáticamente a minúsculas sin espacios.</p>
+                <p className="text-[10px] text-muted-foreground italic">Se limpiará automáticamente para ser compatible con Firebase Auth.</p>
               </div>
               <div className="space-y-2">
                 <Label>Nombre Completo (Pantalla)</Label>
