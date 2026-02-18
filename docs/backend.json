@@ -3,17 +3,17 @@
   "entities": {
     "UserProfile": {
       "title": "User Profile",
-      "description": "Información y rol del usuario en el sistema. El login es por username.",
+      "description": "Información y rol del usuario en el sistema. El login es por Gmail.",
       "type": "object",
       "properties": {
-        "username": { "type": "string", "description": "Nombre de usuario para login." },
+        "email": { "type": "string", "description": "Correo de Gmail del usuario." },
         "displayName": { "type": "string" },
         "reportEmail": { "type": "string", "description": "Email para envío de reportes y auditorías de IA." },
         "role": { "type": "string", "enum": ["ADMIN", "WAITER", "CASHIER", "SUPPORT"] },
         "lastLogin": { "type": "string", "format": "date-time" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["username", "role"]
+      "required": ["email", "role"]
     },
     "MenuItem": {
       "title": "Menu Item",
@@ -68,10 +68,10 @@
     }
   },
   "auth": {
-    "providers": ["password"]
+    "providers": ["google"]
   },
   "firestore": {
-    "/users/{userId}": { "schema": "UserProfile", "description": "Perfiles de empleados." },
+    "/users/{userId}": { "schema": "UserProfile", "description": "Perfiles de empleados (userId = email)." },
     "/menu": { "schema": "MenuItem", "description": "Catálogo de platos." },
     "/orders": { "schema": "Order", "description": "Pedidos en curso." },
     "/invoices": { "schema": "Invoice", "description": "Historial de facturación." }

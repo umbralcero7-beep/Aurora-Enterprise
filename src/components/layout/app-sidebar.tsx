@@ -11,8 +11,6 @@ import {
   LogOut,
   Languages,
   Clock,
-  ClipboardList,
-  User,
   Users,
   Wrench,
   UserCircle
@@ -40,7 +38,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 
 export function AppSidebar() {
   const pathname = usePathname()
@@ -50,12 +48,10 @@ export function AppSidebar() {
   const { user } = useUser()
   const { t, language, setLanguage } = useLanguage()
 
-  const username = user?.email?.split('@')[0];
-
   const userProfileRef = React.useMemo(() => {
-    if (!db || !username) return null
-    return doc(db, "users", username)
-  }, [db, username])
+    if (!db || !user?.email) return null
+    return doc(db, "users", user.email.toLowerCase())
+  }, [db, user?.email])
 
   const { data: profile } = useDoc(userProfileRef)
   const role = profile?.role || 'WAITER'
@@ -67,7 +63,6 @@ export function AppSidebar() {
     }
   }
 
-  // Lógica de visibilidad por roles
   const canAccess = (roles: string[]) => roles.includes(role) || role === 'SUPPORT';
 
   const navigation = [
@@ -154,7 +149,7 @@ export function AppSidebar() {
 
         <SidebarGroup>
           <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden">
-            Configuración Personal
+            Cuenta de Google
           </SidebarGroupLabel>
           <SidebarMenu>
             <SidebarMenuItem>
@@ -177,12 +172,13 @@ export function AppSidebar() {
           <SidebarMenuItem>
             <div className="flex items-center gap-3 p-2 group-data-[collapsible=icon]:hidden">
               <Avatar className="h-8 w-8 border">
+                <AvatarImage src={user?.photoURL || ''} />
                 <AvatarFallback className={`${role === 'SUPPORT' ? 'bg-orange-600' : 'bg-primary'} text-primary-foreground text-xs font-bold`}>
-                  {role === 'SUPPORT' ? <Wrench className="h-4 w-4" /> : (profile?.username?.charAt(0).toUpperCase() || <User className="h-4 w-4" />)}
+                  {role === 'SUPPORT' ? <Wrench className="h-4 w-4" /> : (user?.displayName?.charAt(0).toUpperCase() || profile?.displayName?.charAt(0).toUpperCase() || 'U')}
                 </AvatarFallback>
               </Avatar>
               <div className="flex flex-col overflow-hidden">
-                <span className="text-sm font-bold truncate">{profile?.displayName || profile?.username}</span>
+                <span className="text-sm font-bold truncate">{user?.displayName || profile?.displayName}</span>
                 <span className={`text-[10px] uppercase font-black tracking-widest ${role === 'SUPPORT' ? 'text-orange-600' : 'text-muted-foreground'}`}>
                   {role}
                 </span>

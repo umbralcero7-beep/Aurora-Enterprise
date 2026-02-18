@@ -1,63 +1,34 @@
+
 'use client';
 
 import { useState } from 'react';
 import { useAuth } from '@/firebase';
-import { signInWithEmailAndPassword } from 'firebase/auth';
+import { signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
-import { useLanguage } from '@/context/language-context';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Utensils, LogIn, AlertCircle, HelpCircle, ShieldAlert } from 'lucide-react';
+import { Utensils, LogIn, AlertCircle, ShieldCheck } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export default function LoginPage() {
-  const { t } = useLanguage();
   const auth = useAuth();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
-  const [debugEmail, setDebugEmail] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
 
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleGoogleLogin = async () => {
     if (!auth) return;
     setLoading(true);
     setError(null);
-    setDebugEmail(null);
 
-    // Limpieza: quitamos espacios, pasamos a minúsculas y eliminamos el dominio si el usuario lo escribió
-    const baseUsername = username.toLowerCase().trim().split('@')[0];
-    const sanitizedUsername = baseUsername
-      .replace(/[^a-z0-9]/g, '.')
-      .replace(/\.+/g, '.')
-      .replace(/^\.|\.$/g, '');
-
-    if (!sanitizedUsername) {
-      setError("El nombre de usuario no es válido.");
-      setLoading(false);
-      return;
-    }
-
-    const internalEmail = `${sanitizedUsername}@aurora.internal`;
+    const provider = new GoogleAuthProvider();
     
     try {
-      await signInWithEmailAndPassword(auth, internalEmail, password);
+      await signInWithPopup(auth, provider);
       router.push('/');
     } catch (err: any) {
-      console.error('Login Error:', err.code);
-      setDebugEmail(internalEmail);
-      
-      if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
-        setError("Usuario o contraseña incorrectos.");
-      } else if (err.code === 'auth/invalid-email') {
-        setError("Formato de email técnico inválido.");
-      } else {
-        setError("Ocurrió un error inesperado. Verifica tu conexión.");
-      }
+      console.error('Login Error:', err);
+      setError("No se pudo iniciar sesión con Google. Intenta de nuevo.");
     } finally {
       setLoading(false);
     }
@@ -75,72 +46,51 @@ export default function LoginPage() {
               Aurora POS
             </CardTitle>
             <CardDescription>
-              Ingresa tus credenciales de acceso.
+              Accede al sistema usando tu cuenta de Gmail.
             </CardDescription>
           </div>
         </CardHeader>
-        <CardContent>
-          <form onSubmit={handleLogin} className="space-y-4">
-            {error && (
-              <div className="space-y-3">
-                <Alert variant="destructive">
-                  <AlertCircle className="h-4 w-4" />
-                  <AlertTitle>Error de Acceso</AlertTitle>
-                  <AlertDescription className="text-xs">{error}</AlertDescription>
-                </Alert>
-                
-                {debugEmail && (
-                  <div className="bg-orange-50 border border-orange-200 p-3 rounded-lg text-[11px] text-orange-900 leading-relaxed animate-in fade-in zoom-in duration-300">
-                    <div className="flex items-center gap-2 mb-1 font-bold">
-                      <HelpCircle className="h-3 w-3" />
-                      ¿Cómo solucionarlo?
-                    </div>
-                    <ol className="list-decimal list-inside space-y-1">
-                      <li>Copia este email exacto: <strong>{debugEmail}</strong></li>
-                      <li>Crea este usuario en la sección "Authentication" de tu Consola de Firebase.</li>
-                      <li>Asegúrate de que el método "Email/Password" esté habilitado en Firebase.</li>
-                    </ol>
-                  </div>
-                )}
-              </div>
-            )}
-            <div className="space-y-2">
-              <Label htmlFor="username">Nombre de Usuario</Label>
-              <Input 
-                id="username" 
-                placeholder="ej: soporte.isaias" 
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                required
-                autoComplete="username"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Contraseña</Label>
-              <Input 
-                id="password" 
-                type="password" 
-                placeholder="••••••••" 
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                autoComplete="current-password"
-              />
-            </div>
-            <Button 
-              type="submit"
-              className="w-full h-12 text-lg font-bold mt-2 shadow-lg" 
-              disabled={loading}
-            >
-              {loading ? "Verificando..." : "Iniciar Sesión"}
-            </Button>
-          </form>
+        <CardContent className="space-y-6">
+          {error && (
+            <Alert variant="destructive">
+              <AlertCircle className="h-4 w-4" />
+              <AlertTitle>Error de Acceso</AlertTitle>
+              <AlertDescription className="text-xs">{error}</AlertDescription>
+            </Alert>
+          )}
 
-          <div className="mt-8 space-y-4 border-t pt-6">
+          <Button 
+            onClick={handleGoogleLogin}
+            className="w-full h-14 text-lg font-bold shadow-lg flex items-center justify-center gap-3 bg-white text-black hover:bg-gray-50 border border-gray-200"
+            disabled={loading}
+          >
+            <img src="https://www.gstatic.com/firebase/anonymous-scan.png" className="h-6 w-6 hidden" alt="" />
+            <svg className="h-6 w-6" viewBox="0 0 24 24">
+              <path
+                d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                fill="#4285F4"
+              />
+              <path
+                d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                fill="#34A853"
+              />
+              <path
+                d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"
+                fill="#FBBC05"
+              />
+              <path
+                d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                fill="#EA4335"
+              />
+            </svg>
+            {loading ? "Iniciando..." : "Continuar con Google"}
+          </Button>
+
+          <div className="pt-6 border-t">
             <div className="flex items-start gap-3 p-3 bg-blue-50/50 rounded-lg border border-blue-100">
-              <ShieldAlert className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
+              <ShieldCheck className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
               <div className="text-[10px] text-blue-800 leading-relaxed">
-                <strong>Nota técnica:</strong> Los usuarios deben ser activados en la consola de Firebase usando el sufijo <strong>@aurora.internal</strong>.
+                <strong>Nota:</strong> Tu administrador debe haber registrado tu correo de Gmail previamente en la sección de usuarios para que puedas acceder.
               </div>
             </div>
           </div>

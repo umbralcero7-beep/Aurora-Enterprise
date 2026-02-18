@@ -1,3 +1,4 @@
+
 "use client"
 
 import { 
@@ -56,22 +57,16 @@ export default function Dashboard() {
   const db = useFirestore();
   const router = useRouter();
 
-  // Identificamos al usuario por la parte local de su email técnico
-  const username = useMemo(() => {
-    if (!user?.email) return null;
-    return user.email.split('@')[0];
-  }, [user]);
-  
+  // Usamos el email real del usuario de Google
   const userProfileRef = useMemo(() => {
-    if (!db || !username) return null;
-    return doc(db, "users", username);
-  }, [db, username]);
+    if (!db || !user?.email) return null;
+    return doc(db, "users", user.email.toLowerCase());
+  }, [db, user?.email]);
 
   const { data: profile, loading } = useDoc(userProfileRef);
 
   useEffect(() => {
     if (!loading && profile) {
-      // Redirección inmediata según el rol para agilizar la operativa
       if (profile.role === 'WAITER' || profile.role === 'CASHIER') {
         router.push('/pos');
       }
@@ -82,12 +77,11 @@ export default function Dashboard() {
     return (
       <div className="h-full w-full flex flex-col items-center justify-center p-20 gap-4 text-primary">
         <Loader2 className="h-10 w-10 animate-spin" />
-        <p className="font-bold text-lg animate-pulse">Sincronizando perfil de {username}...</p>
+        <p className="font-bold text-lg animate-pulse">Sincronizando perfil de {user?.email}...</p>
       </div>
     );
   }
 
-  // Caso: No hay perfil en Firestore (Paso 1 no realizado)
   if (!profile) {
     return (
       <div className="h-full w-full flex flex-col items-center justify-center p-20 text-center space-y-6">
@@ -95,29 +89,26 @@ export default function Dashboard() {
           <UserX className="h-12 w-12 text-destructive" />
         </div>
         <div className="max-w-md space-y-4">
-          <h2 className="text-3xl font-headline font-bold text-primary text-balance">Perfil no configurado</h2>
+          <h2 className="text-3xl font-headline font-bold text-primary text-balance">Acceso Denegado</h2>
           <p className="text-muted-foreground">
-            El usuario <strong>{username}</strong> está autenticado, pero falta completar su registro en el sistema.
+            Tu cuenta de Gmail (<strong>{user?.email}</strong>) no está registrada en el sistema.
           </p>
           <div className="p-5 bg-card border rounded-xl shadow-sm text-left border-l-4 border-l-primary space-y-3">
             <p className="font-bold text-sm text-primary flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4" /> Instrucciones para el Administrador:
+              <ShieldCheck className="h-4 w-4" /> Instrucciones:
             </p>
-            <ol className="text-xs space-y-2 list-decimal list-inside text-muted-foreground leading-relaxed">
-              <li>Inicia sesión con una cuenta de <strong>ADMIN</strong> o <strong>SUPPORT</strong>.</li>
-              <li>Ve a <strong>Gestión de Usuarios</strong>.</li>
-              <li>Agrega un nuevo empleado con el nombre exacto: <code className="bg-primary/10 px-1 rounded font-bold text-primary">{username}</code></li>
-            </ol>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Un administrador debe registrar tu correo electrónico exacto en la sección de <strong>Gestión de Usuarios</strong> para permitirte el acceso.
+            </p>
           </div>
           <Button variant="outline" onClick={() => window.location.reload()} className="w-full h-11">
-            Verificar nuevamente
+            Intentar de nuevo
           </Button>
         </div>
       </div>
     );
   }
 
-  // Los ADMIN y SUPPORT ven el Dashboard principal
   return (
     <div className="p-8 space-y-8">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
