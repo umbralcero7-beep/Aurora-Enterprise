@@ -29,7 +29,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from "@/select";
 import { Badge } from '@/components/ui/badge';
 import { 
   Users, 
@@ -42,7 +42,9 @@ import {
   Wrench,
   Key,
   Info,
-  ExternalLink
+  ExternalLink,
+  Copy,
+  Check
 } from 'lucide-react';
 import { 
   Dialog, 
@@ -53,19 +55,21 @@ import {
   DialogFooter
 } from '@/components/ui/dialog';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { useToast } from "@/hooks/use-toast";
 
 export default function UserManagementPage() {
   const { t } = useLanguage();
   const db = useFirestore();
+  const { toast } = useToast();
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   // Form State
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [role, setRole] = useState('WAITER');
   const [reportEmail, setReportEmail] = useState('');
-  const [password, setPassword] = useState('');
 
   const usersRef = useMemo(() => {
     if (!db) return null;
@@ -79,7 +83,7 @@ export default function UserManagementPage() {
     setLoading(true);
     
     try {
-      const userId = username.toLowerCase().trim();
+      const userId = username.toLowerCase().trim().replace(/\s+/g, '.');
       const userRef = doc(db, 'users', userId);
       
       await setDoc(userRef, {
@@ -91,6 +95,11 @@ export default function UserManagementPage() {
         lastLogin: null
       }, { merge: true });
 
+      toast({
+        title: "Perfil creado en base de datos",
+        description: "Ahora debes registrar la credencial en Firebase Console.",
+      });
+      
       setIsOpen(false);
       resetForm();
     } catch (err) {
@@ -100,17 +109,21 @@ export default function UserManagementPage() {
     }
   };
 
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedId(text);
+    setTimeout(() => setCopiedId(null), 2000);
+    toast({
+      title: "Copiado",
+      description: "Email técnico copiado al portapapeles",
+    });
+  };
+
   const resetForm = () => {
     setUsername('');
     setDisplayName('');
     setRole('WAITER');
     setReportEmail('');
-    setPassword('');
-  };
-
-  const getRoleIcon = (role: string) => {
-    if (role === 'SUPPORT') return <Wrench className="h-3 w-3" />;
-    return <ShieldCheck className="h-3 w-3" />;
   };
 
   return (
@@ -132,8 +145,8 @@ export default function UserManagementPage() {
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <UserPlus className="h-5 w-5 text-secondary" />
+              <DialogTitle className="flex items-center gap-2 text-primary">
+                <UserPlus className="h-5 w-5" />
                 {t.users.newUser}
               </DialogTitle>
             </DialogHeader>
@@ -141,29 +154,16 @@ export default function UserManagementPage() {
               <div className="space-y-2">
                 <Label>{t.users.username}</Label>
                 <Input 
-                  placeholder="ej: pedro.ventas" 
+                  placeholder="ej: juan.mesero" 
                   value={username} 
                   onChange={(e) => setUsername(e.target.value)}
                 />
-              </div>
-              <div className="space-y-2">
-                <Label>{t.users.password}</Label>
-                <div className="relative">
-                  <Key className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input 
-                    type="password"
-                    placeholder="••••••••" 
-                    className="pl-10"
-                    value={password} 
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
-                </div>
-                <p className="text-[10px] text-muted-foreground italic">{t.users.passwordHint}</p>
+                <p className="text-[10px] text-muted-foreground">Este será su ID de acceso.</p>
               </div>
               <div className="space-y-2">
                 <Label>Nombre Completo</Label>
                 <Input 
-                  placeholder="Pedro Pérez" 
+                  placeholder="Juan Pérez" 
                   value={displayName} 
                   onChange={(e) => setDisplayName(e.target.value)}
                 />
@@ -185,140 +185,95 @@ export default function UserManagementPage() {
               <div className="space-y-2">
                 <Label className="flex items-center gap-2">
                   <Mail className="h-4 w-4" />
-                  {t.users.reportEmail}
+                  Email de Reportes (IA)
                 </Label>
                 <Input 
                   type="email" 
-                  placeholder="empleado@email.com" 
+                  placeholder="juan@gmail.com" 
                   value={reportEmail} 
                   onChange={(e) => setReportEmail(e.target.value)}
                 />
-                <p className="text-[10px] text-muted-foreground italic">{t.users.emailHint}</p>
               </div>
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setIsOpen(false)}>{t.common.cancel}</Button>
-              <Button onClick={handleCreateUser} disabled={loading}>
+              <Button onClick={handleCreateUser} disabled={loading} className="bg-primary">
                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {t.users.create}
+                1. Crear Perfil
               </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
       </div>
 
-      <Alert className="bg-blue-50 border-blue-200">
-        <Info className="h-4 w-4 text-blue-700" />
-        <div className="flex-1">
-          <AlertTitle className="text-blue-800 font-bold">Instrucción para Administrador</AlertTitle>
-          <AlertDescription className="text-blue-700 space-y-2">
-            <p>
-              Para activar el acceso de un nuevo empleado, crea primero el perfil aquí y luego registra la credencial en la sección de **Authentication** de tu consola de Firebase.
-            </p>
-            <div className="flex items-center gap-4 mt-2">
-              <code className="bg-blue-100 px-2 py-1 rounded text-xs">
-                {username || 'usuario'}@aurora.internal
-              </code>
-              <Button 
-                variant="outline" 
-                size="sm" 
-                className="h-8 text-xs border-blue-300 text-blue-700 hover:bg-blue-100"
-                asChild
-              >
-                <a href="https://console.firebase.google.com/u/0/project/_/authentication/providers" target="_blank" rel="noopener noreferrer">
-                  <ExternalLink className="mr-2 h-3 w-3" /> Abrir Consola de Firebase
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="lg:col-span-2 space-y-6">
+          <Card>
+            <CardHeader className="bg-muted/30">
+              <CardTitle className="text-lg">Listado de Empleados</CardTitle>
+              <CardDescription>Perfiles registrados en el sistema.</CardDescription>
+            </CardHeader>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Username</TableHead>
+                    <TableHead>Nombre</TableHead>
+                    <TableHead>Rol</TableHead>
+                    <TableHead>Email Técnico (Copiar a Firebase)</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {usersLoading ? (
+                    <TableRow><TableCell colSpan={4} className="text-center py-10"><Loader2 className="h-6 w-6 animate-spin mx-auto"/></TableCell></TableRow>
+                  ) : users?.map((u) => (
+                    <TableRow key={u.id}>
+                      <TableCell className="font-bold">@{u.username}</TableCell>
+                      <TableCell>{u.displayName}</TableCell>
+                      <TableCell>
+                        <Badge variant={u.role === 'ADMIN' ? 'default' : 'outline'}>{u.role}</Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2 bg-muted p-1 rounded-md max-w-fit">
+                          <code className="text-[10px]">{u.username}@aurora.internal</code>
+                          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => copyToClipboard(`${u.username}@aurora.internal`)}>
+                            {copiedId === `${u.username}@aurora.internal` ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="space-y-6">
+          <Card className="bg-orange-50 border-orange-200">
+            <CardHeader>
+              <CardTitle className="text-orange-800 flex items-center gap-2">
+                <Info className="h-5 w-5" />
+                Guía de Activación
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="text-sm text-orange-900 space-y-4">
+              <p>Para que un empleado pueda entrar, sigue estos pasos:</p>
+              <ol className="list-decimal list-inside space-y-2 font-medium">
+                <li>Crea el perfil aquí con un "Username".</li>
+                <li>Copia el <strong>Email Técnico</strong> de la tabla (ej: pedro@aurora.internal).</li>
+                <li>Ve a la <a href="https://console.firebase.google.com/u/0/project/_/authentication/users" target="_blank" className="underline font-bold">Consola de Firebase</a>.</li>
+                <li>Haz clic en "Add User".</li>
+                <li>Pega el email técnico y define su contraseña.</li>
+              </ol>
+              <Button className="w-full bg-orange-600 hover:bg-orange-700 mt-2" asChild>
+                <a href="https://console.firebase.google.com/u/0/project/_/authentication/users" target="_blank">
+                  <ExternalLink className="mr-2 h-4 w-4" /> Ir a Firebase Console
                 </a>
               </Button>
-            </div>
-          </AlertDescription>
+            </CardContent>
+          </Card>
         </div>
-      </Alert>
-
-      <Card>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader className="bg-muted/50">
-              <TableRow>
-                <TableHead>{t.users.username}</TableHead>
-                <TableHead>Nombre</TableHead>
-                <TableHead>{t.users.role}</TableHead>
-                <TableHead className="flex items-center gap-2">
-                  <Mail className="h-3 w-3" />
-                  Report Email (IA)
-                </TableHead>
-                <TableHead className="text-right">{t.common.search}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {usersLoading ? (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-center py-10">
-                    <Loader2 className="h-6 w-6 animate-spin mx-auto text-primary" />
-                  </TableCell>
-                </TableRow>
-              ) : users?.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-center py-10 text-muted-foreground">
-                    No hay empleados registrados.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                users?.map((user) => (
-                  <TableRow key={user.id}>
-                    <TableCell className="font-mono text-sm font-bold text-primary">@{user.username}</TableCell>
-                    <TableCell className="font-medium">{user.displayName}</TableCell>
-                    <TableCell>
-                      <Badge 
-                        variant={user.role === 'ADMIN' || user.role === 'SUPPORT' ? 'default' : 'outline'} 
-                        className={`flex w-fit items-center gap-1 ${user.role === 'SUPPORT' ? 'bg-orange-600 text-white' : ''}`}
-                      >
-                        {getRoleIcon(user.role)}
-                        {user.role}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground text-sm italic">
-                      {user.reportEmail || 'N/A'}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Button variant="ghost" size="icon">
-                        <Settings2 className="h-4 w-4" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
-      
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card className="bg-primary/5 border-primary/10">
-          <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2">
-              <Mail className="h-5 w-5 text-primary" />
-              Configuración de Auditoría de IA
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              Aurora IA utiliza los correos electrónicos registrados aquí para enviar el reporte de auditoría diario y el análisis de anomalías al finalizar el turno de cada rol específico.
-            </p>
-          </CardContent>
-        </Card>
-        <Card className="bg-orange-50 border-orange-100">
-          <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2 text-orange-700">
-              <Wrench className="h-5 w-5" />
-              Soporte Técnico
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-orange-800 leading-relaxed">
-              El rol <strong>SUPPORT</strong> está diseñado para personal técnico. Permite el acceso total a la configuración del sistema para resolver icidencias sin afectar las estadísticas operativas del restaurante.
-            </p>
-          </CardContent>
-        </Card>
       </div>
     </div>
   );
