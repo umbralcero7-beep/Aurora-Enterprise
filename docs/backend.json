@@ -3,15 +3,17 @@
   "entities": {
     "UserProfile": {
       "title": "User Profile",
-      "description": "Información y rol del usuario en el sistema.",
+      "description": "Información y rol del usuario en el sistema. El login es por username.",
       "type": "object",
       "properties": {
-        "email": { "type": "string" },
+        "username": { "type": "string", "description": "Nombre de usuario para login." },
         "displayName": { "type": "string" },
+        "reportEmail": { "type": "string", "description": "Email para envío de reportes y auditorías de IA." },
         "role": { "type": "string", "enum": ["ADMIN", "WAITER", "CASHIER"] },
-        "lastLogin": { "type": "string", "format": "date-time" }
+        "lastLogin": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["email", "role"]
+      "required": ["username", "role"]
     },
     "MenuItem": {
       "title": "Menu Item",
@@ -66,7 +68,7 @@
     }
   },
   "auth": {
-    "providers": ["google.com"]
+    "providers": ["password"]
   },
   "firestore": {
     "/users/{userId}": { "schema": "UserProfile", "description": "Perfiles de empleados." },

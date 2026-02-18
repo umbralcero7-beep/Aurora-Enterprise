@@ -12,15 +12,30 @@ export const translations = {
       invoices: "Invoicing",
       reports: "Sales Reports",
       settings: "Settings",
+      users: "User Management",
       logout: "Logout",
       management: "Restaurant OPS",
       philosophy: "System Philosophy"
     },
     login: {
       title: "Welcome to Aurora POS",
-      subtitle: "Please sign in to access your assigned workstation.",
-      button: "Sign in with Google",
-      error: "Access Denied: You do not have an assigned role yet."
+      subtitle: "Enter your username and password provided by your manager.",
+      username: "Username",
+      password: "Password",
+      button: "Sign In",
+      error: "Invalid username or password."
+    },
+    users: {
+      title: "Employee Management",
+      subtitle: "Create and manage system access for your staff.",
+      newUser: "Add Employee",
+      username: "Username",
+      role: "Role",
+      reportEmail: "Reporting Email",
+      create: "Create User",
+      save: "Save Changes",
+      delete: "Remove Access",
+      emailHint: "Used only for AI reports and audits."
     },
     dashboard: {
       title: "Operation Control",
@@ -79,25 +94,40 @@ export const translations = {
       invoices: "Facturación",
       reports: "Reportes de Venta",
       settings: "Configuración",
+      users: "Gestión de Usuarios",
       logout: "Cerrar Sesión",
       management: "Operaciones",
       philosophy: "Filosofía"
     },
     login: {
       title: "Bienvenido a Aurora POS",
-      subtitle: "Inicia sesión para acceder a tu estación de trabajo.",
-      button: "Ingresar con Google",
-      error: "Acceso Denegado: Aún no tienes un rol asignado."
+      subtitle: "Ingresa tu usuario y contraseña proporcionados por gerencia.",
+      username: "Nombre de Usuario",
+      password: "Contraseña",
+      button: "Iniciar Sesión",
+      error: "Usuario o contraseña incorrectos."
+    },
+    users: {
+      title: "Gestión de Empleados",
+      subtitle: "Crea y administra los accesos del personal al sistema.",
+      newUser: "Agregar Empleado",
+      username: "Nombre de Usuario",
+      role: "Rol",
+      reportEmail: "Email de Reportes",
+      create: "Crear Usuario",
+      save: "Guardar Cambios",
+      delete: "Eliminar Acceso",
+      emailHint: "Usado solo para reportes y auditorías de IA."
     },
     dashboard: {
       title: "Control de Operaciones",
       subtitle: "Vista en tiempo real del estado de tu restaurante.",
-      totalValue: "Valor del Inventario",
-      monthlySales: "Transacciones Mes",
+      totalValue: "Inventario",
+      monthlySales: "Ventas Mes",
       lowStock: "Alertas",
       warehouses: "Sedes Activas",
       lastMonth: "vs mes anterior",
-      safetyThreshold: "Bajo límite de seguridad",
+      safetyThreshold: "Bajo límite",
       operational: "Nodos operativos",
       salesVsInventory: "Ventas vs Inventario",
       recentMovements: "Actividad Reciente",
@@ -118,10 +148,10 @@ export const translations = {
     },
     chat: {
       title: "Analista Aurora",
-      welcome: "¡Hola! Soy Aurora AI. ¿Cómo puedo ayudarte a optimizar tu restaurante hoy?",
+      welcome: "¡Hola! Soy Aurora AI. ¿Cómo puedo ayudarte hoy?",
       placeholder: "Pregunta sobre tu inventario...",
-      thinking: "Analizando datos...",
-      suggested: "Acciones Sugeridas"
+      thinking: "Analizando...",
+      suggested: "Sugerencias"
     },
     common: {
       search: "Buscar...",
@@ -133,7 +163,7 @@ export const translations = {
       english: "Inglés",
       spanish: "Español",
       newProduct: "Nuevo Ítem",
-      loading: "Cargando perfil..."
+      loading: "Cargando..."
     }
   }
 };

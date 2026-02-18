@@ -12,7 +12,8 @@ import {
   Languages,
   Clock,
   ClipboardList,
-  User
+  User,
+  Users
 } from "lucide-react"
 
 import {
@@ -49,11 +50,12 @@ export function AppSidebar() {
 
   const userProfileRef = React.useMemo(() => {
     if (!db || !user) return null
+    // Si el usuario se logueó con username, el UID es su username o un ID asociado
     return doc(db, "users", user.uid)
   }, [db, user])
 
   const { data: profile } = useDoc(userProfileRef)
-  const role = profile?.role || 'WAITER' // Default role for safety
+  const role = profile?.role || 'WAITER'
 
   const handleLogout = async () => {
     if (auth) {
@@ -62,7 +64,6 @@ export function AppSidebar() {
     }
   }
 
-  // Permisos por rol
   const canAccess = (roles: string[]) => roles.includes(role)
 
   const navigation = [
@@ -77,6 +78,12 @@ export function AppSidebar() {
       url: "/pos",
       icon: ShoppingCart,
       roles: ['ADMIN', 'WAITER', 'CASHIER']
+    },
+    {
+      title: t.nav.users,
+      url: "/settings/users",
+      icon: Users,
+      roles: ['ADMIN']
     },
     {
       title: t.nav.menu,
@@ -112,11 +119,9 @@ export function AppSidebar() {
 
   const filteredNavigation = navigation.filter(item => canAccess(item.roles))
 
-  // Redirección automática si intenta acceder a algo prohibido
   React.useEffect(() => {
     const currentItem = navigation.find(n => n.url === pathname)
     if (currentItem && !canAccess(currentItem.roles)) {
-      // Redirigir a su función predeterminada
       if (role === 'WAITER') router.push('/pos')
       else if (role === 'CASHIER') router.push('/invoices')
       else router.push('/')
@@ -138,7 +143,7 @@ export function AppSidebar() {
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden">
-            {profile?.role ? `${t.nav.management} - ${profile.role}` : t.nav.management}
+            {role ? `${t.nav.management} - ${role}` : t.nav.management}
           </SidebarGroupLabel>
           <SidebarMenu>
             {filteredNavigation.map((item) => (
@@ -163,13 +168,12 @@ export function AppSidebar() {
           <SidebarMenuItem>
             <div className="flex items-center gap-3 p-2 group-data-[collapsible=icon]:hidden">
               <Avatar className="h-8 w-8 border">
-                <AvatarImage src={user?.photoURL || ""} />
                 <AvatarFallback className="bg-primary text-primary-foreground text-xs font-bold">
-                  {user?.displayName?.charAt(0) || <User className="h-4 w-4" />}
+                  {profile?.username?.charAt(0).toUpperCase() || <User className="h-4 w-4" />}
                 </AvatarFallback>
               </Avatar>
               <div className="flex flex-col overflow-hidden">
-                <span className="text-sm font-bold truncate">{user?.displayName}</span>
+                <span className="text-sm font-bold truncate">{profile?.displayName || profile?.username}</span>
                 <span className="text-[10px] text-muted-foreground uppercase font-black tracking-widest">{role}</span>
               </div>
             </div>
