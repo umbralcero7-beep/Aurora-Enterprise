@@ -1,3 +1,173 @@
-export default function Home() {
-  return <></>;
+
+"use client"
+
+import { 
+  TrendingUp, 
+  Package, 
+  AlertTriangle, 
+  ArrowUpRight, 
+  ArrowDownRight, 
+  DollarSign, 
+  ShoppingCart,
+  Users
+} from "lucide-react"
+import { 
+  Card, 
+  CardContent, 
+  CardDescription, 
+  CardHeader, 
+  CardTitle 
+} from "@/components/ui/card"
+import { 
+  Bar, 
+  BarChart, 
+  ResponsiveContainer, 
+  XAxis, 
+  YAxis, 
+  Tooltip, 
+  Cell,
+  LineChart,
+  Line
+} from "recharts"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+
+const data = [
+  { name: "Mon", sales: 4000, stock: 2400 },
+  { name: "Tue", sales: 3000, stock: 1398 },
+  { name: "Wed", sales: 2000, stock: 9800 },
+  { name: "Thu", sales: 2780, stock: 3908 },
+  { name: "Fri", sales: 1890, stock: 4800 },
+  { name: "Sat", sales: 2390, stock: 3800 },
+  { name: "Sun", sales: 3490, stock: 4300 },
+]
+
+const recentMovements = [
+  { id: "1", product: "Standard Laptop Pro", type: "IN", qty: 50, time: "10 mins ago", status: "Completed" },
+  { id: "2", product: "Wireless Mouse", type: "OUT", qty: 12, time: "45 mins ago", status: "Completed" },
+  { id: "3", product: "USB-C Hub", type: "IN", qty: 100, time: "2 hours ago", status: "Pending" },
+  { id: "4", product: "Mechanical Keyboard", type: "OUT", qty: 5, time: "3 hours ago", status: "Completed" },
+]
+
+export default function Dashboard() {
+  return (
+    <div className="p-8 space-y-8">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+          <h1 className="text-3xl font-headline font-bold text-primary">System Overview</h1>
+          <p className="text-muted-foreground">Welcome back, Admin. Here's what's happening today.</p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline">Download Report</Button>
+          <Button className="bg-secondary hover:bg-secondary/90">Add Transaction</Button>
+        </div>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+        <Card className="border-l-4 border-l-primary shadow-sm hover:shadow-md transition-shadow">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium">Total Inventory Value</CardTitle>
+            <DollarSign className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">$124,592.00</div>
+            <p className="text-xs text-muted-foreground flex items-center mt-1">
+              <span className="text-emerald-500 font-medium flex items-center mr-1">
+                <ArrowUpRight className="h-3 w-3" /> +12.5%
+              </span> 
+              from last month
+            </p>
+          </CardContent>
+        </Card>
+        <Card className="border-l-4 border-l-secondary shadow-sm hover:shadow-md transition-shadow">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium">Monthly Sales</CardTitle>
+            <TrendingUp className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">+2,350</div>
+            <p className="text-xs text-muted-foreground flex items-center mt-1">
+              <span className="text-emerald-500 font-medium flex items-center mr-1">
+                <ArrowUpRight className="h-3 w-3" /> +18.2%
+              </span> 
+              from last month
+            </p>
+          </CardContent>
+        </Card>
+        <Card className="border-l-4 border-l-destructive shadow-sm hover:shadow-md transition-shadow">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium">Low Stock Alerts</CardTitle>
+            <AlertTriangle className="h-4 w-4 text-destructive" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-destructive">12</div>
+            <p className="text-xs text-muted-foreground mt-1">Items below safety threshold</p>
+          </CardContent>
+        </Card>
+        <Card className="border-l-4 border-l-emerald-600 shadow-sm hover:shadow-md transition-shadow">
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium">Active Warehouses</CardTitle>
+            <Package className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">4</div>
+            <p className="text-xs text-muted-foreground mt-1">All systems operational</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-7">
+        <Card className="md:col-span-4">
+          <CardHeader>
+            <CardTitle>Sales vs Inventory Levels</CardTitle>
+            <CardDescription>Weekly tracking of product movement across all categories.</CardDescription>
+          </CardHeader>
+          <CardContent className="h-[300px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={data}>
+                <XAxis dataKey="name" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
+                <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `$${value}`} />
+                <Tooltip 
+                  cursor={{fill: 'transparent'}} 
+                  contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                />
+                <Bar dataKey="sales" fill="#1A237E" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="stock" fill="#008080" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+        <Card className="md:col-span-3">
+          <CardHeader>
+            <CardTitle>Recent Movements</CardTitle>
+            <CardDescription>Latest stock adjustments and sales records.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-6">
+              {recentMovements.map((item) => (
+                <div key={item.id} className="flex items-center justify-between space-x-4">
+                  <div className="flex items-center space-x-4">
+                    <div className={`p-2 rounded-full ${item.type === 'IN' ? 'bg-emerald-100 text-emerald-600' : 'bg-orange-100 text-orange-600'}`}>
+                      {item.type === 'IN' ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />}
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium leading-none">{item.product}</p>
+                      <p className="text-xs text-muted-foreground mt-1">{item.time}</p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className={`text-sm font-bold ${item.type === 'IN' ? 'text-emerald-600' : 'text-orange-600'}`}>
+                      {item.type === 'IN' ? '+' : '-'}{item.qty}
+                    </p>
+                    <Badge variant="outline" className="text-[10px] h-4 uppercase">{item.status}</Badge>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <Button className="w-full mt-6" variant="ghost">View All Movements</Button>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  )
 }
