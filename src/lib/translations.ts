@@ -16,7 +16,8 @@ export const translations = {
       auditing: "Auditing",
       settings: "Settings",
       logout: "Logout",
-      management: "Management"
+      management: "Management",
+      philosophy: "System Philosophy"
     },
     dashboard: {
       title: "System Overview",
@@ -31,6 +32,30 @@ export const translations = {
       safetyThreshold: "Items below safety threshold",
       operational: "All systems operational",
       viewAll: "View All Movements"
+    },
+    philosophy: {
+      title: "Why Aurora?",
+      subtitle: "The competitive edge of AI-driven logistics.",
+      comparisonTitle: "Aurora vs Traditional ERPs",
+      traditional: "Traditional (SAP/Odoo)",
+      aurora: "Aurora AI",
+      points: {
+        intelligence: {
+          title: "Intelligence",
+          desc1: "Deterministic: Fixed rules and manual triggers.",
+          desc2: "Generative: Proactive reasoning and pattern detection."
+        },
+        speed: {
+          title: "Implementation",
+          desc1: "Months/Years: Complex setups and consultant-heavy.",
+          desc2: "Days: Modular, serverless, and ready to scale."
+        },
+        ux: {
+          title: "User Experience",
+          desc1: "Legacy: Dense menus and steep learning curves.",
+          desc2: "Modern: Intuitive, clean, and mobile-ready."
+        }
+      }
     },
     common: {
       search: "Search...",
@@ -58,7 +83,8 @@ export const translations = {
       auditing: "Auditoría",
       settings: "Configuración",
       logout: "Cerrar Sesión",
-      management: "Gestión"
+      management: "Gestión",
+      philosophy: "Filosofía del Sistema"
     },
     dashboard: {
       title: "Vista General",
@@ -73,6 +99,30 @@ export const translations = {
       safetyThreshold: "Artículos bajo el umbral de seguridad",
       operational: "Sistemas operativos",
       viewAll: "Ver todos los movimientos"
+    },
+    philosophy: {
+      title: "¿Por qué Aurora?",
+      subtitle: "La ventaja competitiva de la logística impulsada por IA.",
+      comparisonTitle: "Aurora vs ERPs Tradicionales",
+      traditional: "Tradicional (SAP/Odoo)",
+      aurora: "Aurora AI",
+      points: {
+        intelligence: {
+          title: "Inteligencia",
+          desc1: "Determinista: Reglas fijas y activadores manuales.",
+          desc2: "Generativa: Razonamiento proactivo y detección de patrones."
+        },
+        speed: {
+          title: "Implementación",
+          desc1: "Meses/Años: Configuraciones complejas y muchos consultores.",
+          desc2: "Días: Modular, serverless y listo para escalar."
+        },
+        ux: {
+          title: "Experiencia de Usuario",
+          desc1: "Legado: Menús densos y curvas de aprendizaje pronunciadas.",
+          desc2: "Moderno: Intuitivo, limpio y listo para móviles."
+        }
+      }
     },
     common: {
       search: "Buscar...",

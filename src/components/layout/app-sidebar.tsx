@@ -11,6 +11,7 @@ import {
   LogOut,
   ShieldCheck,
   Languages,
+  Lightbulb,
 } from "lucide-react"
 
 import {
@@ -80,6 +81,11 @@ export function AppSidebar() {
       title: t.nav.auditing,
       url: "/auditing",
       icon: ShieldCheck,
+    },
+    {
+      title: t.nav.philosophy,
+      url: "/philosophy",
+      icon: Lightbulb,
     },
     {
       title: t.nav.settings,
