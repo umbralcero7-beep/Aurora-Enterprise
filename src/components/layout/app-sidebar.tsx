@@ -14,7 +14,8 @@ import {
   ClipboardList,
   User,
   Users,
-  Wrench
+  Wrench,
+  UserCircle
 } from "lucide-react"
 
 import {
@@ -160,6 +161,26 @@ export function AppSidebar() {
                 </SidebarMenuButton>
               </SidebarMenuItem>
             ))}
+          </SidebarMenu>
+        </SidebarGroup>
+
+        <SidebarGroup>
+          <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden">
+            {t.common.search}
+          </SidebarGroupLabel>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton 
+                asChild 
+                tooltip={t.nav.profile}
+                isActive={pathname === '/settings/profile'}
+              >
+                <Link href="/settings/profile">
+                  <UserCircle className="h-4 w-4" />
+                  <span>{t.nav.profile}</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroup>
       </SidebarContent>

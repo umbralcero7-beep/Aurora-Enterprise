@@ -13,6 +13,7 @@ export const translations = {
       reports: "Sales Reports",
       settings: "Settings",
       users: "User Management",
+      profile: "My Profile",
       logout: "Logout",
       management: "Restaurant OPS",
       philosophy: "System Philosophy"
@@ -24,6 +25,18 @@ export const translations = {
       password: "Password",
       button: "Sign In",
       error: "Invalid username or password."
+    },
+    profile: {
+      title: "My Profile",
+      subtitle: "Manage your personal information and access key.",
+      changePassword: "Change Password",
+      currentPassword: "Current Password",
+      newPassword: "New Password",
+      confirmPassword: "Confirm New Password",
+      updateButton: "Update Password",
+      success: "Password updated successfully.",
+      error: "Could not update password. You may need to log in again.",
+      mismatch: "Passwords do not match."
     },
     users: {
       title: "Employee Management",
@@ -103,6 +116,7 @@ export const translations = {
       reports: "Reportes de Venta",
       settings: "Configuración",
       users: "Gestión de Usuarios",
+      profile: "Mi Perfil",
       logout: "Cerrar Sesión",
       management: "Operaciones",
       philosophy: "Filosofía"
@@ -114,6 +128,18 @@ export const translations = {
       password: "Contraseña / Clave",
       button: "Iniciar Sesión",
       error: "Usuario o contraseña incorrectos."
+    },
+    profile: {
+      title: "Mi Perfil",
+      subtitle: "Gestiona tu información personal y clave de acceso.",
+      changePassword: "Cambiar Contraseña",
+      currentPassword: "Contraseña Actual",
+      newPassword: "Nueva Contraseña",
+      confirmPassword: "Confirmar Nueva Contraseña",
+      updateButton: "Actualizar Contraseña",
+      success: "Contraseña actualizada con éxito.",
+      error: "No se pudo actualizar la contraseña. Es posible que debas iniciar sesión de nuevo.",
+      mismatch: "Las contraseñas no coinciden."
     },
     users: {
       title: "Gestión de Empleados",
