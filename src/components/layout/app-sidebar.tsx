@@ -1,19 +1,16 @@
-
 "use client"
 
 import * as React from "react"
 import {
   Package,
   TrendingUp,
-  AlertTriangle,
   FileText,
   Settings,
-  History,
   Calculator,
   LayoutDashboard,
   LogOut,
-  ChevronRight,
   ShieldCheck,
+  Languages,
 } from "lucide-react"
 
 import {
@@ -32,56 +29,64 @@ import {
 } from "@/components/ui/sidebar"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-
-const navigation = [
-  {
-    title: "Dashboard",
-    url: "/",
-    icon: LayoutDashboard,
-  },
-  {
-    title: "Inventory",
-    url: "/inventory",
-    icon: Package,
-    items: [
-      { title: "Products", url: "/inventory" },
-      { title: "Movements", url: "/inventory/movements" },
-      { title: "Categories", url: "/inventory/categories" },
-    ],
-  },
-  {
-    title: "Cost Management",
-    url: "/costs",
-    icon: Calculator,
-  },
-  {
-    title: "AI Analysis",
-    url: "/ai",
-    icon: TrendingUp,
-    items: [
-      { title: "Demand Prediction", url: "/ai/demand" },
-      { title: "Anomaly Detection", url: "/ai/anomalies" },
-    ],
-  },
-  {
-    title: "Reports",
-    url: "/reports",
-    icon: FileText,
-  },
-  {
-    title: "Auditing",
-    url: "/auditing",
-    icon: ShieldCheck,
-  },
-  {
-    title: "Settings",
-    url: "/settings",
-    icon: Settings,
-  },
-]
+import { useLanguage } from "@/context/language-context"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 
 export function AppSidebar() {
   const pathname = usePathname()
+  const { t, language, setLanguage } = useLanguage()
+
+  const navigation = [
+    {
+      title: t.nav.dashboard,
+      url: "/",
+      icon: LayoutDashboard,
+    },
+    {
+      title: t.nav.inventory,
+      url: "/inventory",
+      icon: Package,
+      items: [
+        { title: t.nav.products, url: "/inventory" },
+        { title: t.nav.movements, url: "/inventory/movements" },
+        { title: t.nav.categories, url: "/inventory/categories" },
+      ],
+    },
+    {
+      title: t.nav.costs,
+      url: "/costs",
+      icon: Calculator,
+    },
+    {
+      title: t.nav.ai,
+      url: "/ai",
+      icon: TrendingUp,
+      items: [
+        { title: t.nav.demand, url: "/ai/demand" },
+        { title: t.nav.anomalies, url: "/ai/anomalies" },
+      ],
+    },
+    {
+      title: t.nav.reports,
+      url: "/reports",
+      icon: FileText,
+    },
+    {
+      title: t.nav.auditing,
+      url: "/auditing",
+      icon: ShieldCheck,
+    },
+    {
+      title: t.nav.settings,
+      url: "/settings",
+      icon: Settings,
+    },
+  ]
 
   return (
     <Sidebar collapsible="icon">
@@ -97,7 +102,7 @@ export function AppSidebar() {
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden">Management</SidebarGroupLabel>
+          <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden">{t.nav.management}</SidebarGroupLabel>
           <SidebarMenu>
             {navigation.map((item) => (
               <SidebarMenuItem key={item.title}>
@@ -137,12 +142,30 @@ export function AppSidebar() {
           </SidebarMenu>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter className="border-t p-4">
+      <SidebarFooter className="border-t p-4 space-y-2">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton tooltip="Logout">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <SidebarMenuButton tooltip={t.common.language}>
+                  <Languages />
+                  <span>{language === 'en' ? 'English' : 'Español'}</span>
+                </SidebarMenuButton>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-48">
+                <DropdownMenuItem onClick={() => setLanguage('en')}>
+                  {t.common.english}
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setLanguage('es')}>
+                  {t.common.spanish}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton tooltip={t.nav.logout}>
               <LogOut className="text-destructive" />
-              <span className="text-destructive">Logout</span>
+              <span className="text-destructive">{t.nav.logout}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

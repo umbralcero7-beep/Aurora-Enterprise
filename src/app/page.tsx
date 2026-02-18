@@ -1,4 +1,3 @@
-
 "use client"
 
 import { 
@@ -8,8 +7,6 @@ import {
   ArrowUpRight, 
   ArrowDownRight, 
   DollarSign, 
-  ShoppingCart,
-  Users
 } from "lucide-react"
 import { 
   Card, 
@@ -25,12 +22,10 @@ import {
   XAxis, 
   YAxis, 
   Tooltip, 
-  Cell,
-  LineChart,
-  Line
 } from "recharts"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { useLanguage } from "@/context/language-context"
 
 const data = [
   { name: "Mon", sales: 4000, stock: 2400 },
@@ -50,23 +45,25 @@ const recentMovements = [
 ]
 
 export default function Dashboard() {
+  const { t } = useLanguage();
+
   return (
     <div className="p-8 space-y-8">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-headline font-bold text-primary">System Overview</h1>
-          <p className="text-muted-foreground">Welcome back, Admin. Here's what's happening today.</p>
+          <h1 className="text-3xl font-headline font-bold text-primary">{t.dashboard.title}</h1>
+          <p className="text-muted-foreground">{t.dashboard.subtitle}</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline">Download Report</Button>
-          <Button className="bg-secondary hover:bg-secondary/90">Add Transaction</Button>
+          <Button variant="outline">{t.common.export}</Button>
+          <Button className="bg-secondary hover:bg-secondary/90">{t.common.newProduct}</Button>
         </div>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         <Card className="border-l-4 border-l-primary shadow-sm hover:shadow-md transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Total Inventory Value</CardTitle>
+            <CardTitle className="text-sm font-medium">{t.dashboard.totalValue}</CardTitle>
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -75,13 +72,13 @@ export default function Dashboard() {
               <span className="text-emerald-500 font-medium flex items-center mr-1">
                 <ArrowUpRight className="h-3 w-3" /> +12.5%
               </span> 
-              from last month
+              {t.dashboard.lastMonth}
             </p>
           </CardContent>
         </Card>
         <Card className="border-l-4 border-l-secondary shadow-sm hover:shadow-md transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Monthly Sales</CardTitle>
+            <CardTitle className="text-sm font-medium">{t.dashboard.monthlySales}</CardTitle>
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -90,28 +87,28 @@ export default function Dashboard() {
               <span className="text-emerald-500 font-medium flex items-center mr-1">
                 <ArrowUpRight className="h-3 w-3" /> +18.2%
               </span> 
-              from last month
+              {t.dashboard.lastMonth}
             </p>
           </CardContent>
         </Card>
         <Card className="border-l-4 border-l-destructive shadow-sm hover:shadow-md transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Low Stock Alerts</CardTitle>
+            <CardTitle className="text-sm font-medium">{t.dashboard.lowStock}</CardTitle>
             <AlertTriangle className="h-4 w-4 text-destructive" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-destructive">12</div>
-            <p className="text-xs text-muted-foreground mt-1">Items below safety threshold</p>
+            <p className="text-xs text-muted-foreground mt-1">{t.dashboard.safetyThreshold}</p>
           </CardContent>
         </Card>
         <Card className="border-l-4 border-l-emerald-600 shadow-sm hover:shadow-md transition-shadow">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Active Warehouses</CardTitle>
+            <CardTitle className="text-sm font-medium">{t.dashboard.warehouses}</CardTitle>
             <Package className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">4</div>
-            <p className="text-xs text-muted-foreground mt-1">All systems operational</p>
+            <p className="text-xs text-muted-foreground mt-1">{t.dashboard.operational}</p>
           </CardContent>
         </Card>
       </div>
@@ -119,7 +116,7 @@ export default function Dashboard() {
       <div className="grid gap-6 md:grid-cols-7">
         <Card className="md:col-span-4">
           <CardHeader>
-            <CardTitle>Sales vs Inventory Levels</CardTitle>
+            <CardTitle>{t.dashboard.salesVsInventory}</CardTitle>
             <CardDescription>Weekly tracking of product movement across all categories.</CardDescription>
           </CardHeader>
           <CardContent className="h-[300px]">
@@ -139,7 +136,7 @@ export default function Dashboard() {
         </Card>
         <Card className="md:col-span-3">
           <CardHeader>
-            <CardTitle>Recent Movements</CardTitle>
+            <CardTitle>{t.dashboard.recentMovements}</CardTitle>
             <CardDescription>Latest stock adjustments and sales records.</CardDescription>
           </CardHeader>
           <CardContent>
@@ -164,7 +161,7 @@ export default function Dashboard() {
                 </div>
               ))}
             </div>
-            <Button className="w-full mt-6" variant="ghost">View All Movements</Button>
+            <Button className="w-full mt-6" variant="ghost">{t.dashboard.viewAll}</Button>
           </CardContent>
         </Card>
       </div>
