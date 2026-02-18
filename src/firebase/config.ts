@@ -1,13 +1,11 @@
 
 'use client';
 
-// Reemplaza los valores de abajo con los que obtengas de la consola de Firebase
-// (Project Settings > Your Apps > Firebase SDK snippet > Config)
 export const firebaseConfig = {
-  apiKey: "TU_API_KEY",
-  authDomain: "TU_PROYECTO.firebaseapp.com",
-  projectId: "TU_PROYECTO",
-  storageBucket: "TU_PROYECTO.appspot.com",
-  messagingSenderId: "TU_ID_MENSAJERIA",
-  appId: "TU_APP_ID",
+  apiKey: "AIzaSyDHYgGhB3MGCiFiZR9M6TbLTYYfJZ4v08c",
+  authDomain: "studio-9145925912-4beff.firebaseapp.com",
+  projectId: "studio-9145925912-4beff",
+  storageBucket: "studio-9145925912-4beff.firebasestorage.app",
+  messagingSenderId: "835016041467",
+  appId: "1:835016041467:web:af94fde53350977bd8615e"
 };
