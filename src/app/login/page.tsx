@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Utensils, LogIn, AlertCircle, Info, HelpCircle, ShieldAlert } from 'lucide-react';
+import { Utensils, LogIn, AlertCircle, HelpCircle, ShieldAlert } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export default function LoginPage() {
@@ -29,10 +29,9 @@ export default function LoginPage() {
     setError(null);
     setDebugEmail(null);
 
-    // Sanitización para asegurar formato de email técnico válido
-    const sanitizedUsername = username
-      .toLowerCase()
-      .trim()
+    // Limpieza: quitamos espacios, pasamos a minúsculas y eliminamos el dominio si el usuario lo escribió
+    const baseUsername = username.toLowerCase().trim().split('@')[0];
+    const sanitizedUsername = baseUsername
       .replace(/[^a-z0-9]/g, '.')
       .replace(/\.+/g, '.')
       .replace(/^\.|\.$/g, '');
@@ -55,11 +54,9 @@ export default function LoginPage() {
       if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
         setError("Usuario o contraseña incorrectos.");
       } else if (err.code === 'auth/invalid-email') {
-        setError("Formato de usuario técnico inválido.");
-      } else if (err.code === 'auth/operation-not-allowed') {
-        setError("El método de Correo/Contraseña no está habilitado en Firebase.");
+        setError("Formato de email técnico inválido.");
       } else {
-        setError(t.login.error || "Ocurrió un error inesperado al acceder.");
+        setError("Ocurrió un error inesperado. Verifica tu conexión.");
       }
     } finally {
       setLoading(false);
@@ -75,10 +72,10 @@ export default function LoginPage() {
           </div>
           <div className="space-y-2">
             <CardTitle className="text-2xl font-headline font-bold text-primary">
-              {t.login.title}
+              Aurora POS
             </CardTitle>
             <CardDescription>
-              {t.login.subtitle}
+              Ingresa tus credenciales de acceso.
             </CardDescription>
           </div>
         </CardHeader>
@@ -99,19 +96,19 @@ export default function LoginPage() {
                       ¿Cómo solucionarlo?
                     </div>
                     <ol className="list-decimal list-inside space-y-1">
-                      <li>Verifica que el usuario <strong>{debugEmail}</strong> exista en la sección "Authentication" de tu Consola de Firebase.</li>
-                      <li>Asegúrate de haber habilitado "Correo/Contraseña" en los Sign-in methods de Firebase.</li>
-                      <li>La contraseña debe coincidir exactamente con la que pusiste en la consola.</li>
+                      <li>Copia este email exacto: <strong>{debugEmail}</strong></li>
+                      <li>Crea este usuario en la sección "Authentication" de tu Consola de Firebase.</li>
+                      <li>Asegúrate de que el método "Email/Password" esté habilitado en Firebase.</li>
                     </ol>
                   </div>
                 )}
               </div>
             )}
             <div className="space-y-2">
-              <Label htmlFor="username">{t.login.username}</Label>
+              <Label htmlFor="username">Nombre de Usuario</Label>
               <Input 
                 id="username" 
-                placeholder="ej: juan.perez" 
+                placeholder="ej: soporte.isaias" 
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 required
@@ -119,7 +116,7 @@ export default function LoginPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">{t.login.password}</Label>
+              <Label htmlFor="password">Contraseña</Label>
               <Input 
                 id="password" 
                 type="password" 
@@ -135,14 +132,7 @@ export default function LoginPage() {
               className="w-full h-12 text-lg font-bold mt-2 shadow-lg" 
               disabled={loading}
             >
-              {loading ? (
-                <div className="flex items-center gap-2">
-                  <div className="animate-spin rounded-full h-4 w-4 border-t-2 border-white" />
-                  <span>Verificando...</span>
-                </div>
-              ) : (
-                <><LogIn className="mr-2 h-5 w-5" /> {t.login.button}</>
-              )}
+              {loading ? "Verificando..." : "Iniciar Sesión"}
             </Button>
           </form>
 
@@ -150,7 +140,7 @@ export default function LoginPage() {
             <div className="flex items-start gap-3 p-3 bg-blue-50/50 rounded-lg border border-blue-100">
               <ShieldAlert className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
               <div className="text-[10px] text-blue-800 leading-relaxed">
-                <strong>Nota técnica:</strong> Si eres administrador, recuerda que para que un usuario nuevo funcione, debes realizar el <strong>Paso 1</strong> (en el panel de Usuarios) y el <strong>Paso 2</strong> (en la Consola de Firebase).
+                <strong>Nota técnica:</strong> Los usuarios deben ser activados en la consola de Firebase usando el sufijo <strong>@aurora.internal</strong>.
               </div>
             </div>
           </div>

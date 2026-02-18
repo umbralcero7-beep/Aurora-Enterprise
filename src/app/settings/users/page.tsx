@@ -63,7 +63,7 @@ export default function UserManagementPage() {
   const [loading, setLoading] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const [username, setUsername] = useState('');
+  const [usernameInput, setUsernameInput] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [role, setRole] = useState('WAITER');
   const [reportEmail, setReportEmail] = useState('');
@@ -76,13 +76,13 @@ export default function UserManagementPage() {
   const { data: users, loading: usersLoading } = useCollection(usersRef);
 
   const handleCreateUser = async () => {
-    if (!db || !username) return;
+    if (!db || !usernameInput) return;
     setLoading(true);
     
     try {
-      const sanitizedId = username
-        .toLowerCase()
-        .trim()
+      // Limpieza profunda: solo minúsculas, números y puntos. Quitamos dominios si se escriben.
+      const baseName = usernameInput.toLowerCase().trim().split('@')[0];
+      const sanitizedId = baseName
         .replace(/[^a-z0-9]/g, '.')
         .replace(/\.+/g, '.')
         .replace(/^\.|\.$/g, '');
@@ -133,7 +133,7 @@ export default function UserManagementPage() {
   };
 
   const resetForm = () => {
-    setUsername('');
+    setUsernameInput('');
     setDisplayName('');
     setRole('WAITER');
     setReportEmail('');
@@ -145,7 +145,7 @@ export default function UserManagementPage() {
         <div>
           <h1 className="text-3xl font-headline font-bold text-primary flex items-center gap-3">
             <Users className="h-8 w-8" />
-            {t.nav.users}
+            Gestión de Usuarios
           </h1>
           <p className="text-muted-foreground">Gestiona el personal y los niveles de acceso al sistema.</p>
         </div>
@@ -153,7 +153,7 @@ export default function UserManagementPage() {
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
           <DialogTrigger asChild>
             <Button className="bg-secondary hover:bg-secondary/90 shadow-lg px-6 font-bold h-11">
-              <Plus className="mr-2 h-5 w-5" /> {t.users.newUser}
+              <Plus className="mr-2 h-5 w-5" /> Nuevo Empleado
             </Button>
           </DialogTrigger>
           <DialogContent className="max-w-md">
@@ -163,21 +163,21 @@ export default function UserManagementPage() {
                 Registrar Nuevo Perfil
               </DialogTitle>
               <DialogDescription className="text-xs font-medium text-emerald-600 bg-emerald-50 p-2 rounded border border-emerald-100">
-                <strong>Paso 1 de 2:</strong> Define los permisos en la base de datos de Aurora.
+                <strong>Paso 1:</strong> Crea el perfil en la app. Luego usa el email generado en la consola de Firebase.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">
               <div className="space-y-2">
-                <Label className="text-xs font-bold uppercase tracking-wider">{t.users.username}</Label>
+                <Label className="text-xs font-bold uppercase tracking-wider">Nombre de Usuario (Login)</Label>
                 <Input 
-                  placeholder="ej: soporte.tecnico" 
-                  value={username} 
-                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="ej: soporte.isaias" 
+                  value={usernameInput} 
+                  onChange={(e) => setUsernameInput(e.target.value)}
                 />
-                <p className="text-[10px] text-muted-foreground italic">Este será su ID de acceso.</p>
+                <p className="text-[10px] text-muted-foreground italic">Solo letras, números y puntos. No incluyas @ ni espacios.</p>
               </div>
               <div className="space-y-2">
-                <Label className="text-xs font-bold uppercase tracking-wider">Nombre Completo</Label>
+                <Label className="text-xs font-bold uppercase tracking-wider">Nombre para Mostrar</Label>
                 <Input 
                   placeholder="Juan Pérez" 
                   value={displayName} 
@@ -185,37 +185,24 @@ export default function UserManagementPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label className="text-xs font-bold uppercase tracking-wider">{t.users.role}</Label>
+                <Label className="text-xs font-bold uppercase tracking-wider">Rol en el Sistema</Label>
                 <Select value={role} onValueChange={setRole}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="SUPPORT">Soporte Técnico (Acceso Total + Mantenimiento)</SelectItem>
-                    <SelectItem value="ADMIN">Administrador (Gerente del Restaurante)</SelectItem>
-                    <SelectItem value="WAITER">Mesero (Toma de Pedidos)</SelectItem>
-                    <SelectItem value="CASHIER">Cajero (Facturación y Pagos)</SelectItem>
+                    <SelectItem value="SUPPORT">Soporte Técnico (Acceso Total)</SelectItem>
+                    <SelectItem value="ADMIN">Administrador (Gerente)</SelectItem>
+                    <SelectItem value="WAITER">Mesero (POS)</SelectItem>
+                    <SelectItem value="CASHIER">Cajero (Facturación)</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
-              <div className="space-y-2">
-                <Label className="text-xs font-bold uppercase tracking-wider flex items-center gap-2">
-                  <Mail className="h-4 w-4" />
-                  Email de Reportes (Opcional)
-                </Label>
-                <Input 
-                  type="email" 
-                  placeholder="soporte@empresa.com" 
-                  value={reportEmail} 
-                  onChange={(e) => setReportEmail(e.target.value)}
-                />
               </div>
             </div>
             <DialogFooter className="flex flex-col sm:flex-row gap-2">
               <Button variant="outline" onClick={() => setIsOpen(false)} className="flex-1">Cancelar</Button>
               <Button onClick={handleCreateUser} disabled={loading} className="bg-primary flex-1 font-bold">
-                {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Guardar Perfil
+                {loading ? "Guardando..." : "Guardar Perfil"}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -236,20 +223,20 @@ export default function UserManagementPage() {
                 <TableHeader className="bg-muted/10">
                   <TableRow>
                     <TableHead className="font-bold">Username</TableHead>
-                    <TableHead className="font-bold">Rol en el Sistema</TableHead>
-                    <TableHead className="font-bold">Email Técnico para Firebase</TableHead>
+                    <TableHead className="font-bold">Rol</TableHead>
+                    <TableHead className="font-bold">Email para Firebase (Paso 2)</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {usersLoading ? (
                     <TableRow><TableCell colSpan={3} className="text-center py-20"><Loader2 className="h-8 w-8 animate-spin mx-auto text-primary"/></TableCell></TableRow>
                   ) : users?.length === 0 ? (
-                    <TableRow><TableCell colSpan={3} className="text-center py-20 text-muted-foreground italic">No hay perfiles creados aún.</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={3} className="text-center py-20 text-muted-foreground italic">No hay perfiles creados.</TableCell></TableRow>
                   ) : users?.map((u) => (
                     <TableRow key={u.id} className="hover:bg-muted/50 transition-colors">
                       <TableCell className="font-bold text-primary">@{u.username}</TableCell>
                       <TableCell>
-                        <Badge variant={u.role === 'SUPPORT' ? 'secondary' : u.role === 'ADMIN' ? 'default' : 'outline'} className="font-bold px-2 py-0.5">
+                        <Badge variant={u.role === 'SUPPORT' ? 'secondary' : u.role === 'ADMIN' ? 'default' : 'outline'} className="font-bold">
                           {u.role === 'SUPPORT' && <Wrench className="mr-1 h-3 w-3" />}
                           {u.role}
                         </Badge>
@@ -262,7 +249,6 @@ export default function UserManagementPage() {
                             size="icon" 
                             className="h-7 w-7 hover:bg-primary/10" 
                             onClick={() => copyToClipboard(`${u.username}@aurora.internal`)}
-                            title="Copiar email técnico"
                           >
                             {copiedId === `${u.username}@aurora.internal` ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4 text-muted-foreground" />}
                           </Button>
@@ -277,43 +263,26 @@ export default function UserManagementPage() {
         </div>
 
         <div className="space-y-6">
-          <Card className="bg-blue-50 border-blue-200 border-l-4 border-l-blue-500 shadow-sm">
+          <Card className="bg-blue-50 border-blue-200 border-l-4 border-l-blue-500">
             <CardHeader className="pb-2">
               <CardTitle className="text-blue-800 flex items-center gap-2 font-bold text-lg">
                 <ShieldAlert className="h-5 w-5" />
-                Cómo crear un Soporte
+                Activación de Soporte
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="space-y-4">
-                <div className="flex gap-3">
-                  <div className="h-6 w-6 rounded-full bg-blue-200 text-blue-800 flex items-center justify-center shrink-0 font-bold text-xs">1</div>
-                  <p className="text-[11px] text-blue-900 leading-relaxed">
-                    <strong>Paso 1 (App):</strong> Crea el perfil arriba seleccionando el rol <strong>Soporte Técnico</strong>.
-                  </p>
-                </div>
-                <div className="flex gap-3">
-                  <div className="h-6 w-6 rounded-full bg-blue-200 text-blue-800 flex items-center justify-center shrink-0 font-bold text-xs">2</div>
-                  <div className="space-y-2">
-                    <p className="text-[11px] text-blue-900 leading-relaxed">
-                      <strong>Paso 2 (Consola):</strong> Registra el <strong>Email Técnico</strong> y contraseña en Firebase Auth.
-                    </p>
-                    <Button variant="default" size="sm" className="w-full bg-blue-600 hover:bg-blue-700 h-9 text-xs font-bold" asChild>
-                      <a href="https://console.firebase.google.com/u/0/project/_/authentication/users" target="_blank" rel="noopener noreferrer">
-                        <ExternalLink className="mr-2 h-4 w-4" /> Consola de Firebase
-                      </a>
-                    </Button>
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-3 bg-white/80 rounded-lg border border-blue-100 space-y-2 shadow-inner">
-                <p className="text-[10px] font-bold text-blue-800 uppercase tracking-widest flex items-center gap-2">
-                  <Key className="h-3 w-3" /> Nota de Seguridad
+            <CardContent className="space-y-4">
+              <div className="space-y-4 text-[11px] text-blue-900 leading-relaxed">
+                <p>
+                  <strong>1. En esta App:</strong> Crea el usuario con rol "Soporte Técnico".
                 </p>
-                <p className="text-[10px] text-blue-700 leading-relaxed">
-                  El rol de soporte tiene acceso a la gestión de todos los usuarios y configuración del sistema. Úsalo con precaución.
+                <p>
+                  <strong>2. En Firebase Console:</strong> Crea el usuario usando el email técnico que termina en <strong>@aurora.internal</strong>.
                 </p>
+                <Button variant="default" size="sm" className="w-full bg-blue-600 hover:bg-blue-700 h-9 text-xs font-bold" asChild>
+                  <a href="https://console.firebase.google.com/u/0/project/_/authentication/users" target="_blank" rel="noopener noreferrer">
+                    <ExternalLink className="mr-2 h-4 w-4" /> Ir a Firebase Console
+                  </a>
+                </Button>
               </div>
             </CardContent>
           </Card>
