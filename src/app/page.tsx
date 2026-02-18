@@ -1,3 +1,4 @@
+
 "use client"
 
 import { 
@@ -26,6 +27,10 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { useLanguage } from "@/context/language-context"
+import { useUser, useDoc, useFirestore } from "@/firebase"
+import { doc } from "firebase/firestore"
+import { useEffect } from "react"
+import { useRouter } from "next/navigation"
 
 const data = [
   { name: "Mon", sales: 4000, stock: 2400 },
@@ -46,6 +51,31 @@ const recentMovements = [
 
 export default function Dashboard() {
   const { t } = useLanguage();
+  const { user } = useUser();
+  const db = useFirestore();
+  const router = useRouter();
+
+  const userProfileRef = user ? doc(db, "users", user.uid) : null;
+  const { data: profile, loading } = useDoc(userProfileRef);
+
+  useEffect(() => {
+    if (!loading && profile) {
+      // Redirección automática basada en rol al entrar al Dashboard
+      if (profile.role === 'WAITER') {
+        router.push('/pos');
+      } else if (profile.role === 'CASHIER') {
+        router.push('/pos'); // O /invoices según prefieras
+      }
+    }
+  }, [profile, loading, router]);
+
+  if (loading || (profile && profile.role !== 'ADMIN')) {
+    return (
+      <div className="p-8 flex items-center justify-center h-full">
+        <p className="text-muted-foreground">{t.common.loading}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="p-8 space-y-8">

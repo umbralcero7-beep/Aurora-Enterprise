@@ -16,6 +16,12 @@ export const translations = {
       management: "Restaurant OPS",
       philosophy: "System Philosophy"
     },
+    login: {
+      title: "Welcome to Aurora POS",
+      subtitle: "Please sign in to access your assigned workstation.",
+      button: "Sign in with Google",
+      error: "Access Denied: You do not have an assigned role yet."
+    },
     dashboard: {
       title: "Operation Control",
       subtitle: "Real-time overview of your restaurant's health.",
@@ -43,30 +49,6 @@ export const translations = {
       search: "Search menu...",
       categories: "Categories"
     },
-    philosophy: {
-      title: "Aurora OS Philosophy",
-      subtitle: "The next generation of restaurant management.",
-      comparisonTitle: "Traditional ERP vs Aurora",
-      traditional: "Traditional Systems (SAP/Odoo)",
-      aurora: "Aurora OS (AI-Native)",
-      points: {
-        intelligence: {
-          title: "Intelligence",
-          desc1: "Reactive reports based on past data.",
-          desc2: "Proactive reasoning with GenAI."
-        },
-        speed: {
-          title: "Speed",
-          desc1: "Months of implementation.",
-          desc2: "Instant cloud deployment."
-        },
-        ux: {
-          title: "User Experience",
-          desc1: "Complex menus and steep learning curve.",
-          desc2: "Intuitive, chat-driven interface."
-        }
-      }
-    },
     chat: {
       title: "Aurora Analyst",
       welcome: "Hello! I am Aurora AI. How can I help you optimize your restaurant today?",
@@ -83,7 +65,8 @@ export const translations = {
       language: "Language",
       english: "English",
       spanish: "Spanish",
-      newProduct: "New Item"
+      newProduct: "New Item",
+      loading: "Loading profile..."
     }
   },
   es: {
@@ -99,6 +82,12 @@ export const translations = {
       logout: "Cerrar Sesión",
       management: "Operaciones",
       philosophy: "Filosofía"
+    },
+    login: {
+      title: "Bienvenido a Aurora POS",
+      subtitle: "Inicia sesión para acceder a tu estación de trabajo.",
+      button: "Ingresar con Google",
+      error: "Acceso Denegado: Aún no tienes un rol asignado."
     },
     dashboard: {
       title: "Control de Operaciones",
@@ -127,30 +116,6 @@ export const translations = {
       search: "Buscar en el menú...",
       categories: "Categorías"
     },
-    philosophy: {
-      title: "Filosofía Aurora OS",
-      subtitle: "La próxima generación en gestión de restaurantes.",
-      comparisonTitle: "ERP Tradicional vs Aurora",
-      traditional: "Sistemas Tradicionales (SAP/Odoo)",
-      aurora: "Aurora OS (IA-Nativa)",
-      points: {
-        intelligence: {
-          title: "Inteligencia",
-          desc1: "Reportes reactivos basados en el pasado.",
-          desc2: "Razonamiento proactivo con GenIA."
-        },
-        speed: {
-          title: "Velocidad",
-          desc1: "Meses de implementación.",
-          desc2: "Despliegue instantáneo en la nube."
-        },
-        ux: {
-          title: "Experiencia",
-          desc1: "Menús complejos y curva de aprendizaje lenta.",
-          desc2: "Interfaz intuitiva basada en chat."
-        }
-      }
-    },
     chat: {
       title: "Analista Aurora",
       welcome: "¡Hola! Soy Aurora AI. ¿Cómo puedo ayudarte a optimizar tu restaurante hoy?",
@@ -167,7 +132,8 @@ export const translations = {
       language: "Idioma",
       english: "Inglés",
       spanish: "Español",
-      newProduct: "Nuevo Ítem"
+      newProduct: "Nuevo Ítem",
+      loading: "Cargando perfil..."
     }
   }
 };

@@ -1,6 +1,18 @@
 
 {
   "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Información y rol del usuario en el sistema.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["ADMIN", "WAITER", "CASHIER"] },
+        "lastLogin": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role"]
+    },
     "MenuItem": {
       "title": "Menu Item",
       "description": "Plato o bebida disponible en el menú.",
@@ -45,12 +57,8 @@
       "properties": {
         "orderId": { "type": "string" },
         "customerName": { "type": "string" },
-        "customerTaxId": { "type": "string", "description": "RUC/NIT para factura fiscal." },
+        "customerTaxId": { "type": "string" },
         "invoiceType": { "type": "string", "enum": ["Fiscal", "Electronic"] },
-        "invoiceNumber": { "type": "string" },
-        "digitalSignature": { "type": "string" },
-        "subtotal": { "type": "number" },
-        "tax": { "type": "number" },
         "total": { "type": "number" },
         "timestamp": { "type": "string", "format": "date-time" }
       },
@@ -61,6 +69,7 @@
     "providers": ["google.com"]
   },
   "firestore": {
+    "/users/{userId}": { "schema": "UserProfile", "description": "Perfiles de empleados." },
     "/menu": { "schema": "MenuItem", "description": "Catálogo de platos." },
     "/orders": { "schema": "Order", "description": "Pedidos en curso." },
     "/invoices": { "schema": "Invoice", "description": "Historial de facturación." }
