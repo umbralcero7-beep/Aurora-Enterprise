@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Utensils, LogIn, AlertCircle, ShieldAlert, Info, HelpCircle } from 'lucide-react';
+import { Utensils, LogIn, AlertCircle, Info, HelpCircle } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export default function LoginPage() {
@@ -29,12 +29,7 @@ export default function LoginPage() {
     setError(null);
     setDebugEmail(null);
 
-    // Sanitización robusta para evitar auth/invalid-email
-    // 1. Minúsculas
-    // 2. Eliminar espacios al inicio/final
-    // 3. Reemplazar cualquier caracter no alfanumérico por un punto
-    // 4. Colapsar múltiples puntos en uno solo
-    // 5. Eliminar puntos al inicio o al final
+    // Sanitización idéntica a la de creación de usuarios
     const sanitizedUsername = username
       .toLowerCase()
       .trim()
@@ -60,9 +55,9 @@ export default function LoginPage() {
       if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
         setError("Usuario o contraseña incorrectos.");
       } else if (err.code === 'auth/invalid-email') {
-        setError("El formato del usuario técnico generado es inválido. Intenta usar solo letras y números.");
+        setError("El formato del usuario técnico generado es inválido.");
       } else {
-        setError(t.login.error || "Ocurrió un error inesperado al intentar acceder.");
+        setError(t.login.error || "Ocurrió un error inesperado al acceder.");
       }
     } finally {
       setLoading(false);
@@ -102,8 +97,8 @@ export default function LoginPage() {
                   </div>
                   <ol className="list-decimal list-inside space-y-1">
                     <li>Verifica que el usuario <strong>{debugEmail}</strong> exista en la sección "Authentication" de tu Consola de Firebase.</li>
-                    <li>Asegúrate de haber habilitado el método "Correo/Contraseña" en Firebase.</li>
-                    <li>Si el email arriba parece incorrecto, usa un nombre de usuario más simple.</li>
+                    <li>Asegúrate de haber habilitado "Correo/Contraseña" en los Sign-in methods de Firebase.</li>
+                    <li>La contraseña debe coincidir exactamente con la que pusiste en la consola.</li>
                   </ol>
                 </div>
               </div>
@@ -151,7 +146,7 @@ export default function LoginPage() {
             <div className="flex items-start gap-3 p-3 bg-blue-50/50 rounded-lg">
               <Info className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
               <div className="text-[10px] text-blue-800 leading-relaxed">
-                <strong>Nota técnica:</strong> El sistema usa un dominio interno (@aurora.internal) para permitir accesos por nombre de usuario sin requerir emails reales.
+                <strong>Nota técnica:</strong> El sistema usa un dominio interno (@aurora.internal) para permitir accesos por nombre de usuario sin requerir correos electrónicos reales.
               </div>
             </div>
           </div>
