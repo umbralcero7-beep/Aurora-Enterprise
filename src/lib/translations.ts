@@ -57,6 +57,14 @@ export const translations = {
         }
       }
     },
+    chat: {
+      title: "Aurora AI Analyst",
+      placeholder: "Ask about your inventory...",
+      send: "Send",
+      thinking: "Analyzing data...",
+      suggested: "Suggested Actions",
+      welcome: "Hello! I am Aurora. How can I help you optimize your inventory today?"
+    },
     common: {
       search: "Search...",
       filter: "Filters",
@@ -123,6 +131,14 @@ export const translations = {
           desc2: "Moderno: Intuitivo, limpio y listo para móviles."
         }
       }
+    },
+    chat: {
+      title: "Analista Aurora AI",
+      placeholder: "Pregunta sobre tu inventario...",
+      send: "Enviar",
+      thinking: "Analizando datos...",
+      suggested: "Acciones Sugeridas",
+      welcome: "¡Hola! Soy Aurora. ¿Cómo puedo ayudarte a optimizar tu inventario hoy?"
     },
     common: {
       search: "Buscar...",
