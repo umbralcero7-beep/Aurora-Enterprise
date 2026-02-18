@@ -1,4 +1,3 @@
-
 "use client"
 
 import { 
@@ -8,6 +7,7 @@ import {
   ArrowUpRight, 
   ArrowDownRight, 
   DollarSign, 
+  Loader2
 } from "lucide-react"
 import { 
   Card, 
@@ -54,7 +54,6 @@ export default function Dashboard() {
   const db = useFirestore();
   const router = useRouter();
 
-  // Obtenemos el username del email (ej: juan.perez@aurora.internal -> juan.perez)
   const username = user?.email?.split('@')[0];
   
   const userProfileRef = useMemo(() => {
@@ -66,7 +65,7 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (!loading && profile) {
-      // Redirección por roles si no son Admin o Soporte
+      // Redirección inmediata según el rol
       if (profile.role === 'WAITER' || profile.role === 'CASHIER') {
         router.push('/pos');
       }
@@ -75,15 +74,20 @@ export default function Dashboard() {
 
   if (loading) {
     return (
-      <div className="p-8 flex items-center justify-center h-full">
-        <p className="text-muted-foreground">{t.common.loading}</p>
+      <div className="h-full w-full flex flex-col items-center justify-center p-20 gap-4 text-primary">
+        <Loader2 className="h-10 w-10 animate-spin" />
+        <p className="font-bold text-lg animate-pulse">Sincronizando privilegios...</p>
       </div>
     );
   }
 
-  // Si intentan entrar al dashboard sin ser ADMIN o SUPPORT, no mostramos nada mientras redirige
-  if (profile && !['ADMIN', 'SUPPORT'].includes(profile.role)) {
-    return null;
+  // Si no hay perfil o no es Admin/Support, no mostramos nada mientras redirige
+  if (!profile || !['ADMIN', 'SUPPORT'].includes(profile.role)) {
+    return (
+      <div className="h-full w-full flex items-center justify-center p-20 text-muted-foreground italic">
+        Redirigiendo a tu módulo de trabajo...
+      </div>
+    );
   }
 
   return (

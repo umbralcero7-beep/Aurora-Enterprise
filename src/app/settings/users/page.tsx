@@ -42,7 +42,8 @@ import {
   ShieldAlert,
   Info,
   ArrowRight,
-  Wrench
+  Wrench,
+  Key
 } from 'lucide-react';
 import { 
   Dialog, 
@@ -110,8 +111,8 @@ export default function UserManagementPage() {
       }, { merge: true });
 
       toast({
-        title: "Paso 1 Completado",
-        description: `Perfil "@${sanitizedId}" guardado. Procede al Paso 2 en Firebase.`,
+        title: "Paso 1: Perfil Creado",
+        description: `Ahora activa el acceso en la Consola de Firebase para @${sanitizedId}.`,
       });
       
       setIsOpen(false);
@@ -129,7 +130,7 @@ export default function UserManagementPage() {
     setTimeout(() => setCopiedId(null), 2000);
     toast({
       title: "Copiado",
-      description: "Email técnico copiado para Firebase Console",
+      description: "Email técnico copiado para la Consola de Firebase",
     });
   };
 
@@ -148,7 +149,7 @@ export default function UserManagementPage() {
             <Users className="h-8 w-8" />
             {t.nav.users}
           </h1>
-          <p className="text-muted-foreground">{t.users.subtitle}</p>
+          <p className="text-muted-foreground">Administra quién entra al sistema y qué funciones puede realizar.</p>
         </div>
         
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -164,7 +165,7 @@ export default function UserManagementPage() {
                 {t.users.newUser}
               </DialogTitle>
               <DialogDescription>
-                <strong>Paso 1:</strong> Crea el perfil en la base de datos local.
+                <strong>Paso 1:</strong> Crea el perfil en la base de datos de Aurora.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">
@@ -175,9 +176,10 @@ export default function UserManagementPage() {
                   value={username} 
                   onChange={(e) => setUsername(e.target.value)}
                 />
+                <p className="text-[10px] text-muted-foreground italic">Se convertirá automáticamente en minúsculas y puntos.</p>
               </div>
               <div className="space-y-2">
-                <Label>Nombre Completo</Label>
+                <Label>Nombre para mostrar</Label>
                 <Input 
                   placeholder="Juan Pérez" 
                   value={displayName} 
@@ -191,21 +193,21 @@ export default function UserManagementPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="ADMIN">{t.users.roles.admin}</SelectItem>
-                    <SelectItem value="WAITER">{t.users.roles.waiter}</SelectItem>
-                    <SelectItem value="CASHIER">{t.users.roles.cashier}</SelectItem>
-                    <SelectItem value="SUPPORT">{t.users.roles.support}</SelectItem>
+                    <SelectItem value="ADMIN">{t.users.roles.admin} (Todo)</SelectItem>
+                    <SelectItem value="WAITER">{t.users.roles.waiter} (Solo POS)</SelectItem>
+                    <SelectItem value="CASHIER">{t.users.roles.cashier} (POS + Facturas)</SelectItem>
+                    <SelectItem value="SUPPORT">{t.users.roles.support} (Todo)</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label className="flex items-center gap-2 text-primary">
+                <Label className="flex items-center gap-2">
                   <Mail className="h-4 w-4" />
-                  Email de Reportes (IA)
+                  Email para reportes de IA
                 </Label>
                 <Input 
                   type="email" 
-                  placeholder="email@ejemplo.com" 
+                  placeholder="gerente@ejemplo.com" 
                   value={reportEmail} 
                   onChange={(e) => setReportEmail(e.target.value)}
                 />
@@ -215,7 +217,7 @@ export default function UserManagementPage() {
               <Button variant="outline" onClick={() => setIsOpen(false)} className="flex-1">{t.common.cancel}</Button>
               <Button onClick={handleCreateUser} disabled={loading} className="bg-primary flex-1">
                 {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Guardar Usuario
+                Guardar Perfil
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -228,7 +230,7 @@ export default function UserManagementPage() {
             <CardHeader className="bg-muted/30 border-b">
               <CardTitle className="text-lg flex items-center gap-2">
                 <Info className="h-5 w-5 text-primary" />
-                Lista de Usuarios Activos
+                Listado de Personal y Accesos Técnicos
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
@@ -236,8 +238,8 @@ export default function UserManagementPage() {
                 <TableHeader className="bg-muted/10">
                   <TableRow>
                     <TableHead className="font-bold">Usuario</TableHead>
-                    <TableHead className="font-bold">Rol</TableHead>
-                    <TableHead className="font-bold">Email Técnico</TableHead>
+                    <TableHead className="font-bold">Rol / Módulo</TableHead>
+                    <TableHead className="font-bold">Email Técnico (Para Firebase)</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -251,6 +253,9 @@ export default function UserManagementPage() {
                           {u.role === 'SUPPORT' && <Wrench className="h-3 w-3" />}
                           {u.role}
                         </Badge>
+                        <p className="text-[10px] text-muted-foreground mt-1 italic">
+                          {u.role === 'WAITER' ? 'Redirige a POS' : u.role === 'CASHIER' ? 'Redirige a POS' : 'Entra al Dashboard'}
+                        </p>
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2 bg-primary/5 p-1.5 rounded-lg border border-primary/20 max-w-fit">
@@ -269,25 +274,44 @@ export default function UserManagementPage() {
         </div>
 
         <div className="space-y-6">
-          <Card className="bg-orange-50 border-orange-200 border-l-4 border-l-orange-500">
+          <Card className="bg-blue-50 border-blue-200 border-l-4 border-l-blue-500">
             <CardHeader className="pb-2">
-              <CardTitle className="text-orange-800 flex items-center gap-2 font-bold text-lg">
-                <ShieldAlert className="h-5 w-5" />
-                Acceso de Soporte
+              <CardTitle className="text-blue-800 flex items-center gap-2 font-bold text-lg">
+                <Key className="h-5 w-5" />
+                Activación en Firebase
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <p className="text-sm text-orange-900 leading-relaxed">
-                Como usuario de <strong>Soporte</strong>, tienes permiso para gestionar los accesos del restaurante. 
+              <p className="text-sm text-blue-900 leading-relaxed">
+                <strong>Importante:</strong> Crear el usuario aquí solo define su rol. Para que pueda entrar, debes hacer el <strong>Paso 2</strong> en la consola:
               </p>
-              <div className="p-3 bg-white/80 rounded border border-orange-200 text-xs text-orange-800 space-y-2">
-                <p><strong>Recuerda:</strong> Después de añadir un usuario aquí, debes darlo de alta en Firebase Authentication con su email técnico.</p>
-                <Button variant="outline" size="sm" className="w-full border-orange-300 text-orange-700 hover:bg-orange-100" asChild>
+              <div className="space-y-3">
+                <div className="bg-white/80 p-3 rounded border border-blue-200 text-xs">
+                  <ol className="list-decimal list-inside space-y-2 text-blue-800">
+                    <li>Copia el <strong>Email Técnico</strong> de la tabla.</li>
+                    <li>Ve a la pestaña <strong>Authentication</strong> de Firebase.</li>
+                    <li>Usa <strong>"Add user"</strong> y pega el email y una clave.</li>
+                  </ol>
+                </div>
+                <Button variant="outline" size="sm" className="w-full border-blue-300 text-blue-700 hover:bg-blue-100" asChild>
                   <a href="https://console.firebase.google.com/u/0/project/_/authentication/users" target="_blank">
-                    <ExternalLink className="mr-2 h-3 w-3" /> Abrir Consola
+                    <ExternalLink className="mr-2 h-3 w-3" /> Abrir Consola de Firebase
                   </a>
                 </Button>
               </div>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-orange-50 border-orange-200">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-orange-800 flex items-center gap-2 text-sm font-bold">
+                <ShieldAlert className="h-4 w-4" /> Nota de Seguridad
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-[11px] text-orange-900">
+                Los usuarios de Soporte y Admin tienen acceso total. Asegúrate de asignar los roles de Mesero y Cajero correctamente para limitar el acceso a la configuración sensible.
+              </p>
             </CardContent>
           </Card>
         </div>
