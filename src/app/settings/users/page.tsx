@@ -75,11 +75,11 @@ export default function UserManagementPage() {
     
     try {
       const email = emailInput.toLowerCase().trim();
-      if (!email.includes('@gmail.com') && !email.includes('@')) {
+      if (!email.includes('@')) {
         toast({
           variant: "destructive",
           title: "Email inválido",
-          description: "Por favor ingresa un correo electrónico de Gmail válido.",
+          description: "Por favor ingresa un correo electrónico válido.",
         });
         setLoading(false);
         return;
@@ -96,7 +96,7 @@ export default function UserManagementPage() {
       }, { merge: true });
 
       toast({
-        title: "Usuario Registrado",
+        title: "Usuario Autorizado",
         description: `El perfil con rol ${role} ha sido habilitado para ${email}.`,
       });
       
@@ -121,7 +121,7 @@ export default function UserManagementPage() {
         <div>
           <h1 className="text-3xl font-headline font-bold text-primary flex items-center gap-3">
             <Users className="h-8 w-8" />
-            Gestión de Personal (Gmail)
+            {t.users.title}
           </h1>
           <p className="text-muted-foreground">Registra los correos de Gmail autorizados para entrar al sistema.</p>
         </div>
@@ -129,7 +129,7 @@ export default function UserManagementPage() {
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
           <DialogTrigger asChild>
             <Button className="bg-secondary hover:bg-secondary/90 shadow-lg px-6 font-bold h-11">
-              <Plus className="mr-2 h-5 w-5" /> Autorizar Gmail
+              <Plus className="mr-2 h-5 w-5" /> {t.users.newUser}
             </Button>
           </DialogTrigger>
           <DialogContent className="max-w-md">
@@ -167,10 +167,12 @@ export default function UserManagementPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="SUPPORT">Soporte Técnico</SelectItem>
-                    <SelectItem value="ADMIN">Administrador</SelectItem>
-                    <SelectItem value="WAITER">Mesero</SelectItem>
-                    <SelectItem value="CASHIER">Cajero</SelectItem>
+                    <SelectItem value="SUPPORT">{t.users.roles.support}</SelectItem>
+                    <SelectItem value="ADMIN">{t.users.roles.admin}</SelectItem>
+                    <SelectItem value="WAITER">{t.users.roles.waiter}</SelectItem>
+                    <SelectItem value="CASHIER">{t.users.roles.cashier}</SelectItem>
+                    <SelectItem value="FINANCE">{t.users.roles.finance}</SelectItem>
+                    <SelectItem value="INVENTORY">{t.users.roles.inventory}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -190,7 +192,7 @@ export default function UserManagementPage() {
           <CardHeader className="bg-muted/30 border-b py-4">
             <CardTitle className="text-lg flex items-center gap-2">
               <UserCheck className="h-5 w-5 text-primary" />
-              Correos Autorizados
+              {t.nav.management}
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
@@ -198,9 +200,9 @@ export default function UserManagementPage() {
               <TableHeader className="bg-muted/10">
                 <TableRow>
                   <TableHead className="font-bold">Empleado</TableHead>
-                  <TableHead className="font-bold">Email de Gmail</TableHead>
+                  <TableHead className="font-bold">Gmail</TableHead>
                   <TableHead className="font-bold">Rol</TableHead>
-                  <TableHead className="font-bold text-right">Acceso</TableHead>
+                  <TableHead className="font-bold text-right">Estado</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

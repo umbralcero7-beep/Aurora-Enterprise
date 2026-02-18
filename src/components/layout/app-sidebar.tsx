@@ -13,7 +13,9 @@ import {
   Clock,
   Users,
   Wrench,
-  UserCircle
+  UserCircle,
+  TrendingUp,
+  Receipt
 } from "lucide-react"
 
 import {
@@ -57,7 +59,6 @@ export function AppSidebar() {
 
   const { data: profile } = useDoc(userProfileRef)
   
-  // Si no hay perfil pero es el superusuario, otorgar rol de SUPPORT
   const role = profile?.role || (isSuperUser ? 'SUPPORT' : 'WAITER');
 
   const handleLogout = async () => {
@@ -74,7 +75,7 @@ export function AppSidebar() {
       title: t.nav.dashboard,
       url: "/",
       icon: LayoutDashboard,
-      roles: ['ADMIN', 'SUPPORT']
+      roles: ['ADMIN', 'SUPPORT', 'FINANCE', 'INVENTORY']
     },
     {
       title: t.nav.pos,
@@ -91,8 +92,8 @@ export function AppSidebar() {
     {
       title: t.nav.invoices,
       url: "/invoices",
-      icon: FileText,
-      roles: ['ADMIN', 'CASHIER', 'SUPPORT']
+      icon: Receipt,
+      roles: ['ADMIN', 'CASHIER', 'SUPPORT', 'FINANCE']
     },
     {
       title: t.nav.users,
@@ -101,10 +102,10 @@ export function AppSidebar() {
       roles: ['ADMIN', 'SUPPORT']
     },
     {
-      title: t.nav.menu,
+      title: t.nav.products,
       url: "/inventory",
       icon: Utensils,
-      roles: ['ADMIN', 'SUPPORT']
+      roles: ['ADMIN', 'SUPPORT', 'INVENTORY']
     },
     {
       title: t.nav.settings,

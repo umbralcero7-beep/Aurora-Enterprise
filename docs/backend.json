@@ -9,7 +9,7 @@
         "email": { "type": "string", "description": "Correo de Gmail del usuario." },
         "displayName": { "type": "string" },
         "reportEmail": { "type": "string", "description": "Email para envío de reportes y auditorías de IA." },
-        "role": { "type": "string", "enum": ["ADMIN", "WAITER", "CASHIER", "SUPPORT"] },
+        "role": { "type": "string", "enum": ["ADMIN", "WAITER", "CASHIER", "SUPPORT", "FINANCE", "INVENTORY"] },
         "lastLogin": { "type": "string", "format": "date-time" },
         "createdAt": { "type": "string", "format": "date-time" }
       },

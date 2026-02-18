@@ -55,7 +55,9 @@ export const translations = {
         admin: "Administrator / Manager",
         waiter: "Waiter / Service",
         cashier: "Cashier / Billing",
-        support: "Technical Support"
+        support: "Technical Support",
+        finance: "Finance / Accounting",
+        inventory: "Inventory Manager"
       }
     },
     dashboard: {
@@ -158,7 +160,9 @@ export const translations = {
         admin: "Administrador / Gerente",
         waiter: "Mesero / Atención",
         cashier: "Cajero / Facturación",
-        support: "Soporte Técnico"
+        support: "Soporte Técnico",
+        finance: "Finanzas / Contabilidad",
+        inventory: "Gestor de Inventario"
       }
     },
     dashboard: {
