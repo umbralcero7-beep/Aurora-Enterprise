@@ -40,7 +40,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 
 export function AppSidebar() {
   const pathname = usePathname()
@@ -50,10 +50,12 @@ export function AppSidebar() {
   const { user } = useUser()
   const { t, language, setLanguage } = useLanguage()
 
+  const username = user?.email?.split('@')[0];
+
   const userProfileRef = React.useMemo(() => {
-    if (!db || !user) return null
-    return doc(db, "users", user.uid)
-  }, [db, user])
+    if (!db || !username) return null
+    return doc(db, "users", username)
+  }, [db, username])
 
   const { data: profile } = useDoc(userProfileRef)
   const role = profile?.role || 'WAITER'
@@ -65,7 +67,8 @@ export function AppSidebar() {
     }
   }
 
-  const canAccess = (roles: string[]) => roles.includes(role) || role === 'SUPPORT'
+  // Lógica de visibilidad por roles
+  const canAccess = (roles: string[]) => roles.includes(role) || role === 'SUPPORT';
 
   const navigation = [
     {
@@ -81,18 +84,6 @@ export function AppSidebar() {
       roles: ['ADMIN', 'WAITER', 'CASHIER', 'SUPPORT']
     },
     {
-      title: t.nav.users,
-      url: "/settings/users",
-      icon: Users,
-      roles: ['ADMIN', 'SUPPORT']
-    },
-    {
-      title: t.nav.menu,
-      url: "/inventory",
-      icon: Utensils,
-      roles: ['ADMIN', 'SUPPORT']
-    },
-    {
       title: t.nav.orders,
       url: "/orders",
       icon: Clock,
@@ -105,9 +96,15 @@ export function AppSidebar() {
       roles: ['ADMIN', 'CASHIER', 'SUPPORT']
     },
     {
-      title: t.nav.reports,
-      url: "/reports",
-      icon: ClipboardList,
+      title: t.nav.users,
+      url: "/settings/users",
+      icon: Users,
+      roles: ['ADMIN', 'SUPPORT']
+    },
+    {
+      title: t.nav.menu,
+      url: "/inventory",
+      icon: Utensils,
       roles: ['ADMIN', 'SUPPORT']
     },
     {
@@ -119,15 +116,6 @@ export function AppSidebar() {
   ]
 
   const filteredNavigation = navigation.filter(item => canAccess(item.roles))
-
-  React.useEffect(() => {
-    const currentItem = navigation.find(n => n.url === pathname)
-    if (currentItem && !canAccess(currentItem.roles)) {
-      if (role === 'WAITER') router.push('/pos')
-      else if (role === 'CASHIER') router.push('/pos')
-      else router.push('/')
-    }
-  }, [pathname, role])
 
   return (
     <Sidebar collapsible="icon">
@@ -166,7 +154,7 @@ export function AppSidebar() {
 
         <SidebarGroup>
           <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden">
-            {t.common.search}
+            Configuración Personal
           </SidebarGroupLabel>
           <SidebarMenu>
             <SidebarMenuItem>

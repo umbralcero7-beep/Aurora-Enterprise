@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useAuth, useUser, useDoc, useFirestore } from '@/firebase';
 import { updatePassword, EmailAuthProvider, reauthenticateWithCredential } from 'firebase/auth';
 import { doc } from 'firebase/firestore';
@@ -33,7 +33,13 @@ export default function ProfilePage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const userProfileRef = user ? doc(db, "users", user.uid) : null;
+  const username = user?.email?.split('@')[0];
+
+  const userProfileRef = useMemo(() => {
+    if (!db || !username) return null
+    return doc(db, "users", username)
+  }, [db, username])
+
   const { data: profile } = useDoc(userProfileRef);
 
   const handleUpdatePassword = async (e: React.FormEvent) => {
@@ -52,8 +58,6 @@ export default function ProfilePage() {
     setLoading(true);
 
     try {
-      // Firebase updatePassword often requires a recent login.
-      // For security, we re-authenticate the user first.
       const credential = EmailAuthProvider.credential(user.email!, currentPassword);
       await reauthenticateWithCredential(user, credential);
       

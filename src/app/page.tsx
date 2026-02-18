@@ -29,7 +29,7 @@ import { Button } from "@/components/ui/button"
 import { useLanguage } from "@/context/language-context"
 import { useUser, useDoc, useFirestore } from "@/firebase"
 import { doc } from "firebase/firestore"
-import { useEffect } from "react"
+import { useEffect, useMemo } from "react"
 import { useRouter } from "next/navigation"
 
 const data = [
@@ -43,10 +43,9 @@ const data = [
 ]
 
 const recentMovements = [
-  { id: "1", product: "Standard Laptop Pro", type: "IN", qty: 50, time: "10 mins ago", status: "Completed" },
-  { id: "2", product: "Wireless Mouse", type: "OUT", qty: 12, time: "45 mins ago", status: "Completed" },
-  { id: "3", product: "USB-C Hub", type: "IN", qty: 100, time: "2 hours ago", status: "Pending" },
-  { id: "4", product: "Mechanical Keyboard", type: "OUT", qty: 5, time: "3 hours ago", status: "Completed" },
+  { id: "1", product: "Hamburguesa Aurora", type: "OUT", qty: 5, time: "10 mins ago", status: "Completed" },
+  { id: "2", product: "Cerveza Artesanal", type: "OUT", qty: 12, time: "45 mins ago", status: "Completed" },
+  { id: "3", product: "Insumos Carne", type: "IN", qty: 100, time: "2 hours ago", status: "Completed" },
 ]
 
 export default function Dashboard() {
@@ -55,23 +54,36 @@ export default function Dashboard() {
   const db = useFirestore();
   const router = useRouter();
 
-  const userProfileRef = user ? doc(db, "users", user.uid) : null;
+  // Obtenemos el username del email (ej: juan.perez@aurora.internal -> juan.perez)
+  const username = user?.email?.split('@')[0];
+  
+  const userProfileRef = useMemo(() => {
+    if (!db || !username) return null;
+    return doc(db, "users", username);
+  }, [db, username]);
+
   const { data: profile, loading } = useDoc(userProfileRef);
 
   useEffect(() => {
     if (!loading && profile) {
+      // Redirección por roles si no son Admin o Soporte
       if (profile.role === 'WAITER' || profile.role === 'CASHIER') {
         router.push('/pos');
       }
     }
   }, [profile, loading, router]);
 
-  if (loading || (profile && !['ADMIN', 'SUPPORT'].includes(profile.role))) {
+  if (loading) {
     return (
       <div className="p-8 flex items-center justify-center h-full">
         <p className="text-muted-foreground">{t.common.loading}</p>
       </div>
     );
+  }
+
+  // Si intentan entrar al dashboard sin ser ADMIN o SUPPORT, no mostramos nada mientras redirige
+  if (profile && !['ADMIN', 'SUPPORT'].includes(profile.role)) {
+    return null;
   }
 
   return (
@@ -94,7 +106,7 @@ export default function Dashboard() {
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">$124,592.00</div>
+            <div className="text-2xl font-bold">$12,450.00</div>
             <p className="text-xs text-muted-foreground flex items-center mt-1">
               <span className="text-emerald-500 font-medium flex items-center mr-1">
                 <ArrowUpRight className="h-3 w-3" /> +12.5%
@@ -109,7 +121,7 @@ export default function Dashboard() {
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">+2,350</div>
+            <div className="text-2xl font-bold">+1,240</div>
             <p className="text-xs text-muted-foreground flex items-center mt-1">
               <span className="text-emerald-500 font-medium flex items-center mr-1">
                 <ArrowUpRight className="h-3 w-3" /> +18.2%
@@ -124,7 +136,7 @@ export default function Dashboard() {
             <AlertTriangle className="h-4 w-4 text-destructive" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-destructive">12</div>
+            <div className="text-2xl font-bold text-destructive">8</div>
             <p className="text-xs text-muted-foreground mt-1">{t.dashboard.safetyThreshold}</p>
           </CardContent>
         </Card>
@@ -134,7 +146,7 @@ export default function Dashboard() {
             <Package className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">4</div>
+            <div className="text-2xl font-bold">1</div>
             <p className="text-xs text-muted-foreground mt-1">{t.dashboard.operational}</p>
           </CardContent>
         </Card>
@@ -144,7 +156,7 @@ export default function Dashboard() {
         <Card className="md:col-span-4">
           <CardHeader>
             <CardTitle>{t.dashboard.salesVsInventory}</CardTitle>
-            <CardDescription>Weekly tracking of product movement across all categories.</CardDescription>
+            <CardDescription>Seguimiento semanal de ventas y niveles de stock.</CardDescription>
           </CardHeader>
           <CardContent className="h-[300px]">
             <ResponsiveContainer width="100%" height="100%">
@@ -164,7 +176,7 @@ export default function Dashboard() {
         <Card className="md:col-span-3">
           <CardHeader>
             <CardTitle>{t.dashboard.recentMovements}</CardTitle>
-            <CardDescription>Latest stock adjustments and sales records.</CardDescription>
+            <CardDescription>Últimos movimientos registrados en sala y bodega.</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-6">
