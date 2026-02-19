@@ -8,14 +8,12 @@ import {
   ShieldCheck, 
   RefreshCw,
   Zap,
-  CheckCircle2,
-  XCircle
+  CheckCircle2
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { 
   Card, 
   CardContent, 
-  CardDescription, 
   CardHeader, 
   CardTitle 
 } from "@/components/ui/card"
@@ -32,14 +30,8 @@ export default function AnomalyDetectionPage() {
       // Simulate data processing delay
       await new Promise(resolve => setTimeout(resolve, 2000))
       const res = await detectSalesAnomalies({
-        salesData: [
-          { date: "2024-03-01", amount: 1200 },
-          { date: "2024-03-02", amount: 1350 },
-          { date: "2024-03-03", amount: 8900 }, // Potential anomaly
-          { date: "2024-03-04", amount: 1100 },
-          { date: "2024-03-05", amount: 1250 },
-        ],
-        context: "Looking for sudden spikes in transaction amounts."
+        salesData: [],
+        context: "Escaneo inicial de sistema vacío."
       })
       setResult(res)
     } catch (error) {
@@ -53,8 +45,8 @@ export default function AnomalyDetectionPage() {
     <div className="p-8 space-y-8">
       <div className="flex justify-between items-start">
         <div>
-          <h1 className="text-3xl font-headline font-bold text-primary">Anomaly Detection</h1>
-          <p className="text-muted-foreground">Identify irregular patterns, potential fraud, or reporting errors.</p>
+          <h1 className="text-3xl font-headline font-bold text-primary">Detección de Anomalías</h1>
+          <p className="text-muted-foreground">Identifica patrones irregulares o posibles errores de reporte.</p>
         </div>
         <Button 
           className="bg-secondary hover:bg-secondary/90" 
@@ -62,9 +54,9 @@ export default function AnomalyDetectionPage() {
           disabled={scanning}
         >
           {scanning ? (
-            <><RefreshCw className="mr-2 h-4 w-4 animate-spin" /> Scanning Patterns...</>
+            <><RefreshCw className="mr-2 h-4 w-4 animate-spin" /> Escaneando...</>
           ) : (
-            <><Zap className="mr-2 h-4 w-4" /> Start Global Scan</>
+            <><Zap className="mr-2 h-4 w-4" /> Iniciar Escaneo Global</>
           )}
         </Button>
       </div>
@@ -72,29 +64,29 @@ export default function AnomalyDetectionPage() {
       <div className="grid gap-6 md:grid-cols-3">
         <Card className="border-l-4 border-l-emerald-500">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Safe Transactions</CardTitle>
+            <CardTitle className="text-sm font-medium">Transacciones Seguras</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">1,248</div>
-            <p className="text-xs text-muted-foreground mt-1">Verified last 24h</p>
+            <div className="text-2xl font-bold">0</div>
+            <p className="text-xs text-muted-foreground mt-1">Verificadas</p>
           </CardContent>
         </Card>
         <Card className="border-l-4 border-l-orange-500">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Suspicious Activity</CardTitle>
+            <CardTitle className="text-sm font-medium">Actividad Sospechosa</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">3</div>
-            <p className="text-xs text-muted-foreground mt-1">Requiring manual review</p>
+            <div className="text-2xl font-bold">0</div>
+            <p className="text-xs text-muted-foreground mt-1">Requieren revisión</p>
           </CardContent>
         </Card>
         <Card className="border-l-4 border-l-primary">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">System Health</CardTitle>
+            <CardTitle className="text-sm font-medium">Integridad de Datos</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">99.2%</div>
-            <p className="text-xs text-muted-foreground mt-1">Consistency score</p>
+            <div className="text-2xl font-bold">0%</div>
+            <p className="text-xs text-muted-foreground mt-1">Puntaje de consistencia</p>
           </CardContent>
         </Card>
       </div>
@@ -103,9 +95,9 @@ export default function AnomalyDetectionPage() {
         <Card className="bg-muted/30 border-dashed border-2">
           <CardContent className="py-20 flex flex-col items-center justify-center text-center">
             <ShieldCheck className="h-16 w-16 text-muted-foreground mb-6 opacity-30" />
-            <h3 className="text-xl font-headline font-bold mb-2">Ready for Analysis</h3>
+            <h3 className="text-xl font-headline font-bold mb-2">Listo para Análisis</h3>
             <p className="text-muted-foreground max-w-md">
-              Click the "Start Global Scan" button to initiate an AI-powered review of recent movements.
+              Inicia el escaneo para revisar los movimientos recientes con el motor de IA Aurora.
             </p>
           </CardContent>
         </Card>
@@ -120,8 +112,8 @@ export default function AnomalyDetectionPage() {
               </div>
             </div>
             <div className="text-center space-y-2">
-              <h3 className="text-xl font-bold">Analyzing 15,402 Records</h3>
-              <p className="text-muted-foreground">Running Isolation Forest models across all data points...</p>
+              <h3 className="text-xl font-bold">Analizando Registros</h3>
+              <p className="text-muted-foreground">Ejecutando modelos de aislamiento en los puntos de datos...</p>
             </div>
           </CardContent>
         </Card>
@@ -136,10 +128,10 @@ export default function AnomalyDetectionPage() {
                   ) : (
                     <CheckCircle2 className="h-6 w-6 text-emerald-600" />
                   )}
-                  {result.anomaliesDetected ? "Anomalies Detected" : "Data Integrity Verified"}
+                  {result.anomaliesDetected ? "Anomalías Detectadas" : "Integridad Verificada"}
                 </CardTitle>
                 <Badge variant={result.anomaliesDetected ? "destructive" : "outline"}>
-                  {result.anomaliesDetected ? "ACTION REQUIRED" : "NORMAL"}
+                  {result.anomaliesDetected ? "ACCIÓN REQUERIDA" : "NORMAL"}
                 </Badge>
               </div>
             </CardHeader>
@@ -149,40 +141,6 @@ export default function AnomalyDetectionPage() {
               </p>
             </CardContent>
           </Card>
-
-          {result.anomaliesDetected && (
-            <div className="grid gap-6 md:grid-cols-2">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Affected Entities</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <ul className="space-y-4">
-                    <li className="flex justify-between p-3 bg-muted/50 rounded-lg">
-                      <span className="font-medium">Product: Standard Laptop Pro</span>
-                      <span className="text-destructive font-bold">+642% spike</span>
-                    </li>
-                    <li className="flex justify-between p-3 bg-muted/50 rounded-lg">
-                      <span className="font-medium">Store Location: North Region</span>
-                      <span className="text-destructive font-bold">Unusual volume</span>
-                    </li>
-                  </ul>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Recommended Response</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <p className="text-sm">We recommend freezing stock movements for the identified entities until a manual audit is performed.</p>
-                  <div className="flex gap-2">
-                    <Button size="sm" variant="destructive">Freeze Stock</Button>
-                    <Button size="sm" variant="outline">Flag for Review</Button>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
-          )}
         </div>
       )}
     </div>
