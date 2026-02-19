@@ -20,43 +20,24 @@ export const translations = {
     },
     login: {
       title: "Welcome to Aurora POS",
-      subtitle: "Enter your username and password provided by your manager.",
-      username: "Username",
-      password: "Password",
-      button: "Sign In",
-      error: "Invalid username or password."
+      subtitle: "Access using your Google Account.",
+      button: "Sign In with Google",
+      error: "Access denied or account not authorized."
     },
     profile: {
       title: "My Profile",
-      subtitle: "Manage your personal information and access key.",
-      changePassword: "Change Password",
-      currentPassword: "Current Password",
-      newPassword: "New Password",
-      confirmPassword: "Confirm New Password",
-      updateButton: "Update Password",
-      success: "Password updated successfully.",
-      error: "Could not update password. You may need to log in again.",
-      mismatch: "Passwords do not match."
+      subtitle: "Personal information and system role."
     },
     users: {
-      title: "Employee Management",
-      subtitle: "Create and manage system access for your staff.",
-      newUser: "Add Employee",
-      username: "Username",
-      password: "Password / Key",
-      role: "Role",
-      reportEmail: "Reporting Email",
-      create: "Create User",
-      save: "Save Changes",
-      delete: "Remove Access",
-      emailHint: "Used only for AI reports and audits.",
-      passwordHint: "The employee will use this key for login.",
+      title: "Staff Management",
+      subtitle: "Authorize Gmail accounts and assign roles.",
+      newUser: "Authorize Email",
       roles: {
-        admin: "Administrator / Manager",
-        waiter: "Waiter / Service",
-        cashier: "Cashier / Billing",
+        admin: "Administrator",
+        waiter: "Waiter",
+        cashier: "Cashier",
         support: "Technical Support",
-        finance: "Finance / Accounting",
+        finance: "Finance",
         inventory: "Inventory Manager"
       }
     },
@@ -104,7 +85,7 @@ export const translations = {
       english: "English",
       spanish: "Spanish",
       newProduct: "New Item",
-      loading: "Loading profile..."
+      loading: "Syncing profile..."
     }
   },
   es: {
@@ -117,7 +98,7 @@ export const translations = {
       invoices: "Facturación",
       reports: "Reportes de Venta",
       settings: "Configuración",
-      users: "Gestión de Usuarios",
+      users: "Gestión de Personal",
       profile: "Mi Perfil",
       logout: "Cerrar Sesión",
       management: "Operaciones",
@@ -125,37 +106,18 @@ export const translations = {
     },
     login: {
       title: "Bienvenido a Aurora POS",
-      subtitle: "Ingresa tu usuario y contraseña proporcionados por gerencia.",
-      username: "Nombre de Usuario",
-      password: "Contraseña / Clave",
-      button: "Iniciar Sesión",
-      error: "Usuario o contraseña incorrectos."
+      subtitle: "Accede usando tu cuenta de Google.",
+      button: "Continuar con Google",
+      error: "Acceso denegado o cuenta no autorizada."
     },
     profile: {
       title: "Mi Perfil",
-      subtitle: "Gestiona tu información personal y clave de acceso.",
-      changePassword: "Cambiar Contraseña",
-      currentPassword: "Contraseña Actual",
-      newPassword: "Nueva Contraseña",
-      confirmPassword: "Confirmar Nueva Contraseña",
-      updateButton: "Actualizar Contraseña",
-      success: "Contraseña actualizada con éxito.",
-      error: "No se pudo actualizar la contraseña. Es posible que debas iniciar sesión de nuevo.",
-      mismatch: "Las contraseñas no coinciden."
+      subtitle: "Información personal y rol asignado."
     },
     users: {
-      title: "Gestión de Empleados",
-      subtitle: "Crea y administra los accesos del personal al sistema.",
-      newUser: "Agregar Empleado",
-      username: "Nombre de Usuario",
-      password: "Clave de Acceso",
-      role: "Rol",
-      reportEmail: "Email de Reportes",
-      create: "Crear Usuario",
-      save: "Guardar Cambios",
-      delete: "Eliminar Acceso",
-      emailHint: "Usado solo para reportes y auditorías de IA.",
-      passwordHint: "El empleado usará esta clave para entrar.",
+      title: "Gestión de Personal",
+      subtitle: "Autoriza correos de Gmail y asigna roles de acceso.",
+      newUser: "Autorizar Gmail",
       roles: {
         admin: "Administrador / Gerente",
         waiter: "Mesero / Atención",
@@ -209,7 +171,7 @@ export const translations = {
       english: "Inglés",
       spanish: "Español",
       newProduct: "Nuevo Ítem",
-      loading: "Cargando..."
+      loading: "Sincronizando perfil..."
     }
   }
 };

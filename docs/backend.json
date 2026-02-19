@@ -15,6 +15,20 @@
       },
       "required": ["email", "role"]
     },
+    "GlobalConfig": {
+      "title": "Global Configuration",
+      "description": "Ajustes generales del restaurante y del sistema.",
+      "type": "object",
+      "properties": {
+        "businessName": { "type": "string" },
+        "taxId": { "type": "string" },
+        "address": { "type": "string" },
+        "currency": { "type": "string", "default": "USD" },
+        "taxRate": { "type": "number", "default": 15 },
+        "lowStockThreshold": { "type": "number", "default": 10 },
+        "defaultInvoiceType": { "type": "string", "enum": ["Fiscal", "Electronic"] }
+      }
+    },
     "MenuItem": {
       "title": "Menu Item",
       "description": "Plato o bebida disponible en el menú.",
@@ -72,6 +86,7 @@
   },
   "firestore": {
     "/users/{userId}": { "schema": "UserProfile", "description": "Perfiles de empleados (userId = email)." },
+    "/config/general": { "schema": "GlobalConfig", "description": "Ajustes globales del negocio." },
     "/menu": { "schema": "MenuItem", "description": "Catálogo de platos." },
     "/orders": { "schema": "Order", "description": "Pedidos en curso." },
     "/invoices": { "schema": "Invoice", "description": "Historial de facturación." }
