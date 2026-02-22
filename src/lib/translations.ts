@@ -7,10 +7,10 @@ export const translations = {
       dashboard: "Aurora Kitchen",
       pos: "Service & POS",
       menu: "Menu Management",
-      products: "Supplies & Menu",
+      products: "Supplies & ERP",
       orders: "Active Orders",
-      invoices: "Billing",
-      reports: "Sales Reports",
+      invoices: "Billing & CRM",
+      reports: "Business Intelligence",
       settings: "Settings",
       users: "Staff Management",
       profile: "My Profile",
@@ -20,7 +20,7 @@ export const translations = {
     },
     login: {
       title: "Welcome to Aurora",
-      subtitle: "Intelligent Restaurant Assistant powered by Cero. Sign in with Google.",
+      subtitle: "Intelligent ERP+CRM Assistant powered by Cero. Sign in with Google.",
       button: "Sign In with Google",
       error: "Access denied or account not authorized."
     },
@@ -42,39 +42,40 @@ export const translations = {
       }
     },
     dashboard: {
-      title: "Aurora Kitchen",
-      subtitle: "Intelligent overview of your restaurant's health.",
+      title: "Aurora Kitchen Hub",
+      subtitle: "Unified ERP & CRM intelligence for your restaurant.",
       totalValue: "Inventory Value",
       monthlySales: "Monthly Covers",
-      lowStock: "Kitchen Alerts",
+      lowStock: "Critical Supplies",
       warehouses: "Active Nodes",
       lastMonth: "vs last month",
       safetyThreshold: "Low ingredients",
-      operational: "Operational Tables",
-      salesVsInventory: "Menu Performance",
-      recentMovements: "Live Service Feed",
-      aiInsights: "Cero's Kitchen Insights",
+      operational: "Customer Loyalty",
+      salesVsInventory: "Menu Engineering",
+      recentMovements: "Live ERP Feed",
+      aiInsights: "Cero's Business Analysis",
       viewAll: "View full log"
     },
     pos: {
-      title: "New Order",
+      title: "New Comanda",
       tables: "Tables",
-      cart: "Current Comanda",
+      cart: "Current Order",
       total: "Total Due",
-      checkout: "Finalize & Bill",
+      checkout: "Finalize & CRM",
       print: "Print to Kitchen",
       fiscal: "Fiscal Invoice",
       electronic: "Electronic Invoice",
       emptyCart: "The comanda is empty",
       search: "Search dishes...",
-      categories: "Menu Sections"
+      categories: "Menu Sections",
+      customerData: "Customer Info (CRM)"
     },
     chat: {
-      title: "Cero Kitchen Assistant",
-      welcome: "Chef Cero here! I've analyzed today's covers and stock. Ready to optimize your menu?",
-      placeholder: "Ask Cero about recipes, stock, or sales...",
-      thinking: "Cero is calculating margins...",
-      suggested: "Suggested Actions"
+      title: "Cero Hybrid Assistant",
+      welcome: "Chef Cero here! I've analyzed your ERP stock and CRM loyalty data. How can I help you optimize today?",
+      placeholder: "Ask Cero about margins, customers, or stock...",
+      thinking: "Cero is calculating ROI...",
+      suggested: "Strategic Actions"
     },
     common: {
       search: "Search...",
@@ -87,7 +88,7 @@ export const translations = {
       english: "English",
       spanish: "Spanish",
       newProduct: "New Dish/Item",
-      loading: "Syncing Kitchen..."
+      loading: "Syncing Hybrid Core..."
     }
   },
   es: {
@@ -95,10 +96,10 @@ export const translations = {
       dashboard: "Aurora Kitchen",
       pos: "Servicio y POS",
       menu: "Gestión de Menú",
-      products: "Insumos y Platos",
+      products: "Insumos y ERP",
       orders: "Comandas Activas",
-      invoices: "Facturación",
-      reports: "Reportes",
+      invoices: "Facturación y CRM",
+      reports: "Inteligencia de Negocios",
       settings: "Configuración",
       users: "Gestión de Personal",
       profile: "Mi Perfil",
@@ -108,7 +109,7 @@ export const translations = {
     },
     login: {
       title: "Bienvenido a Aurora",
-      subtitle: "Asistente Inteligente para Restaurantes impulsado por Cero. Accede con Google.",
+      subtitle: "Asistente Inteligente ERP+CRM impulsado por Cero. Accede con Google.",
       button: "Continuar con Google",
       error: "Acceso denegado o cuenta no autorizada."
     },
@@ -130,18 +131,18 @@ export const translations = {
       }
     },
     dashboard: {
-      title: "Aurora Kitchen",
-      subtitle: "Vista inteligente del estado de tu restaurante.",
+      title: "Aurora Kitchen Hub",
+      subtitle: "Inteligencia unificada ERP y CRM para tu restaurante.",
       totalValue: "Valor Insumos",
       monthlySales: "Comensales Mes",
-      lowStock: "Alertas Cocina",
+      lowStock: "Suministros Críticos",
       warehouses: "Nodos Activos",
       lastMonth: "vs mes anterior",
       safetyThreshold: "Ingredientes bajos",
-      operational: "Mesas operativas",
-      salesVsInventory: "Rendimiento Menú",
-      recentMovements: "Servicio en Vivo",
-      aiInsights: "Insights de Cero",
+      operational: "Fidelización CRM",
+      salesVsInventory: "Ingeniería de Menú",
+      recentMovements: "Flujo ERP en Vivo",
+      aiInsights: "Análisis de Cero",
       viewAll: "Ver registro completo"
     },
     pos: {
@@ -149,20 +150,21 @@ export const translations = {
       tables: "Mesas",
       cart: "Comanda Actual",
       total: "Total a Pagar",
-      checkout: "Finalizar y Facturar",
+      checkout: "Finalizar y CRM",
       print: "Imprimir a Cocina",
       fiscal: "Factura Fiscal",
       electronic: "Factura Electrónica",
       emptyCart: "La comanda está vacía",
       search: "Buscar platos...",
-      categories: "Secciones Menú"
+      categories: "Secciones Menú",
+      customerData: "Datos del Cliente (CRM)"
     },
     chat: {
-      title: "Asistente Cero",
-      welcome: "¡Oído cocina! Soy Cero. He analizado las comandas y stock de hoy. ¿Revisamos el costo de los platos?",
-      placeholder: "Pregúntale a Cero sobre mermas, stock o ventas...",
-      thinking: "Cero analizando márgenes...",
-      suggested: "Sugerencias"
+      title: "Asistente Híbrido Cero",
+      welcome: "¡Oído cocina! Soy Cero. He analizado tus costos de ERP y lealtad de CRM. ¿Revisamos la rentabilidad por cliente?",
+      placeholder: "Pregúntale a Cero sobre márgenes, clientes o stock...",
+      thinking: "Cero analizando ROI...",
+      suggested: "Acciones Estratégicas"
     },
     common: {
       search: "Buscar...",
@@ -175,7 +177,7 @@ export const translations = {
       english: "Inglés",
       spanish: "Español",
       newProduct: "Nuevo Plato/Ítem",
-      loading: "Sincronizando Cocina..."
+      loading: "Sincronizando Núcleo Híbrido..."
     }
   }
 };
