@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -13,7 +14,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { LogIn, AlertCircle, ShieldCheck, Zap, Mail, Lock, UserPlus, ArrowLeft } from 'lucide-react';
+import { LogIn, AlertCircle, ShieldCheck, Zap, Mail, Lock, UserPlus, ArrowLeft, Loader2 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -42,15 +43,20 @@ export default function LoginPage() {
 
     try {
       await setPersistence(auth, browserLocalPersistence);
-      await signInWithEmailAndPassword(auth, email, password);
+      await signInWithEmailAndPassword(auth, email.trim(), password);
       router.push('/');
     } catch (err: any) {
+      console.error("Firebase Auth Error:", err.code, err.message);
       if (err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
         setError("Credenciales incorrectas. Verifica tu correo y contraseña.");
-      } else if (err.code === 'unavailable') {
-        setError("Error de red: No se pudo conectar al servidor. Revisa tu conexión.");
+      } else if (err.code === 'auth/network-request-failed') {
+        setError("Error de red: No se pudo conectar al servidor de autenticación.");
+      } else if (err.code === 'auth/too-many-requests') {
+        setError("Demasiados intentos fallidos. Tu cuenta ha sido bloqueada temporalmente.");
+      } else if (err.code === 'auth/invalid-api-key') {
+        setError("Error de configuración: La clave de API es inválida o no tiene permisos de Auth.");
       } else {
-        setError("Error al iniciar sesión. Intenta de nuevo.");
+        setError(`Error de acceso (${err.code}): Intenta de nuevo o contacta a soporte.`);
       }
     } finally {
       setLoading(false);
@@ -64,30 +70,30 @@ export default function LoginPage() {
     setError(null);
 
     try {
-      const userDoc = await getDoc(doc(db, 'users', email.toLowerCase().trim()));
-      const isSuperUser = email.toLowerCase().trim() === 'umbralcero7@gmail.com';
+      const emailLower = email.toLowerCase().trim();
+      const userDoc = await getDoc(doc(db, 'users', emailLower));
+      const isSuperUser = emailLower === 'umbralcero7@gmail.com';
 
       if (!userDoc.exists() && !isSuperUser) {
-        setError("Este correo no ha sido autorizado por el administrador. Contacta a soporte.");
+        setError("Este correo no ha sido autorizado en el sistema. Contacta a tu administrador.");
         setLoading(false);
         return;
       }
 
-      await createUserWithEmailAndPassword(auth, email, password);
+      await createUserWithEmailAndPassword(auth, emailLower, password);
       toast({
-        title: "Cuenta creada",
-        description: "Tu acceso ha sido verificado y creado correctamente.",
+        title: "Acceso Activado",
+        description: "Tu cuenta ha sido creada y verificada con éxito.",
       });
       router.push('/');
     } catch (err: any) {
+      console.error("Registration Error:", err.code);
       if (err.code === 'auth/email-already-in-use') {
-        setError("Este correo ya tiene una cuenta activa.");
+        setError("Este correo ya tiene una cuenta activa. Intenta iniciar sesión.");
       } else if (err.code === 'auth/weak-password') {
-        setError("La contraseña es muy débil. Usa al menos 6 caracteres.");
-      } else if (err.code === 'unavailable') {
-        setError("Error de red: No se pudo verificar la autorización sin conexión.");
+        setError("La contraseña debe tener al menos 6 caracteres.");
       } else {
-        setError("Error al registrarse. Intenta de nuevo.");
+        setError(`Error al registrarse: ${err.message}`);
       }
     } finally {
       setLoading(false);
@@ -99,13 +105,13 @@ export default function LoginPage() {
       toast({
         variant: "destructive",
         title: "Correo requerido",
-        description: "Ingresa tu correo electrónico para enviarte el enlace de recuperación.",
+        description: "Ingresa tu email para enviarte el enlace de recuperación.",
       });
       return;
     }
 
     try {
-      await sendPasswordResetEmail(auth, email);
+      await sendPasswordResetEmail(auth, email.trim());
       toast({
         title: "Correo enviado",
         description: "Revisa tu bandeja de entrada para restablecer tu contraseña.",
@@ -113,8 +119,8 @@ export default function LoginPage() {
     } catch (err: any) {
       toast({
         variant: "destructive",
-        title: "Error",
-        description: err.code === 'unavailable' ? "Error de red: No se pudo enviar el correo." : "No se pudo enviar el correo de recuperación.",
+        title: "Error de Recuperación",
+        description: `No se pudo enviar el correo: ${err.message}`,
       });
     }
   };
@@ -149,7 +155,7 @@ export default function LoginPage() {
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input 
                     type="email" 
-                    placeholder="nombre@gmail.com" 
+                    placeholder="ejemplo@gmail.com" 
                     className="pl-10 h-12 rounded-xl border-primary/10"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
@@ -194,7 +200,7 @@ export default function LoginPage() {
               </div>
 
               <Button type="submit" className="w-full h-14 bg-primary hover:bg-primary/90 rounded-xl font-black uppercase tracking-widest shadow-lg transition-all active:scale-95" disabled={loading}>
-                {loading ? <Zap className="h-5 w-5 animate-spin" /> : <LogIn className="h-5 w-5 mr-2" />}
+                {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <LogIn className="h-5 w-5 mr-2" />}
                 Entrar al Sistema
               </Button>
 
@@ -221,7 +227,7 @@ export default function LoginPage() {
                 <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Correo Corporativo / Gmail</Label>
                 <Input 
                   type="email" 
-                  placeholder="Debe estar pre-autorizado" 
+                  placeholder="Ingresa tu correo de trabajo" 
                   className="h-12 rounded-xl border-primary/10"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -240,11 +246,11 @@ export default function LoginPage() {
                 />
               </div>
               <Button type="submit" className="w-full h-14 bg-secondary hover:bg-secondary/90 rounded-xl font-black uppercase tracking-widest shadow-lg transition-all active:scale-95" disabled={loading}>
-                {loading ? <Zap className="h-5 w-5 animate-spin" /> : <UserPlus className="h-5 w-5 mr-2" />}
+                {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <UserPlus className="h-5 w-5 mr-2" />}
                 Activar mi Acceso
               </Button>
               <p className="text-[9px] text-center text-muted-foreground font-bold italic">
-                Nota: El registro solo se completará si tu administrador ya te dio de alta en el ERP.
+                El registro solo funcionará si tu administrador ya te dio de alta en el ERP.
               </p>
             </form>
           )}
