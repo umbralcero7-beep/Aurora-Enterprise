@@ -227,7 +227,7 @@ export default function InventoryPage() {
             onChange={handleFileUpload}
           />
           <Button variant="outline" onClick={() => fileInputRef.current?.click()} className="font-bold border-primary text-primary">
-            <Upload className="mr-2 h-4 w-4" /> {t.common.import} Excel
+            <Upload className="mr-2 h-4 w-4" /> {t.common.import}
           </Button>
           <Button className="bg-secondary hover:bg-secondary/90 shadow-lg font-bold" onClick={() => setIsNewMenuOpen(true)}>
             <Plus className="mr-2 h-4 w-4" /> Nuevo Plato / Insumo
