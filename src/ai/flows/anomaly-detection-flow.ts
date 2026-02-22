@@ -22,8 +22,8 @@ const AnomalyDetectionInputSchema = z.object({
 export type AnomalyDetectionInput = z.infer<typeof AnomalyDetectionInputSchema>;
 
 const AnomalyDetectionOutputSchema = z.object({
-  anomaliesDetected: z.boolean().describe('True if any significant anomalies were detected in the sales data, false otherwise.'),
-  description: z.string().describe('A detailed description of the detected anomalies, or a confirmation that no anomalies were found.'),
+  anomaliesDetected: z.boolean().describe('True if any significant anomalies were detected.'),
+  description: z.string().describe('Detailed description of the findings.'),
 });
 export type AnomalyDetectionOutput = z.infer<typeof AnomalyDetectionOutputSchema>;
 
@@ -35,7 +35,15 @@ const AnomalyDetectionPromptInputSchema = z.object({
 export async function detectSalesAnomalies(
   input: AnomalyDetectionInput
 ): Promise<AnomalyDetectionOutput> {
-  return anomalyDetectionFlow(input);
+  try {
+    return await anomalyDetectionFlow(input);
+  } catch (error: any) {
+    console.error("Error en flujo de detección de anomalías:", error);
+    return {
+      anomaliesDetected: false,
+      description: "Cero no pudo completar el escaneo de seguridad debido a que la API de IA está temporalmente fuera de servicio (API Key bloqueada)."
+    };
+  }
 }
 
 const anomalyDetectionPrompt = ai.definePrompt({
@@ -43,7 +51,7 @@ const anomalyDetectionPrompt = ai.definePrompt({
   input: {schema: AnomalyDetectionPromptInputSchema},
   output: {schema: AnomalyDetectionOutputSchema},
   prompt: `You are an expert in sales data analysis, specifically tasked with identifying anomalies and unusual patterns.
-Your goal is to review the provided sales data and determine if there are any significant deviations from expected patterns, such as sudden spikes, drops, or inconsistencies.
+Your goal is to review the provided sales data and determine if there are any significant deviations from expected patterns.
 
 Sales Data:
 {{{dataString}}}
@@ -53,11 +61,7 @@ Additional Context: {{{context}}}
 {{/if}}
 
 Analyze the sales data provided. Identify any anomalies that might indicate fraud, errors, or unexpected market shifts.
-Focus on unusual changes in sales amounts over time.
-
-Provide your findings in the specified JSON format.
-If anomalies are detected, set 'anomaliesDetected' to true and provide a detailed explanation in the 'description'.
-If no anomalies are detected, set 'anomaliesDetected' to false and state that the sales data appears normal.`,
+Provide your findings in the specified JSON format.`,
 });
 
 const anomalyDetectionFlow = ai.defineFlow(

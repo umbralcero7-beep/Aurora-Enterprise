@@ -281,7 +281,7 @@ export default function InventoryPage() {
                   {filteredSupplies.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={6} className="text-center py-20 text-muted-foreground italic">
-                        No hay insumos registrados. Sube un Excel de proveedores para comenzar.
+                        No hay insumos registrados. Sube un archivo de proveedores para comenzar.
                       </TableCell>
                     </TableRow>
                   ) : (
@@ -327,7 +327,7 @@ export default function InventoryPage() {
                   {filteredMenu.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={6} className="text-center py-20 text-muted-foreground italic">
-                        La carta está vacía. Sube tu menú en Excel para empezar a vender.
+                        La carta está vacía. Sube tu menú para empezar a vender.
                       </TableCell>
                     </TableRow>
                   ) : (
@@ -409,7 +409,7 @@ export default function InventoryPage() {
               <div>
                 <DialogTitle className="flex items-center gap-2 text-xl font-black text-primary">
                   <FileSpreadsheet className="h-6 w-6" />
-                  Importador Inteligente Excel
+                  Importador Inteligente
                 </DialogTitle>
                 <DialogDescription className="font-bold">
                   Pre-visualización de datos y análisis de integridad por IA Cero.

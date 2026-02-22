@@ -4,7 +4,7 @@
  *
  * - predictDemand - A function that handles the demand prediction process.
  * - DemandPredictionInput - The input type for the predictDemand function.
- * - DemandPredictionOutput - The return type for the predictDemand function.
+ * - DemandPredictionOutput - The return type for the demand prediction process.
  */
 
 import { ai } from '@/ai/genkit';
@@ -25,12 +25,20 @@ export type DemandPredictionInput = z.infer<typeof DemandPredictionInputSchema>;
 
 const DemandPredictionOutputSchema = z.object({
   predictedDemandQuantity: z.number().int().min(0).describe('The predicted quantity of demand for the product over the next lead time period.'),
-  recommendation: z.string().describe('A recommendation for the purchase manager based on the predicted demand and current stock level, e.g., "Consider ordering X units to maintain optimal stock."'),
+  recommendation: z.string().describe('A recommendation for the purchase manager based on the predicted demand and current stock level.'),
 });
 export type DemandPredictionOutput = z.infer<typeof DemandPredictionOutputSchema>;
 
 export async function predictDemand(input: DemandPredictionInput): Promise<DemandPredictionOutput> {
-  return demandPredictionFlow(input);
+  try {
+    return await demandPredictionFlow(input);
+  } catch (error: any) {
+    console.error("Error en flujo de predicción de demanda:", error);
+    return {
+      predictedDemandQuantity: 0,
+      recommendation: "Cero no pudo realizar la predicción debido a un problema con la API de IA. Por favor, revisa tus niveles de stock manualmente."
+    };
+  }
 }
 
 const prompt = ai.definePrompt({
