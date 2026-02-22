@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useMemo, useRef } from "react"
@@ -128,11 +127,6 @@ export default function InventoryPage() {
           setAnalysisResult(result)
         } catch (err) {
           console.error("Error en análisis IA:", err)
-          toast({
-            variant: "destructive",
-            title: "Error de Análisis",
-            description: "Cero no pudo procesar este archivo específicamente. Revisa el formato."
-          })
         } finally {
           setAnalyzing(false)
         }
@@ -156,13 +150,24 @@ export default function InventoryPage() {
     
     try {
       for (const item of previewData) {
-        const dataToSave = {
-          ...item,
+        // Construir el objeto de datos evitando valores undefined
+        const dataToSave: any = {
+          name: item.name || item.Name || item.Nombre || "Sin nombre",
+          price: Number(item.price || item.Price || item.Precio || 0),
           createdAt: serverTimestamp(),
-          price: Number(item.price || item.Price || 0),
-          available: importTarget === 'menu' ? true : undefined,
-          stock: importTarget === 'supplies' ? Number(item.stock || item.Stock || 0) : undefined
         }
+
+        // Campos específicos por colección
+        if (importTarget === 'supplies') {
+          dataToSave.sku = item.sku || item.SKU || "S/N";
+          dataToSave.stock = Number(item.stock || item.Stock || 0);
+          dataToSave.unit = item.unit || item.Unit || item.Unidad || "Unidad";
+        } else {
+          dataToSave.category = item.category || item.Category || item.Categoría || "Platos Fuertes";
+          dataToSave.available = true;
+          dataToSave.imageUrl = item.imageUrl || item.Image || "";
+        }
+
         await addDoc(collection(db, collectionName), dataToSave)
       }
       
