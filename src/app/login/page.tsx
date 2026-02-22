@@ -85,8 +85,8 @@ export default function LoginPage() {
                   {currentDomain}
                 </div>
                 <div className="space-y-1">
-                  <p>1. Ve a Consola de Firebase > Authentication.</p>
-                  <p>2. Settings > Authorized domains.</p>
+                  <p>1. Ve a Consola de Firebase &gt; Authentication.</p>
+                  <p>2. Settings &gt; Authorized domains.</p>
                   <p>3. Agrega el dominio de arriba.</p>
                 </div>
               </AlertDescription>
