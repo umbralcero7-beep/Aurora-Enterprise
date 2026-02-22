@@ -16,7 +16,23 @@ export const translations = {
       profile: "Identity",
       logout: "Exit",
       management: "Operations",
-      philosophy: "The Vision"
+      philosophy: "The Vision",
+      fiscalControl: "Fiscal Control"
+    },
+    fiscal: {
+      title: "Fiscal Control",
+      subtitle: "Generate X and Z reports for tax compliance.",
+      reportX: "Generate Report X",
+      reportZ: "Generate Report Z",
+      lastReport: "Last Fiscal Event",
+      history: "Fiscal History",
+      type: "Report Type",
+      date: "Execution Date",
+      total: "Total Sales",
+      tax: "Tax Collected",
+      invoices: "Invoice Count",
+      printPreview: "Fiscal Print Preview",
+      confirmZ: "Are you sure you want to generate a Z Report? This will close the current business day."
     },
     login: {
       title: "Aurora OS",
@@ -105,7 +121,23 @@ export const translations = {
       profile: "Identidad",
       logout: "Salir",
       management: "Operaciones",
-      philosophy: "La Visión"
+      philosophy: "La Visión",
+      fiscalControl: "Control Fiscal"
+    },
+    fiscal: {
+      title: "Control Fiscal",
+      subtitle: "Generación de reportes X y Z para cumplimiento tributario.",
+      reportX: "Generar Reporte X",
+      reportZ: "Generar Reporte Z",
+      lastReport: "Último Evento Fiscal",
+      history: "Historial Fiscal",
+      type: "Tipo de Reporte",
+      date: "Fecha Ejecución",
+      total: "Total Ventas",
+      tax: "Impuesto Recaudado",
+      invoices: "Cant. Facturas",
+      printPreview: "Vista Previa de Impresión Fiscal",
+      confirmZ: "¿Estás seguro de generar un Reporte Z? Esto cerrará la jornada fiscal actual."
     },
     login: {
       title: "Aurora OS",

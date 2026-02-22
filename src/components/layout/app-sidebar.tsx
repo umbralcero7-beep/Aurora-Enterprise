@@ -13,7 +13,8 @@ import {
   Users,
   Wrench,
   UserCircle,
-  Receipt
+  Receipt,
+  FileText
 } from "lucide-react"
 
 import {
@@ -92,6 +93,12 @@ export function AppSidebar() {
       title: t.nav.invoices,
       url: "/invoices",
       icon: Receipt,
+      roles: ['ADMIN', 'CASHIER', 'SUPPORT', 'FINANCE']
+    },
+    {
+      title: t.nav.fiscalControl,
+      url: "/fiscal-control",
+      icon: FileText,
       roles: ['ADMIN', 'CASHIER', 'SUPPORT', 'FINANCE']
     },
     {
