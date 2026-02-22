@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useAuth } from '@/firebase';
+import { useState } from 'react';
+import { useAuth, useFirestore } from '@/firebase';
 import { 
   signInWithEmailAndPassword, 
   createUserWithEmailAndPassword,
@@ -9,23 +9,25 @@ import {
   setPersistence,
   browserLocalPersistence
 } from 'firebase/auth';
+import { doc, getDoc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Utensils, LogIn, AlertCircle, ShieldCheck, Zap, Mail, Lock, UserPlus } from 'lucide-react';
+import { Utensils, LogIn, AlertCircle, ShieldCheck, Zap, Mail, Lock, UserPlus, ArrowLeft } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from "@/hooks/use-toast";
 
 export default function LoginPage() {
   const auth = useAuth();
+  const db = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [showRegister, setShowRegister] = useState(false);
 
   // Form states
   const [email, setEmail] = useState('');
@@ -56,21 +58,33 @@ export default function LoginPage() {
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!auth) return;
+    if (!auth || !db) return;
     setLoading(true);
     setError(null);
 
     try {
+      // VALIDACIÓN CRÍTICA: Solo permitir registro si el email está autorizado en Firestore
+      const userDoc = await getDoc(doc(db, 'users', email.toLowerCase().trim()));
+      
+      // Acceso especial para el superusuario inicial si no existe en la DB aún
+      const isSuperUser = email.toLowerCase().trim() === 'umbralcero7@gmail.com';
+
+      if (!userDoc.exists() && !isSuperUser) {
+        setError("Este correo no ha sido autorizado por el administrador. Contacta a soporte.");
+        setLoading(false);
+        return;
+      }
+
       await createUserWithEmailAndPassword(auth, email, password);
       toast({
         title: "Cuenta creada",
-        description: "Tu cuenta ha sido creada. Si tu correo fue pre-autorizado, podrás entrar.",
+        description: "Tu acceso ha sido verificado y creado correctamente.",
       });
       router.push('/');
     } catch (err: any) {
       console.error('Register Error:', err);
       if (err.code === 'auth/email-already-in-use') {
-        setError("Este correo ya está registrado.");
+        setError("Este correo ya tiene una cuenta activa.");
       } else if (err.code === 'auth/weak-password') {
         setError("La contraseña es muy débil. Usa al menos 6 caracteres.");
       } else {
@@ -125,115 +139,126 @@ export default function LoginPage() {
         </div>
         
         <CardContent className="p-8 space-y-6">
-          <Tabs defaultValue="login" className="w-full">
-            <TabsList className="grid w-full grid-cols-2 mb-8 h-12 p-1 bg-muted rounded-xl">
-              <TabsTrigger value="login" className="font-bold uppercase text-[10px] tracking-widest">Iniciar Sesión</TabsTrigger>
-              <TabsTrigger value="register" className="font-bold uppercase text-[10px] tracking-widest">Registrarse</TabsTrigger>
-            </TabsList>
+          {error && (
+            <Alert variant="destructive" className="rounded-2xl mb-2">
+              <AlertCircle className="h-4 w-4" />
+              <AlertTitle className="font-bold">Error de Acceso</AlertTitle>
+              <AlertDescription className="text-xs">{error}</AlertDescription>
+            </Alert>
+          )}
 
-            {error && (
-              <Alert variant="destructive" className="rounded-2xl mb-6">
-                <AlertCircle className="h-4 w-4" />
-                <AlertTitle className="font-bold">Error</AlertTitle>
-                <AlertDescription className="text-xs">{error}</AlertDescription>
-              </Alert>
-            )}
-
-            <TabsContent value="login">
-              <form onSubmit={handleEmailLogin} className="space-y-4">
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Correo Electrónico</Label>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input 
-                      type="email" 
-                      placeholder="nombre@gmail.com" 
-                      className="pl-10 h-12 rounded-xl"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      required
-                    />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <div className="flex justify-between">
-                    <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Contraseña</Label>
-                    <button 
-                      type="button" 
-                      onClick={handleForgotPassword}
-                      className="text-[10px] font-black uppercase tracking-widest text-primary hover:underline"
-                    >
-                      ¿Olvidaste tu contraseña?
-                    </button>
-                  </div>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input 
-                      type="password" 
-                      placeholder="••••••••" 
-                      className="pl-10 h-12 rounded-xl"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div className="flex items-center space-x-2 py-2">
-                  <Checkbox 
-                    id="remember" 
-                    checked={rememberMe} 
-                    onCheckedChange={(checked) => setRememberMe(!!checked)}
-                  />
-                  <label htmlFor="remember" className="text-xs font-bold text-muted-foreground cursor-pointer">
-                    Mantener sesión iniciada
-                  </label>
-                </div>
-
-                <Button type="submit" className="w-full h-14 bg-primary hover:bg-primary/90 rounded-xl font-black uppercase tracking-widest shadow-lg" disabled={loading}>
-                  {loading ? <Zap className="h-5 w-5 animate-spin" /> : <LogIn className="h-5 w-5 mr-2" />}
-                  Entrar al Sistema
-                </Button>
-              </form>
-            </TabsContent>
-
-            <TabsContent value="register">
-              <form onSubmit={handleRegister} className="space-y-4">
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Correo para Autorizar</Label>
+          {!showRegister ? (
+            <form onSubmit={handleEmailLogin} className="space-y-4">
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Correo Electrónico</Label>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input 
                     type="email" 
                     placeholder="nombre@gmail.com" 
-                    className="h-12 rounded-xl"
+                    className="pl-10 h-12 rounded-xl"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
                   />
                 </div>
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Nueva Contraseña</Label>
+              </div>
+              <div className="space-y-2">
+                <div className="flex justify-between">
+                  <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Contraseña</Label>
+                  <button 
+                    type="button" 
+                    onClick={handleForgotPassword}
+                    className="text-[10px] font-black uppercase tracking-widest text-primary hover:underline"
+                  >
+                    ¿Olvidaste tu contraseña?
+                  </button>
+                </div>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input 
                     type="password" 
-                    placeholder="Mínimo 6 caracteres" 
-                    className="h-12 rounded-xl"
+                    placeholder="••••••••" 
+                    className="pl-10 h-12 rounded-xl"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
                   />
                 </div>
-                <Button type="submit" className="w-full h-14 bg-secondary hover:bg-secondary/90 rounded-xl font-black uppercase tracking-widest shadow-lg" disabled={loading}>
-                  {loading ? <Zap className="h-5 w-5 animate-spin" /> : <UserPlus className="h-5 w-5 mr-2" />}
-                  Crear Mi Cuenta
+              </div>
+
+              <div className="flex items-center space-x-2 py-2">
+                <Checkbox 
+                  id="remember" 
+                  checked={rememberMe} 
+                  onCheckedChange={(checked) => setRememberMe(!!checked)}
+                />
+                <label htmlFor="remember" className="text-xs font-bold text-muted-foreground cursor-pointer">
+                  Mantener sesión iniciada
+                </label>
+              </div>
+
+              <Button type="submit" className="w-full h-14 bg-primary hover:bg-primary/90 rounded-xl font-black uppercase tracking-widest shadow-lg" disabled={loading}>
+                {loading ? <Zap className="h-5 w-5 animate-spin" /> : <LogIn className="h-5 w-5 mr-2" />}
+                Entrar al Sistema
+              </Button>
+
+              <div className="text-center pt-2">
+                <button 
+                  type="button" 
+                  onClick={() => setShowRegister(true)}
+                  className="text-[10px] font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors"
+                >
+                  ¿Primer acceso? Crear mi contraseña de empleado
+                </button>
+              </div>
+            </form>
+          ) : (
+            <form onSubmit={handleRegister} className="space-y-4 animate-in fade-in slide-in-from-right-4">
+              <div className="flex items-center gap-2 mb-4">
+                <Button variant="ghost" size="icon" onClick={() => setShowRegister(false)} className="rounded-full">
+                  <ArrowLeft className="h-4 w-4" />
                 </Button>
-              </form>
-            </TabsContent>
-          </Tabs>
+                <h3 className="font-black uppercase tracking-widest text-xs text-primary">Registro de Personal Autorizado</h3>
+              </div>
+              
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Correo Corporativo / Gmail</Label>
+                <Input 
+                  type="email" 
+                  placeholder="Debe estar pre-autorizado" 
+                  className="h-12 rounded-xl"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Nueva Contraseña</Label>
+                <Input 
+                  type="password" 
+                  placeholder="Mínimo 6 caracteres" 
+                  className="h-12 rounded-xl"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+              </div>
+              <Button type="submit" className="w-full h-14 bg-secondary hover:bg-secondary/90 rounded-xl font-black uppercase tracking-widest shadow-lg" disabled={loading}>
+                {loading ? <Zap className="h-5 w-5 animate-spin" /> : <UserPlus className="h-5 w-5 mr-2" />}
+                Activar mi Acceso
+              </Button>
+              <p className="text-[9px] text-center text-muted-foreground font-bold italic">
+                Nota: El registro solo se completará si tu administrador ya te dio de alta en el ERP.
+              </p>
+            </form>
+          )}
 
           <div className="pt-6 border-t border-dashed">
             <div className="flex items-start gap-4 p-5 bg-primary/5 rounded-2xl border border-primary/10 shadow-inner">
               <ShieldCheck className="h-5 w-5 text-primary shrink-0 mt-0.5" />
               <div className="text-[10px] text-primary/80 leading-relaxed font-bold italic">
-                <strong>Acceso Blindado:</strong> Solo el personal autorizado puede entrar. Si creas una cuenta con un correo no autorizado, Cero bloqueará tu acceso hasta que un administrador te habilite.
+                <strong>Control de Identidad:</strong> Solo el personal autorizado puede operar Aurora. Cada acción queda registrada para auditoría del ERP.
               </div>
             </div>
           </div>
