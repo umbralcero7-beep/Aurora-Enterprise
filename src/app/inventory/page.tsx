@@ -1,12 +1,12 @@
+
 "use client"
 
-import { useState, useMemo, useRef } from "react"
+import { useState, useRef } from "react"
 import { 
   Search, 
   Plus, 
   Filter, 
   MoreVertical, 
-  Download,
   Upload,
   BrainCircuit,
   Loader2,
@@ -34,7 +34,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs"
-import { useCollection, useFirestore } from "@/firebase"
+import { useCollection, useFirestore, useMemoFirebase } from "@/firebase"
 import { collection, query, orderBy, addDoc, serverTimestamp } from "firebase/firestore"
 import { useLanguage } from "@/context/language-context"
 import * as XLSX from 'xlsx'
@@ -75,12 +75,12 @@ export default function InventoryPage() {
   })
 
   // Queries
-  const suppliesRef = useMemo(() => {
+  const suppliesRef = useMemoFirebase(() => {
     if (!db) return null
     return query(collection(db, "supplies"), orderBy("name"))
   }, [db])
 
-  const menuRef = useMemo(() => {
+  const menuRef = useMemoFirebase(() => {
     if (!db) return null
     return query(collection(db, "menu"), orderBy("name"))
   }, [db])

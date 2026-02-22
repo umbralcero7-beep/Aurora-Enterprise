@@ -1,8 +1,8 @@
 
-'use client';
+"use client"
 
-import { useState, useMemo } from 'react';
-import { useFirestore, useDoc } from '@/firebase';
+import { useState } from 'react';
+import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc, setDoc } from 'firebase/firestore';
 import { useLanguage } from '@/context/language-context';
 import { Button } from '@/components/ui/button';
@@ -14,7 +14,6 @@ import {
   CardHeader, 
   CardTitle,
   CardDescription,
-  CardFooter
 } from '@/components/ui/card';
 import { 
   Tabs, 
@@ -42,7 +41,7 @@ export default function SettingsPage() {
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
 
-  const configRef = useMemo(() => doc(db, "config", "general"), [db]);
+  const configRef = useMemoFirebase(() => doc(db, "config", "general"), [db]);
   const { data: config, loading } = useDoc(configRef);
 
   const [formData, setFormData] = useState({
@@ -56,7 +55,7 @@ export default function SettingsPage() {
   });
 
   // Sync internal state when data loads
-  useMemo(() => {
+  useState(() => {
     if (config) {
       setFormData({
         businessName: config.businessName || '',
@@ -68,13 +67,13 @@ export default function SettingsPage() {
         defaultInvoiceType: config.defaultInvoiceType || 'Fiscal'
       });
     }
-  }, [config]);
+  });
 
   const handleSave = async () => {
     if (!db) return;
     setSaving(true);
     try {
-      await setDoc(configRef, formData, { merge: true });
+      await setDoc(configRef!, formData, { merge: true });
       toast({
         title: "Configuración Guardada",
         description: "Los ajustes del sistema se han actualizado correctamente.",

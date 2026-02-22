@@ -1,13 +1,11 @@
 
 "use client"
 
-import { useState, useMemo } from "react"
+import { useState } from "react"
 import { 
   Clock, 
   Search, 
   UtensilsCrossed, 
-  CheckCircle2, 
-  AlertCircle,
   Loader2,
   ChefHat,
   ArrowRight
@@ -24,7 +22,7 @@ import {
 } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { useCollection, useFirestore } from "@/firebase"
+import { useCollection, useFirestore, useMemoFirebase } from "@/firebase"
 import { collection, query, orderBy } from "firebase/firestore"
 import { useLanguage } from "@/context/language-context"
 import { formatDistanceToNow } from "date-fns"
@@ -35,7 +33,7 @@ export default function OrdersPage() {
   const db = useFirestore()
   const [searchTerm, setSearchTerm] = useState("")
 
-  const ordersRef = useMemo(() => {
+  const ordersRef = useMemoFirebase(() => {
     if (!db) return null
     return query(collection(db, "orders"), orderBy("createdAt", "desc"))
   }, [db])

@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState, useMemo } from "react"
+import { useState } from "react"
 import { 
   FileText, 
   Printer, 
@@ -9,10 +9,7 @@ import {
   AlertCircle, 
   CheckCircle2, 
   Loader2, 
-  Search,
   Zap,
-  Clock,
-  ChevronRight,
   ShieldCheck
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -33,8 +30,8 @@ import {
 } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { useLanguage } from "@/context/language-context"
-import { useCollection, useFirestore, useUser } from "@/firebase"
-import { collection, query, orderBy, addDoc, getDocs, where, limit, Timestamp } from "firebase/firestore"
+import { useCollection, useFirestore, useUser, useMemoFirebase } from "@/firebase"
+import { collection, query, orderBy, addDoc, getDocs, where } from "firebase/firestore"
 import { format } from "date-fns"
 import { es, enUS } from "date-fns/locale"
 import { 
@@ -57,7 +54,7 @@ export default function FiscalControlPage() {
   const [reportPreview, setReportPreview] = useState<any | null>(null)
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
 
-  const fiscalReportsRef = useMemo(() => {
+  const fiscalReportsRef = useMemoFirebase(() => {
     if (!db) return null
     return query(collection(db, "fiscal_reports"), orderBy("timestamp", "desc"))
   }, [db])

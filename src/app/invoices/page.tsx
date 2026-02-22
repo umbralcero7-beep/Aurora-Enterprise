@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState, useMemo } from "react"
+import { useState } from "react"
 import { 
   Receipt, 
   Search, 
@@ -31,7 +31,7 @@ import {
   CardHeader, 
   CardTitle 
 } from "@/components/ui/card"
-import { useCollection, useFirestore } from "@/firebase"
+import { useCollection, useFirestore, useMemoFirebase } from "@/firebase"
 import { collection, query, orderBy } from "firebase/firestore"
 import { useLanguage } from "@/context/language-context"
 import { format } from "date-fns"
@@ -42,7 +42,7 @@ export default function InvoicesPage() {
   const db = useFirestore()
   const [searchTerm, setSearchTerm] = useState("")
 
-  const invoicesRef = useMemo(() => {
+  const invoicesRef = useMemoFirebase(() => {
     if (!db) return null
     return query(collection(db, "invoices"), orderBy("timestamp", "desc"))
   }, [db])

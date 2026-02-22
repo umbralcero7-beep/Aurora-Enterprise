@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState, useMemo } from "react"
+import { useState } from "react"
 import { 
   Search, 
   ShoppingCart, 
@@ -11,14 +11,9 @@ import {
   FileCheck,
   Plus,
   Minus,
-  CheckCircle2,
-  Receipt,
   UtensilsCrossed,
   LayoutGrid,
   ChefHat,
-  User,
-  Mail,
-  Fingerprint,
   Loader2
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -38,13 +33,12 @@ import {
   DialogContent, 
   DialogHeader, 
   DialogTitle,
-  DialogFooter,
-  DialogDescription
+  DialogFooter
 } from "@/components/ui/dialog"
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
 import { Label } from "@/components/ui/label"
-import { useCollection, useFirestore } from "@/firebase"
-import { collection, query, where, orderBy, addDoc, serverTimestamp } from "firebase/firestore"
+import { useCollection, useFirestore, useMemoFirebase } from "@/firebase"
+import { collection, query, where, addDoc } from "firebase/firestore"
 import { useToast } from "@/hooks/use-toast"
 
 interface CartItem {
@@ -73,7 +67,7 @@ export default function POSPage() {
   const categories = ["Todos", "Entradas", "Platos Fuertes", "Bebidas", "Postres"]
 
   // Fetch menu from Firestore
-  const menuQuery = useMemo(() => {
+  const menuQuery = useMemoFirebase(() => {
     if (!db) return null
     return query(collection(db, "menu"), where("available", "==", true))
   }, [db])

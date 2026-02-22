@@ -1,8 +1,8 @@
 
 'use client';
 
-import { useState, useMemo } from 'react';
-import { useFirestore, useCollection } from '@/firebase';
+import { useState } from 'react';
+import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, doc, setDoc, serverTimestamp, query, orderBy } from 'firebase/firestore';
 import { useLanguage } from '@/context/language-context';
 import { Button } from '@/components/ui/button';
@@ -33,10 +33,8 @@ import { Badge } from '@/components/ui/badge';
 import { 
   Users, 
   Plus, 
-  Mail, 
   UserPlus, 
   Loader2,
-  ShieldCheck,
   Wrench,
   UserCheck
 } from 'lucide-react';
@@ -62,7 +60,7 @@ export default function UserManagementPage() {
   const [displayName, setDisplayName] = useState('');
   const [role, setRole] = useState('WAITER');
 
-  const usersRef = useMemo(() => {
+  const usersRef = useMemoFirebase(() => {
     if (!db) return null;
     return query(collection(db, "users"), orderBy("email"));
   }, [db]);

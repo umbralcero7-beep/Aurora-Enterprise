@@ -1,6 +1,7 @@
+
 "use client"
 
-import { useState, useMemo } from "react"
+import { useState } from "react"
 import { 
   Bot, 
   Send, 
@@ -8,7 +9,6 @@ import {
   Sparkles,
   Loader2,
   BrainCircuit,
-  MessageSquare,
   Zap
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -21,9 +21,8 @@ import {
   CardTitle 
 } from "@/components/ui/card"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { Badge } from "@/components/ui/badge"
 import { useLanguage } from "@/context/language-context"
-import { useCollection, useFirestore } from "@/firebase"
+import { useCollection, useFirestore, useMemoFirebase } from "@/firebase"
 import { collection } from "firebase/firestore"
 import { analyzeInventory, type InventoryAnalystOutput } from "@/ai/flows/inventory-analyst-flow"
 import { cn } from "@/lib/utils"
@@ -42,7 +41,7 @@ export function AIChatButton() {
   const [loading, setLoading] = useState(false)
   const [messages, setMessages] = useState<Message[]>([])
 
-  const productsRef = useMemo(() => {
+  const productsRef = useMemoFirebase(() => {
     if (!db) return null
     return collection(db, "products")
   }, [db])

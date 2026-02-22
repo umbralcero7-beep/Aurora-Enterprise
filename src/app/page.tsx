@@ -1,23 +1,18 @@
+
 "use client"
 
 import { 
   TrendingUp, 
   Package, 
   AlertTriangle, 
-  DollarSign, 
   Loader2,
   UserX,
   ShieldCheck,
   History,
-  Sparkles,
   ArrowRight,
   Zap,
-  Utensils,
-  Soup,
-  Coffee,
   Users,
   Target,
-  BarChart3,
   BrainCircuit,
   Scale
 } from "lucide-react"
@@ -39,9 +34,9 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { useLanguage } from "@/context/language-context"
-import { useUser, useDoc, useFirestore } from "@/firebase"
+import { useUser, useDoc, useFirestore, useMemoFirebase } from "@/firebase"
 import { doc } from "firebase/firestore"
-import { useEffect, useMemo } from "react"
+import { useEffect } from "react"
 import { useRouter } from "next/navigation"
 
 const data = [
@@ -62,7 +57,7 @@ export default function Dashboard() {
 
   const isSuperUser = user?.email?.toLowerCase() === 'umbralcero7@gmail.com';
 
-  const userProfileRef = useMemo(() => {
+  const userProfileRef = useMemoFirebase(() => {
     if (!db || !user?.email) return null;
     return doc(db, "users", user.email.toLowerCase());
   }, [db, user?.email]);

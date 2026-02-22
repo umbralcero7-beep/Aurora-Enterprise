@@ -1,8 +1,7 @@
 
 'use client';
 
-import { useMemo } from 'react';
-import { useUser, useDoc, useFirestore } from '@/firebase';
+import { useUser, useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
 import { useLanguage } from '@/context/language-context';
 import { Label } from '@/components/ui/label';
@@ -22,7 +21,7 @@ export default function ProfilePage() {
   const { user } = useUser();
   const db = useFirestore();
   
-  const userProfileRef = useMemo(() => {
+  const userProfileRef = useMemoFirebase(() => {
     if (!db || !user?.email) return null
     return doc(db, "users", user.email.toLowerCase())
   }, [db, user?.email])
