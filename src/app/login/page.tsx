@@ -63,10 +63,7 @@ export default function LoginPage() {
     setError(null);
 
     try {
-      // VALIDACIÓN CRÍTICA: Solo permitir registro si el email está autorizado en Firestore
       const userDoc = await getDoc(doc(db, 'users', email.toLowerCase().trim()));
-      
-      // Acceso especial para el superusuario inicial si no existe en la DB aún
       const isSuperUser = email.toLowerCase().trim() === 'umbralcero7@gmail.com';
 
       if (!userDoc.exists() && !isSuperUser) {
@@ -124,16 +121,16 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
       <Card className="w-full max-w-md shadow-2xl border-primary/10 rounded-3xl overflow-hidden bg-white">
-        <div className="bg-primary p-8 text-center space-y-4">
+        <div className="bg-primary p-10 text-center space-y-4">
           <div className="mx-auto bg-white/10 p-4 rounded-2xl w-fit backdrop-blur-sm border border-white/20">
             <Utensils className="h-10 w-10 text-white" />
           </div>
           <div className="space-y-1">
-            <CardTitle className="text-3xl font-black tracking-tighter text-white uppercase italic">
-              AURORA <span className="text-secondary font-black">HÍBRIDO</span>
+            <CardTitle className="text-4xl font-black tracking-tighter text-white uppercase italic">
+              UMBRAL <span className="text-secondary">CERO</span>
             </CardTitle>
-            <CardDescription className="text-white/70 font-bold text-xs uppercase tracking-widest">
-              ERP + CRM + IA Cero
+            <CardDescription className="text-white/70 font-bold text-xs uppercase tracking-[0.3em]">
+              AURORA HÍBRIDO • ERP + CRM
             </CardDescription>
           </div>
         </div>
@@ -258,7 +255,7 @@ export default function LoginPage() {
             <div className="flex items-start gap-4 p-5 bg-primary/5 rounded-2xl border border-primary/10 shadow-inner">
               <ShieldCheck className="h-5 w-5 text-primary shrink-0 mt-0.5" />
               <div className="text-[10px] text-primary/80 leading-relaxed font-bold italic">
-                <strong>Control de Identidad:</strong> Solo el personal autorizado puede operar Aurora. Cada acción queda registrada para auditoría del ERP.
+                <strong>Umbral Cero Control:</strong> Solo el personal autorizado puede operar Aurora. Cada acción queda registrada para auditoría del ERP.
               </div>
             </div>
           </div>

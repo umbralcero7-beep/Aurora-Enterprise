@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -119,14 +118,19 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="h-16 flex items-center px-6 border-b">
+      <SidebarHeader className="h-20 flex items-center px-6 border-b bg-primary">
         <div className="flex items-center gap-3">
-          <div className="bg-primary p-2 rounded-lg">
-            <Utensils className="h-6 w-6 text-primary-foreground" />
+          <div className="bg-white/10 p-2 rounded-lg border border-white/20">
+            <Utensils className="h-6 w-6 text-white" />
           </div>
-          <span className="font-headline font-bold text-xl tracking-tight text-primary group-data-[collapsible=icon]:hidden">
-            AURORA POS
-          </span>
+          <div className="flex flex-col group-data-[collapsible=icon]:hidden">
+            <span className="font-black text-xs tracking-[0.2em] text-white uppercase opacity-70">
+              UMBRAL CERO
+            </span>
+            <span className="font-black text-xl tracking-tighter text-secondary uppercase italic">
+              AURORA
+            </span>
+          </div>
         </div>
       </SidebarHeader>
       <SidebarContent>
@@ -176,7 +180,7 @@ export function AppSidebar() {
         <SidebarMenu>
           <SidebarMenuItem>
             <div className="flex items-center gap-3 p-2 group-data-[collapsible=icon]:hidden">
-              <Avatar className="h-8 w-8 border">
+              <Avatar className="h-8 w-8 border shadow-sm">
                 <AvatarImage src={user?.photoURL || ''} />
                 <AvatarFallback className={`${role === 'SUPPORT' ? 'bg-orange-600' : 'bg-primary'} text-primary-foreground text-xs font-bold`}>
                   {role === 'SUPPORT' ? <Wrench className="h-4 w-4" /> : (user?.displayName?.charAt(0).toUpperCase() || profile?.displayName?.charAt(0).toUpperCase() || 'U')}
