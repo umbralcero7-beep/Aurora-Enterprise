@@ -51,6 +51,7 @@ import {
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { analyzeExcelData } from "@/ai/flows/excel-analysis-flow"
+import { cn } from "@/lib/utils"
 
 export default function InventoryPage() {
   const { t } = useLanguage()
@@ -104,27 +105,44 @@ export default function InventoryPage() {
 
     const reader = new FileReader()
     reader.onload = async (evt) => {
-      const bstr = evt.target?.result
-      const wb = XLSX.read(bstr, { type: 'binary' })
-      const wsname = wb.SheetNames[0]
-      const ws = wb.Sheets[wsname]
-      const data = XLSX.utils.sheet_to_json(ws)
-      
-      setPreviewData(data)
-      setIsImportOpen(true)
-      
-      // AI Analysis
-      setAnalyzing(true)
       try {
-        const result = await analyzeExcelData({
-          filename: file.name,
-          rawData: data
+        const bstr = evt.target?.result
+        const wb = XLSX.read(bstr, { type: 'binary' })
+        const wsname = wb.SheetNames[0]
+        const ws = wb.Sheets[wsname]
+        const data = XLSX.utils.sheet_to_json(ws)
+        
+        // Sanitizar datos para asegurar que sean objetos planos serializables por Next.js Server Actions
+        const sanitizedData = JSON.parse(JSON.stringify(data))
+        
+        setPreviewData(sanitizedData)
+        setIsImportOpen(true)
+        
+        // AI Analysis
+        setAnalyzing(true)
+        try {
+          const result = await analyzeExcelData({
+            filename: file.name,
+            rawData: sanitizedData
+          })
+          setAnalysisResult(result)
+        } catch (err) {
+          console.error("Error en análisis IA:", err)
+          toast({
+            variant: "destructive",
+            title: "Error de Análisis",
+            description: "Cero no pudo procesar este archivo específicamente. Revisa el formato."
+          })
+        } finally {
+          setAnalyzing(false)
+        }
+      } catch (excelErr) {
+        console.error("Error leyendo Excel:", excelErr)
+        toast({
+          variant: "destructive",
+          title: "Error de Archivo",
+          description: "No se pudo leer el archivo Excel. Asegúrate de que no esté protegido."
         })
-        setAnalysisResult(result)
-      } catch (err) {
-        console.error(err)
-      } finally {
-        setAnalyzing(false)
       }
     }
     reader.readAsBinaryString(file)
