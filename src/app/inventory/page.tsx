@@ -15,7 +15,8 @@ import {
   CheckCircle2,
   Utensils,
   Package,
-  Image as ImageIcon
+  Image as ImageIcon,
+  AlertTriangle
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -29,21 +30,13 @@ import {
 } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs"
 import { useCollection, useFirestore } from "@/firebase"
-import { collection, query, orderBy, addDoc, serverTimestamp, setDoc, doc } from "firebase/firestore"
+import { collection, query, orderBy, addDoc, serverTimestamp } from "firebase/firestore"
 import { useLanguage } from "@/context/language-context"
 import * as XLSX from 'xlsx'
 import { useToast } from "@/hooks/use-toast"
@@ -57,6 +50,7 @@ import {
 } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { analyzeExcelData } from "@/ai/flows/excel-analysis-flow"
 
 export default function InventoryPage() {
   const { t } = useLanguage()
@@ -65,8 +59,11 @@ export default function InventoryPage() {
   const [searchTerm, setSearchTerm] = useState("")
   const [isImportOpen, setIsImportOpen] = useState(false)
   const [isNewMenuOpen, setIsNewMenuOpen] = useState(false)
-  const [importing, setImporting] = useState(false)
+  const [importing, setImporting] = useState(false);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [analysisResult, setAnalysisResult] = useState<any>(null);
   const [previewData, setPreviewData] = useState<any[]>([])
+  const [importTarget, setImportTarget] = useState<'supplies' | 'menu'>('supplies')
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   // Form states for new menu item
@@ -80,7 +77,7 @@ export default function InventoryPage() {
   // Queries
   const suppliesRef = useMemo(() => {
     if (!db) return null
-    return query(collection(db, "products"), orderBy("name"))
+    return query(collection(db, "supplies"), orderBy("name"))
   }, [db])
 
   const menuRef = useMemo(() => {
@@ -106,14 +103,29 @@ export default function InventoryPage() {
     if (!file) return
 
     const reader = new FileReader()
-    reader.onload = (evt) => {
+    reader.onload = async (evt) => {
       const bstr = evt.target?.result
       const wb = XLSX.read(bstr, { type: 'binary' })
       const wsname = wb.SheetNames[0]
       const ws = wb.Sheets[wsname]
       const data = XLSX.utils.sheet_to_json(ws)
+      
       setPreviewData(data)
       setIsImportOpen(true)
+      
+      // AI Analysis
+      setAnalyzing(true)
+      try {
+        const result = await analyzeExcelData({
+          filename: file.name,
+          rawData: data
+        })
+        setAnalysisResult(result)
+      } catch (err) {
+        console.error(err)
+      } finally {
+        setAnalyzing(false)
+      }
     }
     reader.readAsBinaryString(file)
   }
@@ -122,22 +134,34 @@ export default function InventoryPage() {
     if (!db || previewData.length === 0) return
     setImporting(true)
     
+    const collectionName = importTarget === 'supplies' ? 'supplies' : 'menu'
+    
     try {
       for (const item of previewData) {
-        await addDoc(collection(db, "products"), {
+        const dataToSave = {
           ...item,
           createdAt: serverTimestamp(),
-          status: 'active'
-        })
+          price: Number(item.price || item.Price || 0),
+          available: importTarget === 'menu' ? true : undefined,
+          stock: importTarget === 'supplies' ? Number(item.stock || item.Stock || 0) : undefined
+        }
+        await addDoc(collection(db, collectionName), dataToSave)
       }
+      
       toast({
         title: "Importación Exitosa",
-        description: `Cero ha procesado ${previewData.length} insumos correctamente.`,
+        description: `Cero ha procesado ${previewData.length} ${importTarget === 'supplies' ? 'insumos' : 'platos'} correctamente.`,
       })
       setIsImportOpen(false)
       setPreviewData([])
+      setAnalysisResult(null)
     } catch (error) {
       console.error(error)
+      toast({
+        variant: "destructive",
+        title: "Error de Importación",
+        description: "No se pudieron guardar los datos en Firestore."
+      })
     } finally {
       setImporting(false)
     }
@@ -184,10 +208,10 @@ export default function InventoryPage() {
             accept=".xlsx, .xls"
             onChange={handleFileUpload}
           />
-          <Button variant="outline" onClick={() => fileInputRef.current?.click()}>
-            <Upload className="mr-2 h-4 w-4" /> {t.common.import}
+          <Button variant="outline" onClick={() => fileInputRef.current?.click()} className="font-bold border-primary text-primary">
+            <Upload className="mr-2 h-4 w-4" /> {t.common.import} Excel
           </Button>
-          <Button className="bg-secondary hover:bg-secondary/90 shadow-lg" onClick={() => setIsNewMenuOpen(true)}>
+          <Button className="bg-secondary hover:bg-secondary/90 shadow-lg font-bold" onClick={() => setIsNewMenuOpen(true)}>
             <Plus className="mr-2 h-4 w-4" /> Nuevo Plato / Insumo
           </Button>
         </div>
@@ -239,7 +263,7 @@ export default function InventoryPage() {
                   {filteredSupplies.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={6} className="text-center py-20 text-muted-foreground italic">
-                        No hay insumos registrados. Sube un Excel para comenzar.
+                        No hay insumos registrados. Sube un Excel de proveedores para comenzar.
                       </TableCell>
                     </TableRow>
                   ) : (
@@ -285,7 +309,7 @@ export default function InventoryPage() {
                   {filteredMenu.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={6} className="text-center py-20 text-muted-foreground italic">
-                        La carta está vacía. Agrega platos para que aparezcan en el POS.
+                        La carta está vacía. Sube tu menú en Excel para empezar a vender.
                       </TableCell>
                     </TableRow>
                   ) : (
@@ -361,38 +385,105 @@ export default function InventoryPage() {
 
       {/* Import Preview Dialog */}
       <Dialog open={isImportOpen} onOpenChange={setIsImportOpen}>
-        <DialogContent className="max-w-3xl max-h-[80vh] flex flex-col">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <BrainCircuit className="h-5 w-5 text-secondary" />
-              Análisis de Insumos (Cero)
-            </DialogTitle>
+        <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col p-0 overflow-hidden">
+          <DialogHeader className="p-6 bg-slate-50 border-b">
+            <div className="flex justify-between items-start">
+              <div>
+                <DialogTitle className="flex items-center gap-2 text-xl font-black text-primary">
+                  <FileSpreadsheet className="h-6 w-6" />
+                  Importador Inteligente Excel
+                </DialogTitle>
+                <DialogDescription className="font-bold">
+                  Pre-visualización de datos y análisis de integridad por IA Cero.
+                </DialogDescription>
+              </div>
+              <div className="bg-white p-3 rounded-xl border border-primary/10 shadow-sm space-y-2 min-w-[200px]">
+                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Destino de Importación</Label>
+                <Select value={importTarget} onValueChange={(v: any) => setImportTarget(v)}>
+                  <SelectTrigger className="h-10">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="supplies">Insumos ERP (Cocina)</SelectItem>
+                    <SelectItem value="menu">Platos de Menú (Carta)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
           </DialogHeader>
-          <div className="flex-1 overflow-auto border rounded-lg bg-muted/20 my-4">
-            <Table>
-              <TableHeader className="bg-muted">
-                <TableRow>
-                  {previewData.length > 0 && Object.keys(previewData[0]).map(key => (
-                    <TableHead key={key} className="text-[10px] uppercase font-bold">{key}</TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {previewData.map((row, i) => (
-                  <TableRow key={i}>
-                    {Object.values(row).map((val: any, j) => (
-                      <TableCell key={j} className="text-xs">{String(val)}</TableCell>
+          
+          <div className="flex-1 overflow-hidden flex flex-col md:flex-row">
+            <div className="flex-1 overflow-auto p-6 border-r">
+              <div className="rounded-lg border bg-white overflow-hidden">
+                <Table>
+                  <TableHeader className="bg-muted/50">
+                    <TableRow>
+                      {previewData.length > 0 && Object.keys(previewData[0]).map(key => (
+                        <TableHead key={key} className="text-[10px] uppercase font-bold whitespace-nowrap">{key}</TableHead>
+                      ))}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {previewData.map((row, i) => (
+                      <TableRow key={i}>
+                        {Object.values(row).map((val: any, j) => (
+                          <TableCell key={j} className="text-xs whitespace-nowrap">{String(val)}</TableCell>
+                        ))}
+                      </TableRow>
                     ))}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                  </TableBody>
+                </Table>
+              </div>
+            </div>
+
+            <div className="w-full md:w-80 bg-slate-50 p-6 space-y-6">
+              <div className="space-y-4">
+                <h4 className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-primary">
+                  <BrainCircuit className="h-4 w-4 text-secondary" />
+                  Análisis de Cero
+                </h4>
+                
+                {analyzing ? (
+                  <div className="flex flex-col items-center py-10 gap-3 text-center">
+                    <Loader2 className="h-8 w-8 animate-spin text-secondary" />
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase animate-pulse">Analizando formatos y calidad de datos...</p>
+                  </div>
+                ) : analysisResult ? (
+                  <div className="space-y-4">
+                    <Badge className={cn(
+                      "w-full justify-center h-8 font-black uppercase text-[10px] tracking-widest",
+                      analysisResult.status === 'clean' ? "bg-emerald-500" : "bg-orange-500"
+                    )}>
+                      {analysisResult.status === 'clean' ? "Datos Listos" : "Requiere Revisión"}
+                    </Badge>
+                    <div className="p-4 bg-white rounded-xl border border-primary/5 text-xs leading-relaxed font-medium italic shadow-inner">
+                      "{analysisResult.summary}"
+                    </div>
+                    {analysisResult.suggestions?.length > 0 && (
+                      <div className="space-y-2">
+                        <p className="text-[10px] font-black uppercase opacity-60">Sugerencias:</p>
+                        <ul className="space-y-2">
+                          {analysisResult.suggestions.map((s: string, idx: number) => (
+                            <li key={idx} className="flex items-start gap-2 text-[10px] font-bold text-muted-foreground">
+                              <AlertTriangle className="h-3 w-3 text-orange-500 shrink-0" /> {s}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted-foreground italic">Inicia la importación para ver el análisis.</p>
+                )}
+              </div>
+            </div>
           </div>
-          <DialogFooter className="gap-2">
-            <Button variant="outline" onClick={() => { setIsImportOpen(false); setPreviewData([]); }}>Descartar</Button>
-            <Button className="bg-secondary hover:bg-secondary/90 font-bold" onClick={applyImport} disabled={importing}>
+
+          <DialogFooter className="p-6 bg-white border-t gap-3">
+            <Button variant="ghost" onClick={() => { setIsImportOpen(false); setPreviewData([]); setAnalysisResult(null); }} className="font-bold">Descartar</Button>
+            <Button className="bg-secondary hover:bg-secondary/90 font-black uppercase tracking-widest text-xs h-12 px-8 shadow-xl" onClick={applyImport} disabled={importing}>
               {importing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}
-              Confirmar e Importar
+              Confirmar e Importar {importTarget === 'supplies' ? 'Insumos' : 'Menú'}
             </Button>
           </DialogFooter>
         </DialogContent>

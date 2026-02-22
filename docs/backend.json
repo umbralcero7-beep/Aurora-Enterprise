@@ -42,6 +42,19 @@
       },
       "required": ["name", "category", "price"]
     },
+    "SupplyItem": {
+      "title": "Supply Item",
+      "description": "Insumo o materia prima para la cocina (ERP).",
+      "type": "object",
+      "properties": {
+        "sku": { "type": "string" },
+        "name": { "type": "string" },
+        "stock": { "type": "number" },
+        "price": { "type": "number", "description": "Costo de adquisición." },
+        "unit": { "type": "string" }
+      },
+      "required": ["name", "stock", "price"]
+    },
     "Order": {
       "title": "Order",
       "description": "Pedido activo de una mesa.",
@@ -102,7 +115,8 @@
   "firestore": {
     "/users/{userId}": { "schema": "UserProfile", "description": "Perfiles de empleados (userId = email)." },
     "/config/general": { "schema": "GlobalConfig", "description": "Ajustes globales del negocio." },
-    "/menu": { "schema": "MenuItem", "description": "Catálogo de platos." },
+    "/menu": { "schema": "MenuItem", "description": "Catálogo de platos (Carta)." },
+    "/supplies": { "schema": "SupplyItem", "description": "Insumos de cocina (ERP)." },
     "/orders": { "schema": "Order", "description": "Pedidos en curso." },
     "/invoices": { "schema": "Invoice", "description": "Historial de facturación." },
     "/fiscal_reports": { "schema": "FiscalReport", "description": "Historial de Reportes X y Z." }
