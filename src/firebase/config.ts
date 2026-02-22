@@ -1,11 +1,8 @@
-
-'use client';
-
 export const firebaseConfig = {
-  apiKey: "AIzaSyCWJYgtHuaO6OOINZQu1MuLohTOxFdwHDY",
-  authDomain: "studio-9145925912-4beff.firebaseapp.com",
-  projectId: "studio-9145925912-4beff",
-  storageBucket: "studio-9145925912-4beff.firebasestorage.app",
-  messagingSenderId: "835016041467",
-  appId: "1:835016041467:web:af94fde53350977bd8615e"
+  "projectId": "studio-9145925912-4beff",
+  "appId": "1:835016041467:web:fa4bcfc64fc64f43d8615e",
+  "apiKey": "AIzaSyDHYgGhB3MGCiFiZR9M6TbLTYYfJZ4v08c",
+  "authDomain": "studio-9145925912-4beff.firebaseapp.com",
+  "measurementId": "",
+  "messagingSenderId": "835016041467"
 };
