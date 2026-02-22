@@ -4,76 +4,76 @@ export type Language = 'en' | 'es';
 export const translations = {
   en: {
     nav: {
-      dashboard: "Dashboard",
-      pos: "Point of Sale (POS)",
+      dashboard: "Aurora Kitchen",
+      pos: "Service & POS",
       menu: "Menu Management",
-      products: "Inventory",
+      products: "Supplies & Menu",
       orders: "Active Orders",
-      invoices: "Invoicing",
+      invoices: "Billing",
       reports: "Sales Reports",
       settings: "Settings",
-      users: "User Management",
+      users: "Staff Management",
       profile: "My Profile",
       logout: "Logout",
-      management: "Operations",
+      management: "Restaurant Ops",
       philosophy: "System Philosophy"
     },
     login: {
       title: "Welcome to Aurora",
-      subtitle: "Powered by Cero AI. Access with your Google Account.",
+      subtitle: "Intelligent Restaurant Assistant powered by Cero. Sign in with Google.",
       button: "Sign In with Google",
       error: "Access denied or account not authorized."
     },
     profile: {
       title: "My Profile",
-      subtitle: "Personal information and system role."
+      subtitle: "Personal information and assigned role."
     },
     users: {
       title: "Staff Management",
-      subtitle: "Authorize Gmail accounts and assign roles.",
-      newUser: "Authorize Email",
+      subtitle: "Authorize Gmail accounts for waiters, cashiers, and chefs.",
+      newUser: "Authorize Gmail",
       roles: {
-        admin: "Administrator",
-        waiter: "Waiter",
-        cashier: "Cashier",
+        admin: "Manager / Owner",
+        waiter: "Waiter / Service",
+        cashier: "Cashier / Admin",
         support: "Technical Support",
-        finance: "Finance",
-        inventory: "Inventory Manager"
+        finance: "Finance / Accounting",
+        inventory: "Kitchen Manager"
       }
     },
     dashboard: {
-      title: "Aurora Home",
-      subtitle: "Intelligent overview of your business health.",
+      title: "Aurora Kitchen",
+      subtitle: "Intelligent overview of your restaurant's health.",
       totalValue: "Inventory Value",
-      monthlySales: "Monthly Transactions",
-      lowStock: "Alerts",
+      monthlySales: "Monthly Covers",
+      lowStock: "Kitchen Alerts",
       warehouses: "Active Nodes",
       lastMonth: "vs last month",
-      safetyThreshold: "Below safety limit",
-      operational: "Operational Nodes",
-      salesVsInventory: "Performance Trends",
-      recentMovements: "Live Feed",
-      aiInsights: "Cero's Insights",
+      safetyThreshold: "Low ingredients",
+      operational: "Operational Tables",
+      salesVsInventory: "Menu Performance",
+      recentMovements: "Live Service Feed",
+      aiInsights: "Cero's Kitchen Insights",
       viewAll: "View full log"
     },
     pos: {
-      title: "New Transaction",
+      title: "New Order",
       tables: "Tables",
-      cart: "Current Order",
-      total: "Total",
+      cart: "Current Comanda",
+      total: "Total Due",
       checkout: "Finalize & Bill",
-      print: "Print Receipt",
+      print: "Print to Kitchen",
       fiscal: "Fiscal Invoice",
       electronic: "Electronic Invoice",
-      emptyCart: "The cart is empty",
-      search: "Search menu...",
-      categories: "Categories"
+      emptyCart: "The comanda is empty",
+      search: "Search dishes...",
+      categories: "Menu Sections"
     },
     chat: {
-      title: "Cero AI Assistant",
-      welcome: "Hello! I am Cero. I've analyzed your Excel logs. How can I help you today?",
-      placeholder: "Ask Cero about your business...",
-      thinking: "Cero is thinking...",
+      title: "Cero Kitchen Assistant",
+      welcome: "Chef Cero here! I've analyzed today's covers and stock. Ready to optimize your menu?",
+      placeholder: "Ask Cero about recipes, stock, or sales...",
+      thinking: "Cero is calculating margins...",
       suggested: "Suggested Actions"
     },
     common: {
@@ -86,29 +86,29 @@ export const translations = {
       language: "Language",
       english: "English",
       spanish: "Spanish",
-      newProduct: "New Item",
-      loading: "Syncing..."
+      newProduct: "New Dish/Item",
+      loading: "Syncing Kitchen..."
     }
   },
   es: {
     nav: {
-      dashboard: "Aurora Home",
-      pos: "Punto de Venta (POS)",
+      dashboard: "Aurora Kitchen",
+      pos: "Servicio y POS",
       menu: "Gestión de Menú",
-      products: "Inventario",
-      orders: "Pedidos Activos",
+      products: "Insumos y Platos",
+      orders: "Comandas Activas",
       invoices: "Facturación",
       reports: "Reportes",
       settings: "Configuración",
       users: "Gestión de Personal",
       profile: "Mi Perfil",
       logout: "Cerrar Sesión",
-      management: "Operaciones",
+      management: "Ops. Restaurante",
       philosophy: "Filosofía"
     },
     login: {
       title: "Bienvenido a Aurora",
-      subtitle: "Impulsado por IA Cero. Accede con tu cuenta de Google.",
+      subtitle: "Asistente Inteligente para Restaurantes impulsado por Cero. Accede con Google.",
       button: "Continuar con Google",
       error: "Acceso denegado o cuenta no autorizada."
     },
@@ -118,50 +118,50 @@ export const translations = {
     },
     users: {
       title: "Gestión de Personal",
-      subtitle: "Autoriza correos de Gmail y asigna roles de acceso.",
+      subtitle: "Autoriza correos de Gmail para meseros, cajeros y chefs.",
       newUser: "Autorizar Gmail",
       roles: {
-        admin: "Administrador / Gerente",
+        admin: "Gerente / Dueño",
         waiter: "Mesero / Atención",
         cashier: "Cajero / Facturación",
         support: "Soporte Técnico",
         finance: "Finanzas / Contabilidad",
-        inventory: "Gestor de Inventario"
+        inventory: "Jefe de Cocina"
       }
     },
     dashboard: {
-      title: "Aurora Home",
-      subtitle: "Vista inteligente del estado de tu negocio.",
-      totalValue: "Valor Inventario",
-      monthlySales: "Ventas Mes",
-      lowStock: "Alertas",
+      title: "Aurora Kitchen",
+      subtitle: "Vista inteligente del estado de tu restaurante.",
+      totalValue: "Valor Insumos",
+      monthlySales: "Comensales Mes",
+      lowStock: "Alertas Cocina",
       warehouses: "Nodos Activos",
       lastMonth: "vs mes anterior",
-      safetyThreshold: "Bajo límite",
-      operational: "Nodos operativos",
-      salesVsInventory: "Tendencias",
-      recentMovements: "Actividad en Vivo",
+      safetyThreshold: "Ingredientes bajos",
+      operational: "Mesas operativas",
+      salesVsInventory: "Rendimiento Menú",
+      recentMovements: "Servicio en Vivo",
       aiInsights: "Insights de Cero",
       viewAll: "Ver registro completo"
     },
     pos: {
-      title: "Nueva Transacción",
+      title: "Nueva Comanda",
       tables: "Mesas",
-      cart: "Pedido Actual",
-      total: "Total",
+      cart: "Comanda Actual",
+      total: "Total a Pagar",
       checkout: "Finalizar y Facturar",
-      print: "Imprimir Recibo",
+      print: "Imprimir a Cocina",
       fiscal: "Factura Fiscal",
       electronic: "Factura Electrónica",
-      emptyCart: "El carrito está vacío",
-      search: "Buscar en el menú...",
-      categories: "Categorías"
+      emptyCart: "La comanda está vacía",
+      search: "Buscar platos...",
+      categories: "Secciones Menú"
     },
     chat: {
       title: "Asistente Cero",
-      welcome: "¡Hola! Soy Cero. He analizado tus Excels de hoy. ¿En qué puedo ayudarte?",
-      placeholder: "Pregúntale a Cero...",
-      thinking: "Cero está analizando...",
+      welcome: "¡Oído cocina! Soy Cero. He analizado las comandas y stock de hoy. ¿Revisamos el costo de los platos?",
+      placeholder: "Pregúntale a Cero sobre mermas, stock o ventas...",
+      thinking: "Cero analizando márgenes...",
       suggested: "Sugerencias"
     },
     common: {
@@ -174,8 +174,8 @@ export const translations = {
       language: "Idioma",
       english: "Inglés",
       spanish: "Español",
-      newProduct: "Nuevo Ítem",
-      loading: "Sincronizando..."
+      newProduct: "Nuevo Plato/Ítem",
+      loading: "Sincronizando Cocina..."
     }
   }
 };

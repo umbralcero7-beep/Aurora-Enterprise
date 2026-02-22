@@ -13,7 +13,10 @@ import {
   Sparkles,
   ArrowRight,
   Zap,
-  Target
+  Utensils,
+  Soup,
+  Coffee,
+  Beer
 } from "lucide-react"
 import { 
   Card, 
@@ -39,13 +42,13 @@ import { useEffect, useMemo } from "react"
 import { useRouter } from "next/navigation"
 
 const data = [
-  { name: "Mon", sales: 0, stock: 0 },
-  { name: "Tue", sales: 0, stock: 0 },
-  { name: "Wed", sales: 0, stock: 0 },
-  { name: "Thu", sales: 0, stock: 0 },
-  { name: "Fri", sales: 0, stock: 0 },
-  { name: "Sat", sales: 0, stock: 0 },
-  { name: "Sun", sales: 0, stock: 0 },
+  { name: "Lun", sales: 400, margin: 240 },
+  { name: "Mar", sales: 300, margin: 139 },
+  { name: "Mie", sales: 200, margin: 980 },
+  { name: "Jue", sales: 278, margin: 390 },
+  { name: "Vie", sales: 189, margin: 480 },
+  { name: "Sab", sales: 239, margin: 380 },
+  { name: "Dom", sales: 349, margin: 430 },
 ]
 
 export default function Dashboard() {
@@ -76,7 +79,7 @@ export default function Dashboard() {
     return (
       <div className="h-full w-full flex flex-col items-center justify-center p-20 gap-4 text-primary">
         <Loader2 className="h-10 w-10 animate-spin" />
-        <p className="font-bold text-lg animate-pulse">Aurora está sincronizando...</p>
+        <p className="font-bold text-lg animate-pulse">Aurora está sincronizando la cocina...</p>
       </div>
     );
   }
@@ -88,20 +91,20 @@ export default function Dashboard() {
           <UserX className="h-12 w-12 text-destructive" />
         </div>
         <div className="max-w-md space-y-4">
-          <h2 className="text-3xl font-headline font-bold text-primary text-balance">Acceso Denegado</h2>
+          <h2 className="text-3xl font-headline font-bold text-primary text-balance">Acceso de Personal Denegado</h2>
           <p className="text-muted-foreground">
-            Tu cuenta de Gmail (<strong>{user?.email}</strong>) no está autorizada en Aurora.
+            Tu cuenta de Gmail (<strong>{user?.email}</strong>) no está autorizada en la plataforma del restaurante.
           </p>
           <div className="p-5 bg-card border rounded-xl shadow-sm text-left border-l-4 border-l-primary space-y-3">
             <p className="font-bold text-sm text-primary flex items-center gap-2">
               <ShieldCheck className="h-4 w-4" /> Instrucciones:
             </p>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Un administrador debe autorizar tu correo en el módulo de personal.
+              El administrador debe autorizar tu correo en el módulo de personal como Mesero, Cajero o Chef.
             </p>
           </div>
           <Button variant="outline" onClick={() => window.location.reload()} className="w-full h-11">
-            Intentar de nuevo
+            Reintentar Acceso
           </Button>
         </div>
       </div>
@@ -114,22 +117,22 @@ export default function Dashboard() {
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <h1 className="text-3xl font-headline font-bold text-primary">
-              {isSuperUser && !profile ? "Aurora Home (Acceso Maestro)" : t.dashboard.title}
+              {isSuperUser && !profile ? "Aurora Kitchen (Maestro)" : t.dashboard.title}
             </h1>
             <Badge variant="secondary" className="animate-pulse bg-secondary/20 text-secondary border-none">
-              <Sparkles className="h-3 w-3 mr-1" /> IA Cero Activa
+              <Sparkles className="h-3 w-3 mr-1" /> Chef Cero Activo
             </Badge>
           </div>
           <p className="text-muted-foreground">
-            {isSuperUser && !profile ? "Bienvenido al núcleo de Aurora." : t.dashboard.subtitle}
+            {isSuperUser && !profile ? "Control total del flujo gastronómico." : t.dashboard.subtitle}
           </p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" className="border-secondary text-secondary hover:bg-secondary/10">
-            {t.common.export}
+            Exportar Comandas
           </Button>
           <Button className="bg-primary hover:bg-primary/90 shadow-lg px-6">
-            <Zap className="h-4 w-4 mr-2 text-secondary" /> Resumen Diario
+            <Zap className="h-4 w-4 mr-2 text-secondary" /> Cierre de Turno
           </Button>
         </div>
       </div>
@@ -137,46 +140,42 @@ export default function Dashboard() {
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
         <Card className="border-l-4 border-l-primary shadow-sm hover:shadow-md transition-all">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium opacity-60 uppercase tracking-widest">{t.dashboard.totalValue}</CardTitle>
-            <DollarSign className="h-4 w-4 text-primary" />
+            <CardTitle className="text-sm font-medium opacity-60 uppercase tracking-widest">Valor Insumos</CardTitle>
+            <Soup className="h-4 w-4 text-primary" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">$0.00</div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Esperando primer reporte Excel...
-            </p>
+            <p className="text-xs text-muted-foreground mt-1">Cero sugiere: Revisar merma de carnes.</p>
           </CardContent>
         </Card>
         <Card className="border-l-4 border-l-secondary shadow-sm hover:shadow-md transition-all">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium opacity-60 uppercase tracking-widest">{t.dashboard.monthlySales}</CardTitle>
-            <TrendingUp className="h-4 w-4 text-secondary" />
+            <CardTitle className="text-sm font-medium opacity-60 uppercase tracking-widest">Platos del Mes</CardTitle>
+            <Utensils className="h-4 w-4 text-secondary" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">0</div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Sin actividad hoy.
-            </p>
+            <p className="text-xs text-muted-foreground mt-1">Hamburguesa Aurora es tendencia.</p>
           </CardContent>
         </Card>
         <Card className="border-l-4 border-l-destructive shadow-sm hover:shadow-md transition-all">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium opacity-60 uppercase tracking-widest">{t.dashboard.lowStock}</CardTitle>
+            <CardTitle className="text-sm font-medium opacity-60 uppercase tracking-widest">Ingredientes Críticos</CardTitle>
             <AlertTriangle className="h-4 w-4 text-destructive" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-destructive">0</div>
-            <p className="text-xs text-muted-foreground mt-1">{t.dashboard.safetyThreshold}</p>
+            <p className="text-xs text-muted-foreground mt-1">Stock de vegetales bajo.</p>
           </CardContent>
         </Card>
         <Card className="border-l-4 border-l-emerald-600 shadow-sm hover:shadow-md transition-all">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium opacity-60 uppercase tracking-widest">{t.dashboard.warehouses}</CardTitle>
-            <Target className="h-4 w-4 text-emerald-600" />
+            <CardTitle className="text-sm font-medium opacity-60 uppercase tracking-widest">Mesas Activas</CardTitle>
+            <Coffee className="h-4 w-4 text-emerald-600" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">0</div>
-            <p className="text-xs text-muted-foreground mt-1">{t.dashboard.operational}</p>
+            <p className="text-xs text-muted-foreground mt-1">Tiempo promedio: -- min</p>
           </CardContent>
         </Card>
       </div>
@@ -187,32 +186,32 @@ export default function Dashboard() {
             <CardHeader className="bg-primary/5 rounded-t-xl border-b">
               <CardTitle className="flex items-center gap-2">
                 <Sparkles className="h-5 w-5 text-secondary" />
-                {t.dashboard.aiInsights}
+                Sugerencias de Chef Cero
               </CardTitle>
-              <CardDescription>Cero ha analizado los últimos registros del negocio.</CardDescription>
+              <CardDescription>Análisis de ingeniería de menú y rentabilidad.</CardDescription>
             </CardHeader>
             <CardContent className="pt-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="p-4 bg-muted/40 rounded-xl border border-dashed space-y-3">
                   <div className="flex items-center gap-2 text-primary font-bold">
-                    <TrendingUp className="h-4 w-4" /> Recomendación de Ventas
+                    <TrendingUp className="h-4 w-4" /> Optimización de Carta
                   </div>
                   <p className="text-sm text-muted-foreground leading-relaxed">
-                    Sube tu primer archivo Excel de ventas para que Cero pueda detectar patrones y sugerir aumentos de precios estratégicos.
+                    Importa tu Excel de ventas para detectar qué platos son "Perros" (baja venta, bajo margen) y cuáles son "Estrellas".
                   </p>
                   <Button variant="ghost" size="sm" className="text-xs p-0 text-secondary hover:text-secondary hover:bg-transparent">
-                    Aprender más <ArrowRight className="h-3 w-3 ml-1" />
+                    Analizar Márgenes <ArrowRight className="h-3 w-3 ml-1" />
                   </Button>
                 </div>
                 <div className="p-4 bg-muted/40 rounded-xl border border-dashed space-y-3">
                   <div className="flex items-center gap-2 text-primary font-bold">
-                    <Package className="h-4 w-4" /> Optimización de Stock
+                    <Beer className="h-4 w-4" /> Predicción de Bebidas
                   </div>
                   <p className="text-sm text-muted-foreground leading-relaxed">
-                    Cero puede predecir cuándo te quedarás sin insumos basándose en el historial de pedidos de los lunes y martes.
+                    Cero predice un aumento del 30% en coctelería este fin de semana. Asegura stock de cítricos y licores.
                   </p>
                   <Button variant="ghost" size="sm" className="text-xs p-0 text-secondary hover:text-secondary hover:bg-transparent">
-                    Configurar alertas <ArrowRight className="h-3 w-3 ml-1" />
+                    Ver Inventario <ArrowRight className="h-3 w-3 ml-1" />
                   </Button>
                 </div>
               </div>
@@ -221,8 +220,8 @@ export default function Dashboard() {
 
           <Card>
             <CardHeader>
-              <CardTitle>{t.dashboard.salesVsInventory}</CardTitle>
-              <CardDescription>Análisis dinámico de flujo de caja y productos.</CardDescription>
+              <CardTitle>Rendimiento por Sección</CardTitle>
+              <CardDescription>Completado de pedidos y flujo de caja diario.</CardDescription>
             </CardHeader>
             <CardContent className="h-[300px]">
               <ResponsiveContainer width="100%" height="100%">
@@ -233,8 +232,8 @@ export default function Dashboard() {
                     cursor={{fill: 'transparent'}} 
                     contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
                   />
-                  <Bar dataKey="sales" fill="#1A237E" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="stock" fill="#008080" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="sales" fill="#1A237E" radius={[4, 4, 0, 0]} name="Ventas" />
+                  <Bar dataKey="margin" fill="#008080" radius={[4, 4, 0, 0]} name="Margen" />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>
@@ -246,17 +245,17 @@ export default function Dashboard() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <History className="h-5 w-5 opacity-40" />
-                {t.dashboard.recentMovements}
+                Servicio en Tiempo Real
               </CardTitle>
-              <CardDescription>Feed en tiempo real de Aurora.</CardDescription>
+              <CardDescription>Movimientos recientes en barra y cocina.</CardDescription>
             </CardHeader>
             <CardContent className="flex-1 flex flex-col items-center justify-center text-center space-y-4 text-muted-foreground p-8">
               <div className="h-16 w-16 bg-muted rounded-full flex items-center justify-center opacity-20">
-                <History className="h-8 w-8" />
+                <Soup className="h-8 w-8" />
               </div>
-              <p className="text-sm italic">Esperando actividad de los nodos o importaciones Excel.</p>
-              <Button variant="link" className="text-secondary font-bold">
-                {t.dashboard.viewAll}
+              <p className="text-sm italic">Esperando las primeras comandas o importación de menú.</p>
+              <Button variant="link" className="text-secondary font-bold" onClick={() => router.push('/pos')}>
+                Ir al Salón de Servicio
               </Button>
             </CardContent>
           </Card>
