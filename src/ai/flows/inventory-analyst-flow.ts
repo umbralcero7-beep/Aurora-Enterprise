@@ -25,7 +25,15 @@ const InventoryAnalystPromptInputSchema = z.object({
 });
 
 export async function analyzeInventory(input: InventoryAnalystInput): Promise<InventoryAnalystOutput> {
-  return inventoryAnalystFlow(input);
+  try {
+    return await inventoryAnalystFlow(input);
+  } catch (error: any) {
+    console.error("Error en flujo de analista de inventario:", error);
+    return {
+      response: "Lo siento, mi conexión con el motor de inteligencia estratégica se ha interrumpido (API Key bloqueada). Por favor, contacta a soporte de Umbral Cero.",
+      suggestedActions: ["Revisar configuración de API", "Ver métricas manuales"]
+    };
+  }
 }
 
 const prompt = ai.definePrompt({

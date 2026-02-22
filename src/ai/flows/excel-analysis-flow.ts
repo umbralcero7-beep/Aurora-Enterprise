@@ -26,7 +26,18 @@ const ExcelAnalysisPromptInputSchema = z.object({
 });
 
 export async function analyzeExcelData(input: ExcelAnalysisInput): Promise<ExcelAnalysisOutput> {
-  return excelAnalysisFlow(input);
+  try {
+    return await excelAnalysisFlow(input);
+  } catch (error: any) {
+    console.error("Error en flujo de análisis Excel:", error);
+    // Retornar un objeto de error estructurado en lugar de lanzar la excepción
+    return {
+      status: 'error',
+      summary: "Cero no pudo completar el análisis debido a un problema técnico con la API de IA (Clave de API bloqueada o inválida).",
+      suggestions: ["Verifica la configuración de la clave de API en el servidor.", "Intenta procesar el archivo manualmente."],
+      detectedCategories: []
+    };
+  }
 }
 
 const prompt = ai.definePrompt({
