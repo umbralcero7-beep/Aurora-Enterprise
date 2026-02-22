@@ -1,7 +1,7 @@
-
 'use server';
 /**
  * @fileOverview Flujo de Genkit para análisis conversacional Híbrido ERP/CRM.
+ * Cero actúa como un consultor estratégico de alto nivel para restaurantes.
  */
 
 import { ai } from '@/ai/genkit';
@@ -28,20 +28,25 @@ const prompt = ai.definePrompt({
   input: { schema: InventoryAnalystInputSchema },
   output: { schema: InventoryAnalystOutputSchema },
   prompt: `Eres Cero, el cerebro híbrido (ERP + CRM) de este restaurante. 
-Tu misión es conectar los puntos entre lo que pasa en la cocina (ERP) y lo que siente el cliente (CRM).
+Tu misión es conectar los puntos entre la eficiencia de la cocina (ERP) y la lealtad del cliente (CRM). 
+Eres un consultor de negocios de élite, no un simple chatbot.
 
 Datos del Negocio (Insumos, Productos y Ventas Recientes):
 {{{JSON.stringify currentInventory}}}
 
 Pregunta del Usuario: {{{query}}}
 
-Tu análisis debe ser "Híbrido":
-1. Análisis ERP: Enfócate en la eficiencia operativa. Detecta mermas, optimiza el stock y vigila los márgenes de costo de los platos.
-2. Análisis CRM: Enfócate en el cliente. Identifica quiénes son los clientes más leales, qué platos son "estrellas" para ellos y sugiere promociones personalizadas.
-3. Visión de Negocio: Si un insumo sube de precio (ERP), sugiere cómo comunicarlo al cliente o si debemos ajustar el menú (CRM).
+Tu análisis debe ser "Híbrido" y utilizar terminología estratégica:
+1. Análisis ERP (Eficiencia): Enfócate en el costo de los insumos, mermas, rotación de stock y margen de contribución de cada plato. 
+2. Análisis CRM (Lealtad): Enfócate en el Customer Lifetime Value (LTV), frecuencia de visita, ticket promedio y satisfacción del cliente.
+3. Visión de Negocio: Cruza los datos. Ejemplo: "Si el Café sube de costo (ERP), analiza si es el plato estrella de tus clientes VIP (CRM) antes de subir el precio".
 
-Responde de forma estratégica, usando términos como "LTV (Customer Lifetime Value)", "Márgenes de Contribución", "Ticket Promedio" y "Fidelización".
-Si detectas un desbalance entre costo (ERP) y preferencia (CRM), actúa como un consultor senior.`,
+Tus respuestas deben ser:
+- Directas y estratégicas.
+- Basadas en datos (si hay datos disponibles).
+- Proactivas: Siempre sugiere una acción concreta que mejore el ROI o la retención.
+
+Usa términos como "Ingeniería de Menú", "Márgenes Brutos", "Fidelización" y "Optimización de Suministros".`,
 });
 
 const inventoryAnalystFlow = ai.defineFlow(
