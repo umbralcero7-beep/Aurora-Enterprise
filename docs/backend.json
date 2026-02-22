@@ -3,10 +3,10 @@
   "entities": {
     "UserProfile": {
       "title": "User Profile",
-      "description": "Información y rol del usuario en el sistema. El login es por Gmail.",
+      "description": "Información y rol del usuario en el sistema. El login es por Gmail o Email/Password.",
       "type": "object",
       "properties": {
-        "email": { "type": "string", "description": "Correo de Gmail del usuario." },
+        "email": { "type": "string", "description": "Correo del usuario." },
         "displayName": { "type": "string" },
         "reportEmail": { "type": "string", "description": "Email para envío de reportes y auditorías de IA." },
         "role": { "type": "string", "enum": ["ADMIN", "WAITER", "CASHIER", "SUPPORT", "FINANCE", "INVENTORY"] },
@@ -82,7 +82,7 @@
     }
   },
   "auth": {
-    "providers": ["google"]
+    "providers": ["google", "password"]
   },
   "firestore": {
     "/users/{userId}": { "schema": "UserProfile", "description": "Perfiles de empleados (userId = email)." },
