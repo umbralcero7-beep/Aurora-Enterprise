@@ -1,9 +1,8 @@
-
 {
   "entities": {
     "UserProfile": {
       "title": "User Profile",
-      "description": "Información y rol del usuario en el sistema. El login es por Gmail o Email/Password.",
+      "description": "Información y rol del usuario en el sistema. El login es por Email/Password.",
       "type": "object",
       "properties": {
         "email": { "type": "string", "description": "Correo del usuario." },
@@ -82,7 +81,7 @@
     }
   },
   "auth": {
-    "providers": ["google", "password"]
+    "providers": ["password"]
   },
   "firestore": {
     "/users/{userId}": { "schema": "UserProfile", "description": "Perfiles de empleados (userId = email)." },
