@@ -2,7 +2,7 @@
 'use client';
 
 export const firebaseConfig = {
-  apiKey: "AIzaSyDHYgGhB3MGCiFiZR9M6TbLTYYfJZ4v08c",
+  apiKey: "AIzaSyCWJYgtHuaO6OOINZQu1MuLohTOxFdwHDY",
   authDomain: "studio-9145925912-4beff.firebaseapp.com",
   projectId: "studio-9145925912-4beff",
   storageBucket: "studio-9145925912-4beff.firebasestorage.app",
