@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -31,7 +30,6 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [showRegister, setShowRegister] = useState(false);
 
-  // Form states
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
@@ -47,9 +45,10 @@ export default function LoginPage() {
       await signInWithEmailAndPassword(auth, email, password);
       router.push('/');
     } catch (err: any) {
-      console.error('Email Login Error:', err);
       if (err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
         setError("Credenciales incorrectas. Verifica tu correo y contraseña.");
+      } else if (err.code === 'unavailable') {
+        setError("Error de red: No se pudo conectar al servidor. Revisa tu conexión.");
       } else {
         setError("Error al iniciar sesión. Intenta de nuevo.");
       }
@@ -81,11 +80,12 @@ export default function LoginPage() {
       });
       router.push('/');
     } catch (err: any) {
-      console.error('Register Error:', err);
       if (err.code === 'auth/email-already-in-use') {
         setError("Este correo ya tiene una cuenta activa.");
       } else if (err.code === 'auth/weak-password') {
         setError("La contraseña es muy débil. Usa al menos 6 caracteres.");
+      } else if (err.code === 'unavailable') {
+        setError("Error de red: No se pudo verificar la autorización sin conexión.");
       } else {
         setError("Error al registrarse. Intenta de nuevo.");
       }
@@ -111,11 +111,10 @@ export default function LoginPage() {
         description: "Revisa tu bandeja de entrada para restablecer tu contraseña.",
       });
     } catch (err: any) {
-      console.error('Reset Error:', err);
       toast({
         variant: "destructive",
         title: "Error",
-        description: "No se pudo enviar el correo de recuperación.",
+        description: err.code === 'unavailable' ? "Error de red: No se pudo enviar el correo." : "No se pudo enviar el correo de recuperación.",
       });
     }
   };
