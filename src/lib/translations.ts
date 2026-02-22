@@ -7,7 +7,7 @@ export const translations = {
       dashboard: "Dashboard",
       pos: "Point of Sale (POS)",
       menu: "Menu Management",
-      products: "Products & Stock",
+      products: "Inventory",
       orders: "Active Orders",
       invoices: "Invoicing",
       reports: "Sales Reports",
@@ -15,12 +15,12 @@ export const translations = {
       users: "User Management",
       profile: "My Profile",
       logout: "Logout",
-      management: "Restaurant OPS",
+      management: "Operations",
       philosophy: "System Philosophy"
     },
     login: {
-      title: "Welcome to Aurora POS",
-      subtitle: "Access using your Google Account.",
+      title: "Welcome to Aurora",
+      subtitle: "Powered by Cero AI. Access with your Google Account.",
       button: "Sign In with Google",
       error: "Access denied or account not authorized."
     },
@@ -42,17 +42,18 @@ export const translations = {
       }
     },
     dashboard: {
-      title: "Operation Control",
-      subtitle: "Real-time overview of your restaurant's health.",
+      title: "Aurora Home",
+      subtitle: "Intelligent overview of your business health.",
       totalValue: "Inventory Value",
       monthlySales: "Monthly Transactions",
       lowStock: "Alerts",
-      warehouses: "Active Locations",
+      warehouses: "Active Nodes",
       lastMonth: "vs last month",
       safetyThreshold: "Below safety limit",
       operational: "Operational Nodes",
-      salesVsInventory: "Sales vs Inventory",
-      recentMovements: "Recent Activity",
+      salesVsInventory: "Performance Trends",
+      recentMovements: "Live Feed",
+      aiInsights: "Cero's Insights",
       viewAll: "View full log"
     },
     pos: {
@@ -69,34 +70,35 @@ export const translations = {
       categories: "Categories"
     },
     chat: {
-      title: "Aurora Analyst",
-      welcome: "Hello! I am Aurora AI. How can I help you optimize your restaurant today?",
-      placeholder: "Ask about your inventory...",
-      thinking: "Analyzing data...",
+      title: "Cero AI Assistant",
+      welcome: "Hello! I am Cero. I've analyzed your Excel logs. How can I help you today?",
+      placeholder: "Ask Cero about your business...",
+      thinking: "Cero is thinking...",
       suggested: "Suggested Actions"
     },
     common: {
       search: "Search...",
       filter: "Filters",
-      export: "Export",
+      export: "Export Excel",
+      import: "Import Excel",
       save: "Save",
       cancel: "Cancel",
       language: "Language",
       english: "English",
       spanish: "Spanish",
       newProduct: "New Item",
-      loading: "Syncing profile..."
+      loading: "Syncing..."
     }
   },
   es: {
     nav: {
-      dashboard: "Panel de Control",
+      dashboard: "Aurora Home",
       pos: "Punto de Venta (POS)",
       menu: "Gestión de Menú",
-      products: "Productos y Stock",
+      products: "Inventario",
       orders: "Pedidos Activos",
       invoices: "Facturación",
-      reports: "Reportes de Venta",
+      reports: "Reportes",
       settings: "Configuración",
       users: "Gestión de Personal",
       profile: "Mi Perfil",
@@ -105,8 +107,8 @@ export const translations = {
       philosophy: "Filosofía"
     },
     login: {
-      title: "Bienvenido a Aurora POS",
-      subtitle: "Accede usando tu cuenta de Google.",
+      title: "Bienvenido a Aurora",
+      subtitle: "Impulsado por IA Cero. Accede con tu cuenta de Google.",
       button: "Continuar con Google",
       error: "Acceso denegado o cuenta no autorizada."
     },
@@ -128,17 +130,18 @@ export const translations = {
       }
     },
     dashboard: {
-      title: "Control de Operaciones",
-      subtitle: "Vista en tiempo real del estado de tu restaurante.",
-      totalValue: "Inventario",
+      title: "Aurora Home",
+      subtitle: "Vista inteligente del estado de tu negocio.",
+      totalValue: "Valor Inventario",
       monthlySales: "Ventas Mes",
       lowStock: "Alertas",
-      warehouses: "Sedes Activas",
+      warehouses: "Nodos Activos",
       lastMonth: "vs mes anterior",
       safetyThreshold: "Bajo límite",
       operational: "Nodos operativos",
-      salesVsInventory: "Ventas vs Inventario",
-      recentMovements: "Actividad Reciente",
+      salesVsInventory: "Tendencias",
+      recentMovements: "Actividad en Vivo",
+      aiInsights: "Insights de Cero",
       viewAll: "Ver registro completo"
     },
     pos: {
@@ -155,23 +158,24 @@ export const translations = {
       categories: "Categorías"
     },
     chat: {
-      title: "Analista Aurora",
-      welcome: "¡Hola! Soy Aurora AI. ¿Cómo puedo ayudarte hoy?",
-      placeholder: "Pregunta sobre tu inventario...",
-      thinking: "Analizando...",
+      title: "Asistente Cero",
+      welcome: "¡Hola! Soy Cero. He analizado tus Excels de hoy. ¿En qué puedo ayudarte?",
+      placeholder: "Pregúntale a Cero...",
+      thinking: "Cero está analizando...",
       suggested: "Sugerencias"
     },
     common: {
       search: "Buscar...",
       filter: "Filtros",
-      export: "Exportar",
+      export: "Exportar Excel",
+      import: "Importar Excel",
       save: "Guardar",
       cancel: "Cancelar",
       language: "Idioma",
       english: "Inglés",
       spanish: "Español",
       newProduct: "Nuevo Ítem",
-      loading: "Sincronizando perfil..."
+      loading: "Sincronizando..."
     }
   }
 };

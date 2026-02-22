@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useMemo } from "react"
@@ -5,10 +6,10 @@ import {
   Bot, 
   Send, 
   X, 
-  MessageSquare, 
   Sparkles,
   Loader2,
-  ChevronRight
+  BrainCircuit,
+  MessageSquare
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -53,12 +54,13 @@ export function AIChatButton() {
 
     const userMessage: Message = { role: 'user', content: input }
     setMessages(prev => [...prev, userMessage])
+    const currentInput = input
     setInput("")
     setLoading(true)
 
     try {
       const res = await analyzeInventory({
-        query: input,
+        query: currentInput,
         currentInventory: products || []
       })
 
@@ -72,7 +74,7 @@ export function AIChatButton() {
       console.error(error)
       setMessages(prev => [...prev, { 
         role: 'assistant', 
-        content: "Lo siento, tuve un problema analizando los datos. Por favor intenta de nuevo." 
+        content: "Cero está teniendo problemas para acceder al núcleo de datos. Por favor intenta de nuevo en un momento." 
       }])
     } finally {
       setLoading(false)
@@ -82,50 +84,69 @@ export function AIChatButton() {
   return (
     <div className="fixed bottom-6 right-6 z-50">
       {isOpen ? (
-        <Card className="w-[400px] h-[600px] flex flex-col shadow-2xl border-primary/20 animate-in slide-in-from-bottom-4 duration-300">
-          <CardHeader className="bg-primary text-primary-foreground rounded-t-lg py-4">
+        <Card className="w-[420px] h-[640px] flex flex-col shadow-2xl border-secondary/20 animate-in slide-in-from-bottom-4 duration-300 rounded-2xl overflow-hidden">
+          <CardHeader className="bg-primary text-primary-foreground py-4 border-b border-white/10">
             <div className="flex justify-between items-center">
-              <CardTitle className="flex items-center gap-2 text-lg font-headline">
-                <Sparkles className="h-5 w-5 text-secondary" />
-                {t.chat.title}
-              </CardTitle>
-              <Button variant="ghost" size="icon" onClick={() => setIsOpen(false)} className="text-primary-foreground hover:bg-primary/90">
+              <div className="flex flex-col">
+                <CardTitle className="flex items-center gap-2 text-lg font-headline font-bold">
+                  <Sparkles className="h-5 w-5 text-secondary animate-pulse" />
+                  {t.chat.title}
+                </CardTitle>
+                <span className="text-[10px] uppercase tracking-widest text-secondary font-black opacity-80">Hybrid ERP Core</span>
+              </div>
+              <Button variant="ghost" size="icon" onClick={() => setIsOpen(false)} className="text-primary-foreground hover:bg-white/10 rounded-full">
                 <X className="h-4 w-4" />
               </Button>
             </div>
           </CardHeader>
-          <CardContent className="flex-1 p-4 overflow-hidden">
+          <CardContent className="flex-1 p-4 overflow-hidden bg-background">
             <ScrollArea className="h-full pr-4">
-              <div className="space-y-4">
-                <div className="bg-muted/50 p-3 rounded-lg text-sm italic text-muted-foreground">
+              <div className="space-y-6">
+                <div className="bg-secondary/10 p-4 rounded-2xl text-xs leading-relaxed text-primary border border-secondary/20 font-medium">
                   {t.chat.welcome}
+                  <div className="mt-3 pt-3 border-t border-secondary/20 flex items-center gap-2">
+                    <Badge variant="outline" className="text-[9px] bg-white border-secondary/30 text-secondary">
+                      Importación Excel Lista
+                    </Badge>
+                    <Badge variant="outline" className="text-[9px] bg-white border-secondary/30 text-secondary">
+                      Análisis de Riesgo OK
+                    </Badge>
+                  </div>
                 </div>
+                
                 {messages.map((msg, i) => (
                   <div 
                     key={i} 
                     className={cn(
-                      "flex flex-col gap-2 max-w-[85%]",
+                      "flex flex-col gap-2 max-w-[90%]",
                       msg.role === 'user' ? "ml-auto items-end" : "items-start"
                     )}
                   >
                     <div className={cn(
-                      "p-3 rounded-2xl text-sm leading-relaxed",
+                      "p-4 rounded-2xl text-sm shadow-sm transition-all",
                       msg.role === 'user' 
-                        ? "bg-secondary text-secondary-foreground rounded-tr-none" 
-                        : "bg-muted border border-border rounded-tl-none"
+                        ? "bg-primary text-primary-foreground rounded-tr-none" 
+                        : "bg-white border border-border rounded-tl-none text-foreground"
                     )}>
                       {msg.content}
                     </div>
                     {msg.suggestedActions && msg.suggestedActions.length > 0 && (
-                      <div className="space-y-2 mt-1">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                          {t.chat.suggested}
+                      <div className="space-y-3 mt-2 pl-2">
+                        <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+                          <BrainCircuit className="h-3 w-3" /> {t.chat.suggested}
                         </p>
-                        <div className="flex flex-wrap gap-1">
+                        <div className="flex flex-wrap gap-2">
                           {msg.suggestedActions.map((action, j) => (
-                            <Badge key={j} variant="outline" className="text-[10px] bg-background">
+                            <Button 
+                              key={j} 
+                              variant="outline" 
+                              className="h-8 text-[11px] rounded-full border-secondary/30 text-secondary hover:bg-secondary/5 font-bold"
+                              onClick={() => {
+                                setInput(action);
+                              }}
+                            >
                               {action}
-                            </Badge>
+                            </Button>
                           ))}
                         </div>
                       </div>
@@ -133,40 +154,50 @@ export function AIChatButton() {
                   </div>
                 ))}
                 {loading && (
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span className="text-xs">{t.chat.thinking}</span>
+                  <div className="flex items-center gap-3 text-muted-foreground animate-pulse ml-2">
+                    <div className="h-6 w-6 bg-secondary/20 rounded-full flex items-center justify-center">
+                      <Loader2 className="h-4 w-4 animate-spin text-secondary" />
+                    </div>
+                    <span className="text-xs font-bold tracking-tight">{t.chat.thinking}</span>
                   </div>
                 )}
               </div>
             </ScrollArea>
           </CardContent>
-          <CardFooter className="p-4 border-t">
+          <CardFooter className="p-4 border-t bg-muted/30">
             <form 
               onSubmit={(e) => { e.preventDefault(); handleSend(); }}
-              className="flex w-full items-center gap-2"
+              className="flex w-full items-center gap-3"
             >
-              <Input 
-                placeholder={t.chat.placeholder}
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                className="flex-1"
-                disabled={loading}
-              />
-              <Button type="submit" size="icon" disabled={loading} className="bg-primary hover:bg-primary/90 shrink-0">
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+              <div className="relative flex-1">
+                <Input 
+                  placeholder={t.chat.placeholder}
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  className="bg-white border-primary/10 h-11 pr-10 rounded-xl"
+                  disabled={loading}
+                />
+                <Sparkles className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-secondary/40" />
+              </div>
+              <Button type="submit" size="icon" disabled={loading} className="bg-primary hover:bg-primary/90 h-11 w-11 shrink-0 rounded-xl shadow-lg">
+                <Send className="h-5 w-5" />
               </Button>
             </form>
           </CardFooter>
         </Card>
       ) : (
-        <Button 
-          size="icon" 
-          onClick={() => setIsOpen(true)}
-          className="h-14 w-14 rounded-full shadow-xl bg-primary hover:bg-primary/90 group"
-        >
-          <Bot className="h-7 w-7 group-hover:scale-110 transition-transform" />
-        </Button>
+        <div className="relative group">
+          <div className="absolute -top-12 right-0 bg-white px-3 py-1.5 rounded-lg shadow-xl text-[10px] font-bold text-primary border border-secondary/20 opacity-0 group-hover:opacity-100 transition-all whitespace-nowrap">
+            ¿Necesitas ayuda con el Inventario?
+          </div>
+          <Button 
+            size="icon" 
+            onClick={() => setIsOpen(true)}
+            className="h-16 w-16 rounded-2xl shadow-2xl bg-primary hover:bg-primary/90 group transition-all"
+          >
+            <Sparkles className="h-8 w-8 text-secondary group-hover:scale-110 transition-transform" />
+          </Button>
+        </div>
       )}
     </div>
   )

@@ -5,13 +5,15 @@ import {
   TrendingUp, 
   Package, 
   AlertTriangle, 
-  ArrowUpRight, 
-  ArrowDownRight, 
   DollarSign, 
   Loader2,
   UserX,
   ShieldCheck,
-  History
+  History,
+  Sparkles,
+  ArrowRight,
+  Zap,
+  Target
 } from "lucide-react"
 import { 
   Card, 
@@ -36,7 +38,6 @@ import { doc } from "firebase/firestore"
 import { useEffect, useMemo } from "react"
 import { useRouter } from "next/navigation"
 
-// Datos inicializados en cero
 const data = [
   { name: "Mon", sales: 0, stock: 0 },
   { name: "Tue", sales: 0, stock: 0 },
@@ -75,28 +76,28 @@ export default function Dashboard() {
     return (
       <div className="h-full w-full flex flex-col items-center justify-center p-20 gap-4 text-primary">
         <Loader2 className="h-10 w-10 animate-spin" />
-        <p className="font-bold text-lg animate-pulse">Sincronizando perfil...</p>
+        <p className="font-bold text-lg animate-pulse">Aurora está sincronizando...</p>
       </div>
     );
   }
 
   if (!profile && !isSuperUser) {
     return (
-      <div className="h-full w-full flex flex-col items-center justify-center p-20 text-center space-y-6">
+      <div className="h-full w-full flex flex-col items-center justify-center p-20 text-center space-y-6 text-primary">
         <div className="bg-destructive/10 p-6 rounded-full">
           <UserX className="h-12 w-12 text-destructive" />
         </div>
         <div className="max-w-md space-y-4">
           <h2 className="text-3xl font-headline font-bold text-primary text-balance">Acceso Denegado</h2>
           <p className="text-muted-foreground">
-            Tu cuenta de Gmail (<strong>{user?.email}</strong>) no está autorizada.
+            Tu cuenta de Gmail (<strong>{user?.email}</strong>) no está autorizada en Aurora.
           </p>
           <div className="p-5 bg-card border rounded-xl shadow-sm text-left border-l-4 border-l-primary space-y-3">
             <p className="font-bold text-sm text-primary flex items-center gap-2">
               <ShieldCheck className="h-4 w-4" /> Instrucciones:
             </p>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              Un administrador debe registrar tu correo en la sección de <strong>Gestión de Personal</strong>.
+              Un administrador debe autorizar tu correo en el módulo de personal.
             </p>
           </div>
           <Button variant="outline" onClick={() => window.location.reload()} className="w-full h-11">
@@ -110,54 +111,57 @@ export default function Dashboard() {
   return (
     <div className="p-8 space-y-8">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-          <h1 className="text-3xl font-headline font-bold text-primary">
-            {isSuperUser && !profile ? "Bienvenido (Acceso Maestro)" : t.dashboard.title}
-          </h1>
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <h1 className="text-3xl font-headline font-bold text-primary">
+              {isSuperUser && !profile ? "Aurora Home (Acceso Maestro)" : t.dashboard.title}
+            </h1>
+            <Badge variant="secondary" className="animate-pulse bg-secondary/20 text-secondary border-none">
+              <Sparkles className="h-3 w-3 mr-1" /> IA Cero Activa
+            </Badge>
+          </div>
           <p className="text-muted-foreground">
-            {isSuperUser && !profile ? "Iniciando sistema sin registros previos." : t.dashboard.subtitle}
+            {isSuperUser && !profile ? "Bienvenido al núcleo de Aurora." : t.dashboard.subtitle}
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline">{t.common.export}</Button>
-          <Button className="bg-secondary hover:bg-secondary/90">{t.common.newProduct}</Button>
+          <Button variant="outline" className="border-secondary text-secondary hover:bg-secondary/10">
+            {t.common.export}
+          </Button>
+          <Button className="bg-primary hover:bg-primary/90 shadow-lg px-6">
+            <Zap className="h-4 w-4 mr-2 text-secondary" /> Resumen Diario
+          </Button>
         </div>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-        <Card className="border-l-4 border-l-primary shadow-sm hover:shadow-md transition-shadow">
+        <Card className="border-l-4 border-l-primary shadow-sm hover:shadow-md transition-all">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">{t.dashboard.totalValue}</CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium opacity-60 uppercase tracking-widest">{t.dashboard.totalValue}</CardTitle>
+            <DollarSign className="h-4 w-4 text-primary" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">$0.00</div>
-            <p className="text-xs text-muted-foreground flex items-center mt-1">
-              <span className="text-muted-foreground font-medium flex items-center mr-1">
-                 0%
-              </span> 
-              {t.dashboard.lastMonth}
+            <p className="text-xs text-muted-foreground mt-1">
+              Esperando primer reporte Excel...
             </p>
           </CardContent>
         </Card>
-        <Card className="border-l-4 border-l-secondary shadow-sm hover:shadow-md transition-shadow">
+        <Card className="border-l-4 border-l-secondary shadow-sm hover:shadow-md transition-all">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">{t.dashboard.monthlySales}</CardTitle>
-            <TrendingUp className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium opacity-60 uppercase tracking-widest">{t.dashboard.monthlySales}</CardTitle>
+            <TrendingUp className="h-4 w-4 text-secondary" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">0</div>
-            <p className="text-xs text-muted-foreground flex items-center mt-1">
-              <span className="text-muted-foreground font-medium flex items-center mr-1">
-                0%
-              </span> 
-              {t.dashboard.lastMonth}
+            <p className="text-xs text-muted-foreground mt-1">
+              Sin actividad hoy.
             </p>
           </CardContent>
         </Card>
-        <Card className="border-l-4 border-l-destructive shadow-sm hover:shadow-md transition-shadow">
+        <Card className="border-l-4 border-l-destructive shadow-sm hover:shadow-md transition-all">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">{t.dashboard.lowStock}</CardTitle>
+            <CardTitle className="text-sm font-medium opacity-60 uppercase tracking-widest">{t.dashboard.lowStock}</CardTitle>
             <AlertTriangle className="h-4 w-4 text-destructive" />
           </CardHeader>
           <CardContent>
@@ -165,10 +169,10 @@ export default function Dashboard() {
             <p className="text-xs text-muted-foreground mt-1">{t.dashboard.safetyThreshold}</p>
           </CardContent>
         </Card>
-        <Card className="border-l-4 border-l-emerald-600 shadow-sm hover:shadow-md transition-shadow">
+        <Card className="border-l-4 border-l-emerald-600 shadow-sm hover:shadow-md transition-all">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">{t.dashboard.warehouses}</CardTitle>
-            <Package className="h-4 w-4 text-muted-foreground" />
+            <CardTitle className="text-sm font-medium opacity-60 uppercase tracking-widest">{t.dashboard.warehouses}</CardTitle>
+            <Target className="h-4 w-4 text-emerald-600" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">0</div>
@@ -177,39 +181,86 @@ export default function Dashboard() {
         </Card>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-7">
-        <Card className="md:col-span-4">
-          <CardHeader>
-            <CardTitle>{t.dashboard.salesVsInventory}</CardTitle>
-            <CardDescription>Seguimiento semanal de ventas y niveles de stock.</CardDescription>
-          </CardHeader>
-          <CardContent className="h-[300px]">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data}>
-                <XAxis dataKey="name" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
-                <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `$${value}`} />
-                <Tooltip 
-                  cursor={{fill: 'transparent'}} 
-                  contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-                />
-                <Bar dataKey="sales" fill="#1A237E" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="stock" fill="#008080" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-        <Card className="md:col-span-3">
-          <CardHeader>
-            <CardTitle>{t.dashboard.recentMovements}</CardTitle>
-            <CardDescription>Últimos movimientos registrados.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="h-[250px] flex flex-col items-center justify-center text-center space-y-4 text-muted-foreground">
-              <History className="h-12 w-12 opacity-20" />
-              <p className="text-sm">No hay movimientos recientes para mostrar.</p>
-            </div>
-          </CardContent>
-        </Card>
+      <div className="grid gap-6 md:grid-cols-12">
+        <div className="md:col-span-8 space-y-6">
+          <Card className="border-none shadow-lg">
+            <CardHeader className="bg-primary/5 rounded-t-xl border-b">
+              <CardTitle className="flex items-center gap-2">
+                <Sparkles className="h-5 w-5 text-secondary" />
+                {t.dashboard.aiInsights}
+              </CardTitle>
+              <CardDescription>Cero ha analizado los últimos registros del negocio.</CardDescription>
+            </CardHeader>
+            <CardContent className="pt-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="p-4 bg-muted/40 rounded-xl border border-dashed space-y-3">
+                  <div className="flex items-center gap-2 text-primary font-bold">
+                    <TrendingUp className="h-4 w-4" /> Recomendación de Ventas
+                  </div>
+                  <p className="text-sm text-muted-foreground leading-relaxed">
+                    Sube tu primer archivo Excel de ventas para que Cero pueda detectar patrones y sugerir aumentos de precios estratégicos.
+                  </p>
+                  <Button variant="ghost" size="sm" className="text-xs p-0 text-secondary hover:text-secondary hover:bg-transparent">
+                    Aprender más <ArrowRight className="h-3 w-3 ml-1" />
+                  </Button>
+                </div>
+                <div className="p-4 bg-muted/40 rounded-xl border border-dashed space-y-3">
+                  <div className="flex items-center gap-2 text-primary font-bold">
+                    <Package className="h-4 w-4" /> Optimización de Stock
+                  </div>
+                  <p className="text-sm text-muted-foreground leading-relaxed">
+                    Cero puede predecir cuándo te quedarás sin insumos basándose en el historial de pedidos de los lunes y martes.
+                  </p>
+                  <Button variant="ghost" size="sm" className="text-xs p-0 text-secondary hover:text-secondary hover:bg-transparent">
+                    Configurar alertas <ArrowRight className="h-3 w-3 ml-1" />
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>{t.dashboard.salesVsInventory}</CardTitle>
+              <CardDescription>Análisis dinámico de flujo de caja y productos.</CardDescription>
+            </CardHeader>
+            <CardContent className="h-[300px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={data}>
+                  <XAxis dataKey="name" stroke="#888888" fontSize={12} tickLine={false} axisLine={false} />
+                  <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `$${value}`} />
+                  <Tooltip 
+                    cursor={{fill: 'transparent'}} 
+                    contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }}
+                  />
+                  <Bar dataKey="sales" fill="#1A237E" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="stock" fill="#008080" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="md:col-span-4">
+          <Card className="h-full flex flex-col">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <History className="h-5 w-5 opacity-40" />
+                {t.dashboard.recentMovements}
+              </CardTitle>
+              <CardDescription>Feed en tiempo real de Aurora.</CardDescription>
+            </CardHeader>
+            <CardContent className="flex-1 flex flex-col items-center justify-center text-center space-y-4 text-muted-foreground p-8">
+              <div className="h-16 w-16 bg-muted rounded-full flex items-center justify-center opacity-20">
+                <History className="h-8 w-8" />
+              </div>
+              <p className="text-sm italic">Esperando actividad de los nodos o importaciones Excel.</p>
+              <Button variant="link" className="text-secondary font-bold">
+                {t.dashboard.viewAll}
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </div>
   )
