@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -13,12 +14,13 @@ import { doc, getDoc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Utensils, LogIn, AlertCircle, ShieldCheck, Zap, Mail, Lock, UserPlus, ArrowLeft } from 'lucide-react';
+import { LogIn, AlertCircle, ShieldCheck, Zap, Mail, Lock, UserPlus, ArrowLeft } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from "@/hooks/use-toast";
+import { Logo } from '@/components/ui/logo';
 
 export default function LoginPage() {
   const auth = useAuth();
@@ -119,20 +121,16 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4 font-body">
       <Card className="w-full max-w-md shadow-2xl border-primary/10 rounded-3xl overflow-hidden bg-white">
-        <div className="bg-primary p-10 text-center space-y-4">
-          <div className="mx-auto bg-white/10 p-4 rounded-2xl w-fit backdrop-blur-sm border border-white/20">
-            <Utensils className="h-10 w-10 text-white" />
+        <div className="bg-primary p-12 text-center space-y-4 relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-secondary/10 rounded-full -translate-y-1/2 translate-x-1/2 blur-2xl" />
+          <div className="mx-auto flex justify-center">
+            <Logo className="scale-125" />
           </div>
-          <div className="space-y-1">
-            <CardTitle className="text-4xl font-black tracking-tighter text-white uppercase italic">
-              UMBRAL <span className="text-secondary">CERO</span>
-            </CardTitle>
-            <CardDescription className="text-white/70 font-bold text-xs uppercase tracking-[0.3em]">
-              AURORA HÍBRIDO • ERP + CRM
-            </CardDescription>
-          </div>
+          <CardDescription className="text-white/60 font-black text-[10px] uppercase tracking-[0.4em] pt-4">
+            AURORA HÍBRIDO • ERP + CRM
+          </CardDescription>
         </div>
         
         <CardContent className="p-8 space-y-6">
@@ -153,7 +151,7 @@ export default function LoginPage() {
                   <Input 
                     type="email" 
                     placeholder="nombre@gmail.com" 
-                    className="pl-10 h-12 rounded-xl"
+                    className="pl-10 h-12 rounded-xl border-primary/10"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
@@ -176,7 +174,7 @@ export default function LoginPage() {
                   <Input 
                     type="password" 
                     placeholder="••••••••" 
-                    className="pl-10 h-12 rounded-xl"
+                    className="pl-10 h-12 rounded-xl border-primary/10"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
@@ -189,13 +187,14 @@ export default function LoginPage() {
                   id="remember" 
                   checked={rememberMe} 
                   onCheckedChange={(checked) => setRememberMe(!!checked)}
+                  className="rounded-md"
                 />
                 <label htmlFor="remember" className="text-xs font-bold text-muted-foreground cursor-pointer">
                   Mantener sesión iniciada
                 </label>
               </div>
 
-              <Button type="submit" className="w-full h-14 bg-primary hover:bg-primary/90 rounded-xl font-black uppercase tracking-widest shadow-lg" disabled={loading}>
+              <Button type="submit" className="w-full h-14 bg-primary hover:bg-primary/90 rounded-xl font-black uppercase tracking-widest shadow-lg transition-all active:scale-95" disabled={loading}>
                 {loading ? <Zap className="h-5 w-5 animate-spin" /> : <LogIn className="h-5 w-5 mr-2" />}
                 Entrar al Sistema
               </Button>
@@ -224,7 +223,7 @@ export default function LoginPage() {
                 <Input 
                   type="email" 
                   placeholder="Debe estar pre-autorizado" 
-                  className="h-12 rounded-xl"
+                  className="h-12 rounded-xl border-primary/10"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -235,13 +234,13 @@ export default function LoginPage() {
                 <Input 
                   type="password" 
                   placeholder="Mínimo 6 caracteres" 
-                  className="h-12 rounded-xl"
+                  className="h-12 rounded-xl border-primary/10"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
                 />
               </div>
-              <Button type="submit" className="w-full h-14 bg-secondary hover:bg-secondary/90 rounded-xl font-black uppercase tracking-widest shadow-lg" disabled={loading}>
+              <Button type="submit" className="w-full h-14 bg-secondary hover:bg-secondary/90 rounded-xl font-black uppercase tracking-widest shadow-lg transition-all active:scale-95" disabled={loading}>
                 {loading ? <Zap className="h-5 w-5 animate-spin" /> : <UserPlus className="h-5 w-5 mr-2" />}
                 Activar mi Acceso
               </Button>

@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -5,7 +6,6 @@ import {
   Utensils,
   LayoutDashboard,
   ShoppingCart,
-  FileText,
   Settings,
   LogOut,
   Languages,
@@ -13,7 +13,6 @@ import {
   Users,
   Wrench,
   UserCircle,
-  TrendingUp,
   Receipt
 } from "lucide-react"
 
@@ -40,6 +39,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Logo } from "@/components/ui/logo"
 
 export function AppSidebar() {
   const pathname = usePathname()
@@ -118,25 +118,14 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="h-20 flex items-center px-6 border-b bg-primary">
-        <div className="flex items-center gap-3">
-          <div className="bg-white/10 p-2 rounded-lg border border-white/20">
-            <Utensils className="h-6 w-6 text-white" />
-          </div>
-          <div className="flex flex-col group-data-[collapsible=icon]:hidden">
-            <span className="font-black text-xs tracking-[0.2em] text-white uppercase opacity-70">
-              UMBRAL CERO
-            </span>
-            <span className="font-black text-xl tracking-tighter text-secondary uppercase italic">
-              AURORA
-            </span>
-          </div>
-        </div>
+      <SidebarHeader className="h-24 flex items-center px-6 border-b bg-primary relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-24 h-24 bg-secondary/5 rounded-full blur-xl -translate-y-1/2 translate-x-1/2" />
+        <Logo />
       </SidebarHeader>
-      <SidebarContent>
+      <SidebarContent className="bg-white">
         <SidebarGroup>
-          <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden">
-            {role ? `${t.nav.management} - ${role}` : t.nav.management}
+          <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden font-black text-[10px] uppercase tracking-widest text-primary/40 mb-2">
+            {role ? `${t.nav.management} • ${role}` : t.nav.management}
           </SidebarGroupLabel>
           <SidebarMenu>
             {filteredNavigation.map((item) => (
@@ -145,9 +134,10 @@ export function AppSidebar() {
                   asChild 
                   tooltip={item.title}
                   isActive={pathname === item.url}
+                  className="data-[active=true]:bg-primary/5 data-[active=true]:text-primary font-bold h-11"
                 >
                   <Link href={item.url}>
-                    <item.icon />
+                    <item.icon className={pathname === item.url ? "text-primary" : "text-muted-foreground"} />
                     <span>{item.title}</span>
                   </Link>
                 </SidebarMenuButton>
@@ -157,7 +147,7 @@ export function AppSidebar() {
         </SidebarGroup>
 
         <SidebarGroup>
-          <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden">
+          <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden font-black text-[10px] uppercase tracking-widest text-primary/40 mb-2">
             Cuenta de Google
           </SidebarGroupLabel>
           <SidebarMenu>
@@ -166,9 +156,10 @@ export function AppSidebar() {
                 asChild 
                 tooltip={t.nav.profile}
                 isActive={pathname === '/settings/profile'}
+                className="data-[active=true]:bg-primary/5 data-[active=true]:text-primary font-bold h-11"
               >
                 <Link href="/settings/profile">
-                  <UserCircle className="h-4 w-4" />
+                  <UserCircle className={pathname === '/settings/profile' ? "text-primary" : "text-muted-foreground"} />
                   <span>{t.nav.profile}</span>
                 </Link>
               </SidebarMenuButton>
@@ -176,19 +167,19 @@ export function AppSidebar() {
           </SidebarMenu>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter className="border-t p-4 space-y-2">
+      <SidebarFooter className="border-t p-4 space-y-2 bg-slate-50">
         <SidebarMenu>
           <SidebarMenuItem>
             <div className="flex items-center gap-3 p-2 group-data-[collapsible=icon]:hidden">
-              <Avatar className="h-8 w-8 border shadow-sm">
+              <Avatar className="h-9 w-9 border-2 border-white shadow-sm ring-1 ring-primary/10">
                 <AvatarImage src={user?.photoURL || ''} />
-                <AvatarFallback className={`${role === 'SUPPORT' ? 'bg-orange-600' : 'bg-primary'} text-primary-foreground text-xs font-bold`}>
+                <AvatarFallback className={`${role === 'SUPPORT' ? 'bg-orange-600' : 'bg-primary'} text-primary-foreground text-xs font-black`}>
                   {role === 'SUPPORT' ? <Wrench className="h-4 w-4" /> : (user?.displayName?.charAt(0).toUpperCase() || profile?.displayName?.charAt(0).toUpperCase() || 'U')}
                 </AvatarFallback>
               </Avatar>
               <div className="flex flex-col overflow-hidden">
-                <span className="text-sm font-bold truncate">{user?.displayName || profile?.displayName}</span>
-                <span className={`text-[10px] uppercase font-black tracking-widest ${role === 'SUPPORT' ? 'text-orange-600' : 'text-muted-foreground'}`}>
+                <span className="text-sm font-black truncate text-primary">{user?.displayName || profile?.displayName}</span>
+                <span className={`text-[10px] uppercase font-black tracking-widest ${role === 'SUPPORT' ? 'text-orange-600' : 'text-muted-foreground opacity-70'}`}>
                   {role}
                 </span>
               </div>
@@ -197,25 +188,25 @@ export function AppSidebar() {
           <SidebarMenuItem>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <SidebarMenuButton tooltip={t.common.language}>
-                  <Languages className="h-4 w-4" />
+                <SidebarMenuButton tooltip={t.common.language} className="font-bold">
+                  <Languages className="h-4 w-4 text-muted-foreground" />
                   <span>{language === 'en' ? 'English' : 'Español'}</span>
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="w-48">
-                <DropdownMenuItem onClick={() => setLanguage('en')}>
+              <DropdownMenuContent align="start" className="w-48 rounded-xl shadow-xl">
+                <DropdownMenuItem onClick={() => setLanguage('en')} className="font-bold">
                   {t.common.english}
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setLanguage('es')}>
+                <DropdownMenuItem onClick={() => setLanguage('es')} className="font-bold">
                   {t.common.spanish}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <SidebarMenuButton tooltip={t.nav.logout} onClick={handleLogout}>
-              <LogOut className="text-destructive h-4 w-4" />
-              <span className="text-destructive font-bold">{t.nav.logout}</span>
+            <SidebarMenuButton tooltip={t.nav.logout} onClick={handleLogout} className="text-destructive hover:bg-destructive/5 hover:text-destructive">
+              <LogOut className="h-4 w-4" />
+              <span className="font-black uppercase text-xs tracking-widest">{t.nav.logout}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
