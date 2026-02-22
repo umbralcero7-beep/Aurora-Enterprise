@@ -1,4 +1,3 @@
-
 'use server';
 /**
  * @fileOverview Flujo de Genkit para análisis de datos provenientes de Excel.
@@ -21,18 +20,23 @@ const ExcelAnalysisOutputSchema = z.object({
 });
 export type ExcelAnalysisOutput = z.infer<typeof ExcelAnalysisOutputSchema>;
 
+const ExcelAnalysisPromptInputSchema = z.object({
+  filename: z.string(),
+  dataString: z.string(),
+});
+
 export async function analyzeExcelData(input: ExcelAnalysisInput): Promise<ExcelAnalysisOutput> {
   return excelAnalysisFlow(input);
 }
 
 const prompt = ai.definePrompt({
   name: 'excelAnalysisPrompt',
-  input: { schema: ExcelAnalysisInputSchema },
+  input: { schema: ExcelAnalysisPromptInputSchema },
   output: { schema: ExcelAnalysisOutputSchema },
   prompt: `Eres Cero, el asistente inteligente de Aurora. Acaban de subir un archivo llamado "{{{filename}}}".
 Analiza los siguientes datos extraídos de un Excel:
 
-Datos: {{{JSON.stringify rawData}}}
+Datos: {{{dataString}}}
 
 Tu tarea es:
 1. Detectar si faltan campos críticos (Nombre, SKU, Precio, Stock).
@@ -50,7 +54,11 @@ const excelAnalysisFlow = ai.defineFlow(
     outputSchema: ExcelAnalysisOutputSchema,
   },
   async (input) => {
-    const { output } = await prompt(input);
+    const dataString = JSON.stringify(input.rawData, null, 2);
+    const { output } = await prompt({
+      filename: input.filename,
+      dataString,
+    });
     return output!;
   }
 );

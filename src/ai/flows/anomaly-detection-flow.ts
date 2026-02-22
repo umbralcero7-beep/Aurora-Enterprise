@@ -27,6 +27,11 @@ const AnomalyDetectionOutputSchema = z.object({
 });
 export type AnomalyDetectionOutput = z.infer<typeof AnomalyDetectionOutputSchema>;
 
+const AnomalyDetectionPromptInputSchema = z.object({
+  dataString: z.string(),
+  context: z.string().optional(),
+});
+
 export async function detectSalesAnomalies(
   input: AnomalyDetectionInput
 ): Promise<AnomalyDetectionOutput> {
@@ -35,13 +40,13 @@ export async function detectSalesAnomalies(
 
 const anomalyDetectionPrompt = ai.definePrompt({
   name: 'anomalyDetectionPrompt',
-  input: {schema: AnomalyDetectionInputSchema},
+  input: {schema: AnomalyDetectionPromptInputSchema},
   output: {schema: AnomalyDetectionOutputSchema},
   prompt: `You are an expert in sales data analysis, specifically tasked with identifying anomalies and unusual patterns.
 Your goal is to review the provided sales data and determine if there are any significant deviations from expected patterns, such as sudden spikes, drops, or inconsistencies.
 
-Sales Data (JSON array):
-{{{JSON.stringify salesData}}}
+Sales Data:
+{{{dataString}}}
 
 {{#if context}}
 Additional Context: {{{context}}}
@@ -62,7 +67,11 @@ const anomalyDetectionFlow = ai.defineFlow(
     outputSchema: AnomalyDetectionOutputSchema,
   },
   async input => {
-    const {output} = await anomalyDetectionPrompt(input);
+    const dataString = JSON.stringify(input.salesData, null, 2);
+    const {output} = await anomalyDetectionPrompt({
+      dataString,
+      context: input.context,
+    });
     return output!;
   }
 );

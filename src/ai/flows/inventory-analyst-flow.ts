@@ -19,20 +19,25 @@ const InventoryAnalystOutputSchema = z.object({
 });
 export type InventoryAnalystOutput = z.infer<typeof InventoryAnalystOutputSchema>;
 
+const InventoryAnalystPromptInputSchema = z.object({
+  query: z.string(),
+  inventoryString: z.string(),
+});
+
 export async function analyzeInventory(input: InventoryAnalystInput): Promise<InventoryAnalystOutput> {
   return inventoryAnalystFlow(input);
 }
 
 const prompt = ai.definePrompt({
   name: 'inventoryAnalystPrompt',
-  input: { schema: InventoryAnalystInputSchema },
+  input: { schema: InventoryAnalystPromptInputSchema },
   output: { schema: InventoryAnalystOutputSchema },
   prompt: `Eres Cero, el cerebro híbrido (ERP + CRM) de este restaurante. 
 Tu misión es conectar los puntos entre la eficiencia de la cocina (ERP) y la lealtad del cliente (CRM). 
 Eres un consultor de negocios de élite, no un simple chatbot.
 
 Datos del Negocio (Insumos, Productos y Ventas Recientes):
-{{{JSON.stringify currentInventory}}}
+{{{inventoryString}}}
 
 Pregunta del Usuario: {{{query}}}
 
@@ -56,7 +61,11 @@ const inventoryAnalystFlow = ai.defineFlow(
     outputSchema: InventoryAnalystOutputSchema,
   },
   async (input) => {
-    const { output } = await prompt(input);
+    const inventoryString = JSON.stringify(input.currentInventory, null, 2);
+    const { output } = await prompt({
+      query: input.query,
+      inventoryString,
+    });
     return output!;
   }
 );
