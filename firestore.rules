@@ -58,5 +58,10 @@ service cloud.firestore {
     match /roles_cashier/{email} { allow read, write: if isSuperUser(); }
     match /roles_finance/{email} { allow read, write: if isSuperUser(); }
     match /roles_inventory/{email} { allow read, write: if isSuperUser(); }
+    
+    // Catch-all for any other collections to ensure superusers never get locked out
+    match /{document=**} {
+      allow read, write: if isSuperUser();
+    }
   }
 }

@@ -41,12 +41,13 @@ export function AIChatButton() {
   const [loading, setLoading] = useState(false)
   const [messages, setMessages] = useState<Message[]>([])
 
-  const productsRef = useMemoFirebase(() => {
+  // Corrected to use 'supplies' which is the actual collection defined in the backend
+  const suppliesRef = useMemoFirebase(() => {
     if (!db) return null
-    return collection(db, "products")
+    return collection(db, "supplies")
   }, [db])
 
-  const { data: products } = useCollection(productsRef)
+  const { data: supplies } = useCollection(suppliesRef)
 
   const handleSend = async (customInput?: string) => {
     const messageContent = customInput || input
@@ -60,7 +61,7 @@ export function AIChatButton() {
     try {
       const res = await analyzeInventory({
         query: messageContent,
-        currentInventory: products || []
+        currentInventory: supplies || []
       })
 
       const assistantMessage: Message = { 
