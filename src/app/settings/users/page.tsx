@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -96,13 +95,23 @@ export default function UserManagementPage() {
       }, { merge: true });
 
       // Sincronizamos con las colecciones de roles para firestore.rules
-      // Nota: Aquí se usa el UID si estuviera disponible, pero como es pre-autorización por email, 
-      // las reglas están configuradas para validar por email o UID en el futuro.
-      const roleCollection = `roles_${role.toLowerCase()}`;
-      await setDoc(doc(db, roleCollection, email), {
-        authorizedAt: serverTimestamp(),
-        active: true
-      });
+      // Se mapea exactamente cada rol a su colección de seguridad
+      const roleCollectionMap: Record<string, string> = {
+        'SUPPORT': 'roles_support',
+        'ADMIN': 'roles_admin',
+        'WAITER': 'roles_waiter',
+        'CASHIER': 'roles_cashier',
+        'FINANCE': 'roles_finance',
+        'INVENTORY': 'roles_inventory'
+      };
+
+      const targetCol = roleCollectionMap[role];
+      if (targetCol) {
+        await setDoc(doc(db, targetCol, email), {
+          authorizedAt: serverTimestamp(),
+          active: true
+        });
+      }
 
       toast({
         title: "Autorización Exitosa",
@@ -126,8 +135,21 @@ export default function UserManagementPage() {
   const handleDeleteUser = async (userEmail: string, userRole: string) => {
     if (!db) return;
     try {
+      const roleCollectionMap: Record<string, string> = {
+        'SUPPORT': 'roles_support',
+        'ADMIN': 'roles_admin',
+        'WAITER': 'roles_waiter',
+        'CASHIER': 'roles_cashier',
+        'FINANCE': 'roles_finance',
+        'INVENTORY': 'roles_inventory'
+      };
+
       await deleteDoc(doc(db, 'users', userEmail));
-      await deleteDoc(doc(db, `roles_${userRole.toLowerCase()}`, userEmail));
+      const targetCol = roleCollectionMap[userRole];
+      if (targetCol) {
+        await deleteDoc(doc(db, targetCol, userEmail));
+      }
+
       toast({
         title: "Acceso Revocado",
         description: `El usuario ${userEmail} ya no tiene permiso de entrada.`,
@@ -144,10 +166,10 @@ export default function UserManagementPage() {
   };
 
   return (
-    <div className="p-10 space-y-10 bg-white min-h-full max-w-[1400px] mx-auto">
+    <div className="p-10 space-y-10 bg-white min-h-full max-w-[1400px] mx-auto font-body">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-2xl font-black font-michroma text-slate-900 uppercase tracking-tighter flex items-center gap-4">
+          <h1 className="text-2xl font-black text-slate-900 uppercase tracking-tighter flex items-center gap-4">
             <Users className="h-8 w-8 text-primary" />
             {t.users.title}
           </h1>
@@ -162,9 +184,9 @@ export default function UserManagementPage() {
               <Plus className="mr-2 h-5 w-5" /> {t.users.newUser}
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-md rounded-[2.5rem] p-10">
+          <DialogContent className="max-w-md rounded-[2.5rem] p-10 font-body">
             <DialogHeader className="space-y-4">
-              <DialogTitle className="flex items-center gap-3 text-2xl font-black font-michroma uppercase tracking-tighter text-slate-900">
+              <DialogTitle className="flex items-center gap-3 text-2xl font-black uppercase tracking-tighter text-slate-900">
                 <UserPlus className="h-6 w-6 text-primary" />
                 Nueva Autoridad
               </DialogTitle>
@@ -198,7 +220,7 @@ export default function UserManagementPage() {
                   <SelectTrigger className="h-12 rounded-xl bg-slate-50 border-none px-5">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="rounded-2xl shadow-2xl border-slate-100">
+                  <SelectContent className="rounded-2xl shadow-2xl border-slate-100 font-body">
                     <SelectItem value="SUPPORT" className="font-bold text-xs uppercase tracking-widest py-3">Líder Sistemas (Full)</SelectItem>
                     <SelectItem value="ADMIN" className="font-bold text-xs uppercase tracking-widest py-3">Admin Ejecutivo</SelectItem>
                     <SelectItem value="WAITER" className="font-bold text-xs uppercase tracking-widest py-3">Servicio Salón</SelectItem>
@@ -222,7 +244,7 @@ export default function UserManagementPage() {
       <div className="grid gap-10">
         <Card className="shadow-2xl shadow-slate-200/40 rounded-[2.5rem] border-slate-100 overflow-hidden">
           <CardHeader className="bg-slate-50/50 border-b border-slate-100 py-8 px-10">
-            <CardTitle className="text-lg flex items-center gap-3 font-black font-michroma uppercase tracking-tighter text-slate-900">
+            <CardTitle className="text-lg flex items-center gap-3 font-black uppercase tracking-tighter text-slate-900">
               <UserCheck className="h-5 w-5 text-primary" />
               Auditores y Personal Activo
             </CardTitle>

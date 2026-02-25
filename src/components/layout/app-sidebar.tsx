@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -14,7 +13,8 @@ import {
   Languages,
   ShieldCheck,
   Package,
-  TrendingUp
+  TrendingUp,
+  Store
 } from "lucide-react"
 
 import {

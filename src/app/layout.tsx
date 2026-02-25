@@ -1,4 +1,3 @@
-
 'use client';
 
 import './globals.css';
@@ -47,6 +46,7 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (user && profile && pathname !== '/login') {
       const role = profile.role || 'WAITER';
+      // Definición estricta de restricciones de ruta por rol
       const restrictions: Record<string, string[]> = {
         '/settings/users': ['ADMIN', 'SUPPORT'],
         '/settings': ['ADMIN', 'SUPPORT'],
@@ -54,10 +54,12 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
         '/inventory': ['ADMIN', 'SUPPORT', 'INVENTORY'],
         '/fiscal-control': ['ADMIN', 'SUPPORT', 'CASHIER', 'FINANCE'],
         '/invoices': ['ADMIN', 'SUPPORT', 'CASHIER', 'FINANCE'],
+        '/orders': ['ADMIN', 'SUPPORT', 'WAITER'],
+        '/pos': ['ADMIN', 'SUPPORT', 'WAITER', 'CASHIER'],
       };
 
       const allowedRoles = restrictions[pathname];
-      if (allowedRoles && !allowedRoles.includes(role)) {
+      if (allowedRoles && !allowedRoles.includes(role) && role !== 'SUPPORT') {
         if (pathname !== '/') router.push('/');
       }
     }
@@ -73,7 +75,7 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
           <div className="absolute inset-0 rounded-full border-t-4 border-primary animate-spin" />
         </div>
         <div className="text-center space-y-2">
-          <span className="text-xl font-bold text-slate-900 tracking-tighter uppercase">Aurora OS</span>
+          <span className="text-xl font-bold text-slate-900 tracking-tighter uppercase font-body">Aurora OS</span>
           <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em] animate-pulse">Sincronizando Autoridad...</p>
         </div>
       </div>

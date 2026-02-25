@@ -1,4 +1,3 @@
-
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -10,7 +9,10 @@ service cloud.firestore {
     }
 
     function isSuperUser() {
-      return isSignedIn() && request.auth.token.email.lower() == 'umbralcero7@gmail.com';
+      return isSignedIn() && (
+        request.auth.token.email.lower() == 'umbralcero7@gmail.com' ||
+        exists(/databases/$(database)/documents/roles_support/$(request.auth.token.email.lower()))
+      );
     }
 
     function isOwner(userId) {
@@ -18,34 +20,35 @@ service cloud.firestore {
     }
 
     function hasRole(roleName) {
-      return isSignedIn() && exists(/databases/$(database)/documents/$(roleName)/$(request.auth.uid));
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/$(roleName)/$(request.auth.uid)) ||
+        exists(/databases/$(database)/documents/$(roleName)/$(request.auth.token.email.lower()))
+      );
     }
 
-    // Role-specific helpers
+    // Role-specific helpers alinhados com o UI
     function isAdmin() { return hasRole('roles_admin') || isSuperUser(); }
-    function isSupervisor() { return hasRole('roles_supervisor') || isAdmin(); }
     function isInventory() { return hasRole('roles_inventory') || isAdmin(); }
-    function isAuditor() { return hasRole('roles_auditor') || isAdmin(); }
     function isCashier() { return hasRole('roles_cashier') || isAdmin(); }
     function isFinance() { return hasRole('roles_finance') || isAdmin(); }
-    function isSupport() { return hasRole('roles_support') || isSuperUser(); }
+    function isWaiter() { return hasRole('roles_waiter') || isAdmin(); }
+    function isSupport() { return isSuperUser(); }
 
     // --- COLLECTION RULES ---
 
     match /users/{userId} {
-      allow get: if true;
-      allow list: if isOwner(userId) || isSupport();
+      allow get: if isSignedIn();
+      allow list: if isAdmin();
       allow create: if isOwner(userId) || isSupport();
       allow update: if isOwner(userId) || isSupport();
       allow delete: if isSupport();
     }
 
     match /roles_admin/{userId} { allow get: if isOwner(userId) || isSupport(); allow list, write: if isSupport(); }
-    match /roles_supervisor/{userId} { allow get: if isOwner(userId) || isSupport(); allow list, write: if isSupport(); }
     match /roles_inventory/{userId} { allow get: if isOwner(userId) || isSupport(); allow list, write: if isSupport(); }
-    match /roles_auditor/{userId} { allow get: if isOwner(userId) || isSupport(); allow list, write: if isSupport(); }
     match /roles_cashier/{userId} { allow get: if isOwner(userId) || isSupport(); allow list, write: if isSupport(); }
     match /roles_finance/{userId} { allow get: if isOwner(userId) || isSupport(); allow list, write: if isSupport(); }
+    match /roles_waiter/{userId} { allow get: if isOwner(userId) || isSupport(); allow list, write: if isSupport(); }
     match /roles_support/{userId} { allow get: if isOwner(userId) || isSupport(); allow list, write: if isSupport(); }
 
     match /menu/{itemId} {
@@ -55,14 +58,15 @@ service cloud.firestore {
     }
 
     match /supplies/{supplyId} {
-      allow get, list: if isSignedIn();
+      allow get, list: if isInventory() || isFinance() || isSupport();
       allow create, update: if isInventory() || isSupport();
       allow delete: if isSupport();
     }
 
     match /orders/{orderId} {
       allow get, list: if isSignedIn();
-      allow create, update: if isSignedIn();
+      allow create: if isWaiter() || isCashier() || isSupport();
+      allow update: if isWaiter() || isCashier() || isSupport();
       allow delete: if isSupport();
     }
 
@@ -80,7 +84,7 @@ service cloud.firestore {
 
     match /config/{configId} {
       allow get: if isSignedIn();
-      allow write: if isSupport();
+      allow write: if isAdmin() || isSupport();
     }
   }
 }
