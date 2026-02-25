@@ -8,24 +8,6 @@ service cloud.firestore {
      * Access is partitioned by 'Business' (restaurant). Users are bound to a single Business ID via their 
      * profile, and security rules ensure they cannot read or write data belonging to another restaurant 
      * (e.g., 'Matu' cannot see data from 'La Llama al Rojo').
-     *
-     * DATA STRUCTURE
-     * - /users/{userId}: Root collection for user profiles and role assignments.
-     * - /businesses/{businessId}: Root collection for restaurant entities.
-     * - /businesses/{businessId}/{subcollection}: All operational data (Products, Sales, Inventory) 
-     *   is nested under the specific Business ID.
-     *
-     * KEY SECURITY DECISIONS
-     * - Multi-Tenancy: Every request to a business-scoped path is validated against the user's assigned 'businessId'.
-     * - Role-Based Access: While prototyping allows broad access within a business, the rules are structured 
-     *    to allow future refinement based on roles like 'ADMIN', 'CASHIER', or 'INVENTARIO'.
-     * - Relational Integrity: On creation, documents must include a 'businessId' that matches the URL path 
-     *   to prevent "orphaned" or misdirected data.
-     *
-     * DENORMALIZATION FOR AUTHORIZATION
-     * - User documents contain a 'businessId'. This is the primary key for all authorization.
-     * - Operational documents (Products, Sales, etc.) contain a 'businessId' to allow rules to verify 
-     *   ownership without traversing complex document trees.
      */
 
     // --- HELPER FUNCTIONS ---
@@ -35,170 +17,84 @@ service cloud.firestore {
     }
 
     function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
-
-    function isExistingOwner(userId) {
-      return isOwner(userId) && resource != null;
+      return isSignedIn() && (
+        request.auth.uid == userId || 
+        (request.auth.token.email != null && request.auth.token.email.lower() == userId.lower())
+      );
     }
 
     function getUserData() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      let email = request.auth.token.email.lower();
+      return get(/databases/$(database)/documents/users/$(email)).data;
     }
 
-    // Checks if the authenticated user belongs to the business specified in the path
     function belongsToBusiness(businessId) {
       return isSignedIn() && getUserData().businessId == businessId;
     }
 
-    // Checks if the user has a specific role (ADMIN, etc.)
     function hasRole(role) {
       return isSignedIn() && getUserData().role == role;
     }
 
     // --- COLLECTION RULES ---
 
-    /**
-     * @description Rules for the User profile. Users can manage their own profile.
-     * @path /users/{userId}
-     * @allow Authenticated user matches {userId} (get, create, update)
-     * @deny Reading other user profiles or listing all users.
-     * @principle Ownership-based access to personal data.
-     */
     match /users/{userId} {
       allow get: if isOwner(userId);
       allow list: if false; 
-      allow create: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if false; // User accounts are typically deactivated, not deleted
+      allow create: if isSignedIn(); // Allow profile creation during whitelist setup
+      allow update: if isOwner(userId);
+      allow delete: if false;
     }
 
-    /**
-     * @description Top-level Business document. Accessible by any user belonging to that business.
-     * @path /businesses/{businessId}
-     * @allow User with matching businessId in their profile (get, list)
-     * @deny Cross-tenant access to different restaurant configurations.
-     * @principle Shared access within a closed collaborator group (the business).
-     */
     match /businesses/{businessId} {
       allow get, list: if belongsToBusiness(businessId);
-      allow create: if isSignedIn(); // Prototyping: Allow any signed-in user to register a business
+      allow create: if isSignedIn();
       allow update: if belongsToBusiness(businessId) && hasRole('ADMIN');
       allow delete: if false;
 
-      /**
-       * @description Product Categories specific to a business.
-       * @path /businesses/{businessId}/categories/{categoryId}
-       * @allow Members of the business (read), Admins or Supervisors (write)
-       * @deny Users from other businesses.
-       * @principle Path-based multi-tenancy validation.
-       */
       match /categories/{categoryId} {
         allow get, list: if belongsToBusiness(businessId);
-        allow create: if belongsToBusiness(businessId) && request.resource.data.businessId == businessId;
-        allow update: if belongsToBusiness(businessId) && request.resource.data.businessId == resource.data.businessId;
-        allow delete: if belongsToBusiness(businessId) && resource != null;
+        allow create, update, delete: if belongsToBusiness(businessId);
       }
 
-      /**
-       * @description Suppliers managed by the business.
-       * @path /businesses/{businessId}/suppliers/{supplierId}
-       * @allow Business members (read/write).
-       * @deny Access to vendor lists of other restaurants.
-       */
       match /suppliers/{supplierId} {
         allow get, list: if belongsToBusiness(businessId);
-        allow create: if belongsToBusiness(businessId) && request.resource.data.businessId == businessId;
-        allow update: if belongsToBusiness(businessId) && request.resource.data.businessId == resource.data.businessId;
-        allow delete: if belongsToBusiness(businessId) && resource != null;
+        allow create, update, delete: if belongsToBusiness(businessId);
       }
 
-      /**
-       * @description Inventory products and SKUs.
-       * @path /businesses/{businessId}/products/{productId}
-       * @allow Business members (read/write).
-       * @principle Relational integrity: enforces matching businessId on creation.
-       */
       match /products/{productId} {
         allow get, list: if belongsToBusiness(businessId);
-        allow create: if belongsToBusiness(businessId) && request.resource.data.businessId == businessId;
-        allow update: if belongsToBusiness(businessId) && request.resource.data.businessId == resource.data.businessId;
-        allow delete: if belongsToBusiness(businessId) && resource != null;
+        allow create, update, delete: if belongsToBusiness(businessId);
       }
+    }
 
-      /**
-       * @description Current stock levels for products.
-       * @path /businesses/{businessId}/inventoryLevels/{id}
-       */
-      match /inventoryLevels/{id} {
-        allow get, list: if belongsToBusiness(businessId);
-        allow create: if belongsToBusiness(businessId) && request.resource.data.businessId == businessId;
-        allow update: if belongsToBusiness(businessId) && request.resource.data.businessId == resource.data.businessId;
-        allow delete: if belongsToBusiness(businessId) && resource != null;
-      }
-
-      /**
-       * @description Audit trail of stock changes.
-       * @path /businesses/{businessId}/inventoryMovements/{id}
-       * @principle Immutable Audit Log: Movements cannot be updated or deleted once created.
-       */
-      match /inventoryMovements/{id} {
-        allow get, list: if belongsToBusiness(businessId);
-        allow create: if belongsToBusiness(businessId) && request.resource.data.businessId == businessId && request.resource.data.userId == request.auth.uid;
-        allow update, delete: if false; 
-      }
-
-      /**
-       * @description Orders placed with suppliers.
-       * @path /businesses/{businessId}/purchaseOrders/{orderId}
-       */
-      match /purchaseOrders/{orderId} {
-        allow get, list: if belongsToBusiness(businessId);
-        allow create: if belongsToBusiness(businessId) && request.resource.data.businessId == businessId;
-        allow update: if belongsToBusiness(businessId) && request.resource.data.businessId == resource.data.businessId;
-        allow delete: if belongsToBusiness(businessId) && resource != null;
-
-        /**
-         * @description Items within a purchase order.
-         * @path /businesses/{businessId}/purchaseOrders/{orderId}/items/{itemId}
-         */
-        match /items/{itemId} {
-          allow get, list: if belongsToBusiness(businessId);
-          allow create, update, delete: if belongsToBusiness(businessId);
-        }
-      }
-
-      /**
-       * @description Sales transactions processed by the business.
-       * @path /businesses/{businessId}/sales/{saleId}
-       */
-      match /sales/{saleId} {
-        allow get, list: if belongsToBusiness(businessId);
-        allow create: if belongsToBusiness(businessId) && request.resource.data.businessId == businessId;
-        allow update: if belongsToBusiness(businessId) && request.resource.data.businessId == resource.data.businessId;
-        allow delete: if false; // Sales should be canceled via status, not deleted.
-
-        /**
-         * @description Items within a sale transaction.
-         * @path /businesses/{businessId}/sales/{saleId}/items/{itemId}
-         */
-        match /items/{itemId} {
-          allow get, list: if belongsToBusiness(businessId);
-          allow create, update, delete: if belongsToBusiness(businessId);
-        }
-      }
-
-      /**
-       * @description System alerts and low stock notifications.
-       * @path /businesses/{businessId}/notifications/{id}
-       * @allow Users assigned to the business.
-       */
-      match /notifications/{id} {
-        allow get, list: if belongsToBusiness(businessId);
-        allow create: if false; // Notifications are system-generated (Server/Cloud Functions)
-        allow update: if belongsToBusiness(businessId); // Allow marking as 'READ'
-        allow delete: if belongsToBusiness(businessId) && resource != null;
-      }
+    // Root-level collections fallback for simpler access during transition
+    match /menu/{id} {
+      allow read, write: if isSignedIn();
+    }
+    match /supplies/{id} {
+      allow read, write: if isSignedIn();
+    }
+    match /orders/{id} {
+      allow read, write: if isSignedIn();
+    }
+    match /deliveries/{id} {
+      allow read, write: if isSignedIn();
+    }
+    match /invoices/{id} {
+      allow read, write: if isSignedIn();
+    }
+    match /expenses/{id} {
+      allow read, write: if isSignedIn();
+    }
+    match /customers/{id} {
+      allow read, write: if isSignedIn();
+    }
+    match /fiscal_reports/{id} {
+      allow read, write: if isSignedIn();
+    }
+    match /config/{id} {
+      allow read, write: if isSignedIn();
     }
   }
 }

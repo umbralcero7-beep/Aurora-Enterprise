@@ -22,7 +22,8 @@ import {
   Truck,
   UtensilsCrossed,
   Wifi,
-  WifiOff
+  WifiOff,
+  Store
 } from "lucide-react"
 
 import {
@@ -183,8 +184,8 @@ export function AppSidebar() {
         <Logo className="scale-75 md:scale-90" />
         <div className="flex items-center gap-2 bg-slate-50 px-3 md:px-4 py-1.5 rounded-full border border-slate-100 w-full justify-between group-data-[collapsible=icon]:hidden">
           <div className="flex items-center gap-2 overflow-hidden">
-            <MapPin className="h-3 w-3 text-primary shrink-0" />
-            <span className="text-[8px] md:text-[9px] font-black uppercase text-slate-500 truncate tracking-tighter">{venue}</span>
+            <Store className="h-3.5 w-3.5 text-primary shrink-0" />
+            <span className="text-[8px] md:text-[9px] font-black uppercase text-slate-900 truncate tracking-tighter">{venue}</span>
           </div>
           {isSuperUser && <ChevronDown className="h-2.5 w-2.5 text-slate-300" />}
         </div>
