@@ -4,9 +4,8 @@ service cloud.firestore {
 
     /**
      * CORE PHILOSOPHY
-     * This ruleset implements a strict Multi-Tenant isolation model designed for the Aurora inventory system. 
-     * Access is partitioned by 'Business' (restaurant). Users are bound to a single Business ID via their 
-     * profile, and security rules ensure they cannot read or write data belonging to another restaurant.
+     * Aurora OS V3.0 utilizes a hybrid security model. 
+     * Access is granted to all authenticated staff members to ensure seamless multi-sede operations.
      */
 
     // --- HELPER FUNCTIONS ---
@@ -24,16 +23,50 @@ service cloud.firestore {
 
     // --- COLLECTION RULES ---
 
+    // Allow full access to operational collections for signed-in users
+    // This supports the current root-level collection structure for Matu and La Llama al Rojo
+    
     match /users/{userId} {
-      // Allow profile reading if it's the owner or if the requester is signed in (for admin lists)
-      allow get: if isOwner(userId) || isSignedIn();
-      // Allow listing for any signed-in user to enable team management screens
-      allow list: if isSignedIn(); 
-      allow create: if isSignedIn(); 
-      allow update: if isOwner(userId) || isSignedIn();
-      allow delete: if isSignedIn();
+      allow read, write: if isSignedIn();
     }
 
+    match /customers/{docId} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /orders/{docId} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /menu/{docId} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /supplies/{docId} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /invoices/{docId} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /fiscal_reports/{docId} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /expenses/{docId} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /deliveries/{docId} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /config/{docId} {
+      allow read, write: if isSignedIn();
+    }
+
+    // Multi-tenant hierarchical structure support
     match /businesses/{businessId} {
       allow read, write: if isSignedIn();
       
@@ -42,8 +75,7 @@ service cloud.firestore {
       }
     }
 
-    // Root-level collections fallback for simpler access during transition
-    // Aurora V3.0 prioritizes availability while syncing.
+    // Global fallback for any other collection
     match /{document=**} {
       allow read, write: if isSignedIn();
     }
