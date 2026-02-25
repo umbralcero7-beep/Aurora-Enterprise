@@ -48,6 +48,8 @@ import {
   DialogTitle,
   DialogFooter
 } from "@/components/ui/dialog"
+import { useUser, useDoc, useFirestore, useMemoFirebase } from "@/firebase"
+import { doc } from "firebase/firestore"
 
 const salesData = [
   { name: "Lun", value: 0 },
@@ -62,6 +64,8 @@ const salesData = [
 export default function Dashboard() {
   const router = useRouter();
   const { t } = useLanguage();
+  const db = useFirestore();
+  const { user } = useUser();
   const [showTutorial, setShowTutorial] = useState(false);
   const [tutorialStep, setTutorialStep] = useState(0);
   const [mounted, setMounted] = useState(false);
@@ -69,6 +73,14 @@ export default function Dashboard() {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  const userProfileRef = useMemoFirebase(() => {
+    if (!db || !user?.email) return null;
+    return doc(db, "users", user.email.toLowerCase());
+  }, [db, user?.email]);
+
+  const { data: profile } = useDoc(userProfileRef);
+  const role = profile?.role || 'WAITER';
 
   const tutorialSteps = [
     {
@@ -105,6 +117,16 @@ export default function Dashboard() {
     } else {
       setShowTutorial(false);
       setTutorialStep(0);
+      // Execute role-based redirection as the "execution" of training
+      const landingPages: Record<string, string> = {
+        'WAITER': '/pos?tab=menu',
+        'CASHIER': '/pos?tab=billing',
+        'INVENTORY': '/inventory',
+        'FINANCE': '/fiscal-control',
+        'ADMIN': '/reports',
+        'SUPPORT': '/reports'
+      };
+      router.push(landingPages[role] || '/pos');
     }
   };
 

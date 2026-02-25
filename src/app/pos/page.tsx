@@ -1,7 +1,8 @@
 
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
+import { useSearchParams, useRouter } from "next/navigation"
 import { 
   Search, 
   ShoppingCart, 
@@ -42,20 +43,6 @@ import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from "@
 import { collection, query, where, orderBy, addDoc, doc, updateDoc, serverTimestamp } from "firebase/firestore"
 import { useToast } from "@/hooks/use-toast"
 import { cn, formatCurrencyDetailed } from "@/lib/utils"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 interface CartItem {
@@ -71,13 +58,15 @@ export default function POSPage() {
   const db = useFirestore()
   const { user } = useUser()
   const { toast } = useToast()
+  const searchParams = useSearchParams()
+  const router = useRouter()
   
   const [searchTerm, setSearchTerm] = useState("")
   const [cart, setCart] = useState<CartItem[]>([])
   const [activeCategory, setActiveCategory] = useState("Todos")
   const [selectedTable, setSelectedTable] = useState<string | null>(null)
   const [isFinishing, setIsFinishing] = useState(false)
-  const [activeTab, setActiveMode] = useState("menu")
+  const [activeTab, setActiveTab] = useState("menu")
   const [paymentMethod, setPaymentMethod] = useState<'Efectivo' | 'Datafono' | 'Nequi'>('Efectivo')
   const [selectedOrderForBilling, setSelectedOrderForBilling] = useState<any>(null)
 
@@ -95,8 +84,22 @@ export default function POSPage() {
 
   const role = profile?.role || (isSuperUser ? 'SUPPORT' : 'WAITER');
   const isCashier = role === 'CASHIER' || role === 'ADMIN' || role === 'SUPPORT';
+  const isWaiter = role === 'WAITER' || role === 'ADMIN' || role === 'SUPPORT';
   const effectiveBusinessId = profile?.businessId || (isSuperUser ? 'matu' : null);
   const effectiveVenueName = profile?.assignedVenue || 'Sede Central';
+
+  // Set initial tab from query param
+  useEffect(() => {
+    const tabParam = searchParams.get('tab');
+    if (tabParam === 'billing' && isCashier) {
+      setActiveTab('billing');
+    } else if (tabParam === 'menu' && isWaiter) {
+      setActiveTab('menu');
+    } else {
+      // Fallback based on role
+      setActiveTab(isWaiter ? 'menu' : 'billing');
+    }
+  }, [searchParams, isCashier, isWaiter]);
 
   // Queries
   const menuQuery = useMemoFirebase(() => {
@@ -201,22 +204,24 @@ export default function POSPage() {
   return (
     <div className="flex flex-col lg:flex-row h-full lg:h-[calc(100vh-64px)] bg-white font-body overflow-auto lg:overflow-hidden">
       <div className="flex-1 p-4 md:p-8 flex flex-col gap-6">
-        <Tabs value={activeTab} onValueChange={setActiveMode} className="w-full">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-6">
             <div>
               <h1 className="text-2xl font-black tracking-tighter text-slate-900 uppercase flex items-center gap-3">
                 <ClipboardList className="h-7 w-7 text-primary" />
-                Smart POS • {effectiveVenueName}
+                {activeTab === 'menu' ? t.nav.waiterOrders : t.nav.pos} • {effectiveVenueName}
               </h1>
-              <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">V3.0 • Interfaz de Alto Rendimiento</p>
+              <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">V3.0 • Protocolo de Alto Rendimiento</p>
             </div>
             <TabsList className="bg-slate-100 p-1 rounded-2xl h-14 w-full md:w-80 border border-slate-100">
-              <TabsTrigger value="menu" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:shadow-sm flex-1">
-                Comandas
-              </TabsTrigger>
+              {isWaiter && (
+                <TabsTrigger value="menu" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:shadow-sm flex-1">
+                  Comandas
+                </TabsTrigger>
+              )}
               {isCashier && (
                 <TabsTrigger value="billing" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:shadow-sm flex-1">
-                  Caja (Cierres)
+                  Caja
                 </TabsTrigger>
               )}
             </TabsList>
@@ -293,7 +298,7 @@ export default function POSPage() {
           <TabsContent value="billing" className="space-y-6 animate-in slide-in-from-right duration-500">
             <div className="bg-slate-900 p-8 rounded-[2.5rem] text-white space-y-4 shadow-2xl relative overflow-hidden mb-8">
               <div className="absolute top-0 right-0 w-32 h-32 bg-primary/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
-              <div className="flex items-center gap-3"><Receipt className="h-6 w-6 text-primary" /><h3 className="text-xl font-black uppercase tracking-tighter">Facturación de Mesa</h3></div>
+              <div className="flex items-center gap-3"><Receipt className="h-6 w-6 text-primary" /><h3 className="text-xl font-black uppercase tracking-tighter">Liquidación de Mesas</h3></div>
               <p className="text-sm font-bold italic text-slate-400 max-w-md">Selecciona una comanda abierta para procesar el pago y liberar el stock.</p>
             </div>
 

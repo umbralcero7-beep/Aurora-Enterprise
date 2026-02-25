@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -23,7 +24,8 @@ import {
   Store,
   ClipboardList,
   Globe,
-  ShieldCheck
+  ShieldCheck,
+  ShoppingCart
 } from "lucide-react"
 
 import {
@@ -109,10 +111,16 @@ export function AppSidebar() {
       roles: ['ADMIN', 'SUPPORT', 'FINANCE', 'INVENTORY', 'RECEPTIONIST']
     },
     {
+      title: t.nav.waiterOrders,
+      url: "/pos?tab=menu",
+      icon: ShoppingCart,
+      roles: ['ADMIN', 'WAITER', 'SUPPORT']
+    },
+    {
       title: t.nav.pos,
-      url: "/pos",
+      url: "/pos?tab=billing",
       icon: ClipboardList,
-      roles: ['ADMIN', 'WAITER', 'CASHIER', 'SUPPORT', 'RECEPTIONIST']
+      roles: ['ADMIN', 'CASHIER', 'SUPPORT']
     },
     {
       title: t.nav.menu,
@@ -204,21 +212,24 @@ export function AppSidebar() {
       <SidebarContent className="px-2 pt-4 md:pt-6">
         <SidebarGroup>
           <SidebarMenu key={role} className="gap-1 md:gap-2">
-            {filteredNavigation.map((item) => (
-              <SidebarMenuItem key={item.url}>
-                <SidebarMenuButton 
-                  asChild 
-                  tooltip={item.title}
-                  isActive={pathname === item.url}
-                  className="data-[active=true]:bg-primary/5 data-[active=true]:text-primary font-bold h-10 md:h-12 rounded-xl md:rounded-2xl transition-all"
-                >
-                  <Link href={item.url} className="flex items-center gap-3 md:gap-4 px-3 md:px-4">
-                    <item.icon className={pathname === item.url ? "text-primary stroke-[2.5px] h-4 w-4 md:h-5 md:w-5" : "text-slate-400 stroke-[2px] h-4 w-4 md:h-5 md:w-5"} />
-                    <span className="text-[10px] md:text-xs uppercase tracking-widest font-bold group-data-[collapsible=icon]:hidden">{item.title}</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            ))}
+            {filteredNavigation.map((item) => {
+              const isActive = pathname === item.url.split('?')[0];
+              return (
+                <SidebarMenuItem key={item.url}>
+                  <SidebarMenuButton 
+                    asChild 
+                    tooltip={item.title}
+                    isActive={isActive}
+                    className="data-[active=true]:bg-primary/5 data-[active=true]:text-primary font-bold h-10 md:h-12 rounded-xl md:rounded-2xl transition-all"
+                  >
+                    <Link href={item.url} className="flex items-center gap-3 md:gap-4 px-3 md:px-4">
+                      <item.icon className={isActive ? "text-primary stroke-[2.5px] h-4 w-4 md:h-5 md:w-5" : "text-slate-400 stroke-[2px] h-4 w-4 md:h-5 md:w-5"} />
+                      <span className="text-[10px] md:text-xs uppercase tracking-widest font-bold group-data-[collapsible=icon]:hidden">{item.title}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              );
+            })}
           </SidebarMenu>
         </SidebarGroup>
       </SidebarContent>

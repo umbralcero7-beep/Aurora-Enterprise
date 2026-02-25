@@ -6,6 +6,7 @@ export const translations = {
     nav: {
       dashboard: "Home",
       pos: "Smart POS",
+      waiterOrders: "Orders",
       menu: "Menu",
       products: "Supplies",
       orders: "Kitchen",
@@ -109,6 +110,7 @@ export const translations = {
     nav: {
       dashboard: "Inicio",
       pos: "Smart POS",
+      waiterOrders: "Comandas",
       menu: "Carta",
       products: "Insumos",
       orders: "Cocina",
