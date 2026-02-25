@@ -1,4 +1,3 @@
-
 "use client"
 
 import { 
@@ -28,7 +27,7 @@ import { Badge } from "@/components/ui/badge"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase"
 import { collection, query } from "firebase/firestore"
-import { formatCurrencyDetailed } from "@/lib/utils"
+import { cn, formatCurrencyDetailed } from "@/lib/utils"
 
 export default function CostsPage() {
   const db = useFirestore()
