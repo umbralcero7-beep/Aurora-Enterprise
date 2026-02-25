@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -14,7 +13,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { LogIn, AlertCircle, Mail, Lock, UserPlus, ArrowLeft, Loader2, User } from 'lucide-react';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Alert, AlertDescription, AlertTitle } from '@/alert';
 import { Input } from '@/components/ui/input';
 import { useToast } from "@/hooks/use-toast";
 import { cn } from '@/lib/utils';
@@ -99,20 +98,20 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-[#2a1a14] relative overflow-hidden font-body">
-      {/* Abstract Background Elements */}
+    <div className="min-h-screen w-full flex items-center justify-center bg-[#0a1a0f] relative overflow-hidden font-body">
+      {/* Abstract Background Elements - Forest Green Themed */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-1/4 -right-1/4 w-[80%] h-[80%] bg-gradient-to-br from-[#5d3a2a]/20 to-transparent rounded-full blur-[120px]" />
-        <div className="absolute -bottom-1/4 -left-1/4 w-[70%] h-[70%] bg-gradient-to-tr from-[#3a251b]/40 to-transparent rounded-full blur-[100px]" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-[radial-gradient(circle_at_center,rgba(230,126,90,0.05)_0%,transparent_70%)]" />
+        <div className="absolute -top-1/4 -right-1/4 w-[80%] h-[80%] bg-gradient-to-br from-[#1a3321]/30 to-transparent rounded-full blur-[120px]" />
+        <div className="absolute -bottom-1/4 -left-1/4 w-[70%] h-[70%] bg-gradient-to-tr from-[#0d2114]/50 to-transparent rounded-full blur-[100px]" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-[radial-gradient(circle_at_center,rgba(34,197,94,0.03)_0%,transparent_70%)]" />
       </div>
 
       {/* Glass Card */}
-      <div className="w-full max-w-[440px] p-12 mx-4 rounded-[40px] bg-white/[0.03] backdrop-blur-2xl border border-white/10 shadow-[0_25px_50px_-12px_rgba(0,0,0,0.5)] relative z-10 animate-in fade-in zoom-in-95 duration-700">
+      <div className="w-full max-w-[440px] p-12 mx-4 rounded-[40px] bg-white/[0.03] backdrop-blur-2xl border border-white/10 shadow-[0_25px_50px_-12px_rgba(0,0,0,0.6)] relative z-10 animate-in fade-in zoom-in-95 duration-700">
         
         {/* Header Section */}
         <div className="text-center mb-10">
-          <p className="text-[#a88a7e] font-bold text-[11px] uppercase tracking-[0.4em] mb-2 opacity-80">
+          <p className="text-[#a1b8a8] font-bold text-[11px] uppercase tracking-[0.4em] mb-2 opacity-80">
             UMBRAL CERO
           </p>
           <h1 className="text-6xl font-black tracking-tighter text-white uppercase italic">
@@ -131,22 +130,22 @@ export default function LoginPage() {
           <form onSubmit={handleEmailLogin} className="space-y-6">
             <div className="space-y-4">
               <div className="relative group">
-                <User className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-[#a88a7e]/60 group-focus-within:text-[#e67e5a] transition-colors" />
+                <User className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-[#a1b8a8]/60 group-focus-within:text-[#22c55e] transition-colors" />
                 <Input 
                   type="email" 
                   placeholder="Identidad" 
-                  className="pl-12 h-14 bg-black/20 border-white/5 text-white placeholder:text-[#a88a7e]/40 rounded-2xl focus:border-[#e67e5a]/50 focus:ring-0 transition-all"
+                  className="pl-12 h-14 bg-black/20 border-white/5 text-white placeholder:text-[#a1b8a8]/40 rounded-2xl focus:border-[#22c55e]/50 focus:ring-0 transition-all"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
                 />
               </div>
               <div className="relative group">
-                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-[#a88a7e]/60 group-focus-within:text-[#e67e5a] transition-colors" />
+                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-[#a1b8a8]/60 group-focus-within:text-[#22c55e] transition-colors" />
                 <Input 
                   type="password" 
                   placeholder="Clave de acceso" 
-                  className="pl-12 h-14 bg-black/20 border-white/5 text-white placeholder:text-[#a88a7e]/40 rounded-2xl focus:border-[#e67e5a]/50 focus:ring-0 transition-all"
+                  className="pl-12 h-14 bg-black/20 border-white/5 text-white placeholder:text-[#a1b8a8]/40 rounded-2xl focus:border-[#22c55e]/50 focus:ring-0 transition-all"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
@@ -156,7 +155,7 @@ export default function LoginPage() {
 
             <Button 
               type="submit" 
-              className="w-full h-14 bg-gradient-to-r from-[#e67e5a] to-[#f4d0a4] text-[#2a1a14] hover:opacity-90 rounded-2xl font-black text-lg shadow-lg shadow-[#e67e5a]/10 transition-all active:scale-[0.98]" 
+              className="w-full h-14 bg-gradient-to-r from-[#166534] to-[#22c55e] text-white hover:opacity-90 rounded-2xl font-black text-lg shadow-lg shadow-emerald-900/20 transition-all active:scale-[0.98]" 
               disabled={loading}
             >
               {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : "Cruzar el Umbral"}
@@ -166,33 +165,33 @@ export default function LoginPage() {
               <button 
                 type="button" 
                 onClick={handleForgotPassword}
-                className="text-[11px] font-bold uppercase tracking-wider text-[#a88a7e]/60 hover:text-[#e67e5a] transition-colors"
+                className="text-[11px] font-bold uppercase tracking-wider text-[#a1b8a8]/60 hover:text-white transition-colors"
               >
                 ¿Olvidaste el acceso?
               </button>
               <button 
                 type="button" 
                 onClick={() => setShowRegister(true)}
-                className="text-[11px] font-bold uppercase tracking-wider text-[#a88a7e]/60 hover:text-[#e67e5a] transition-colors"
+                className="text-[11px] font-bold uppercase tracking-wider text-[#a1b8a8]/60 hover:text-white transition-colors"
               >
-                Registrarre
+                Registrarse
               </button>
             </div>
           </form>
         ) : (
           <form onSubmit={handleRegister} className="space-y-6 animate-in slide-in-from-right-4 duration-300">
             <div className="flex items-center gap-2 mb-2">
-              <Button variant="ghost" size="icon" onClick={() => setShowRegister(false)} className="rounded-full text-[#a88a7e] hover:text-white hover:bg-white/5">
+              <Button variant="ghost" size="icon" onClick={() => setShowRegister(false)} className="rounded-full text-[#a1b8a8] hover:text-white hover:bg-white/5">
                 <ArrowLeft className="h-5 w-5" />
               </Button>
-              <h3 className="font-bold uppercase tracking-widest text-xs text-[#a88a7e]">Registro de Personal</h3>
+              <h3 className="font-bold uppercase tracking-widest text-xs text-[#a1b8a8]">Registro de Personal</h3>
             </div>
             
             <div className="space-y-4">
               <Input 
                 type="email" 
                 placeholder="Correo corporativo" 
-                className="h-14 bg-black/20 border-white/5 text-white placeholder:text-[#a88a7e]/40 rounded-2xl"
+                className="h-14 bg-black/20 border-white/5 text-white placeholder:text-[#a1b8a8]/40 rounded-2xl"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -200,7 +199,7 @@ export default function LoginPage() {
               <Input 
                 type="password" 
                 placeholder="Nueva clave" 
-                className="h-14 bg-black/20 border-white/5 text-white placeholder:text-[#a88a7e]/40 rounded-2xl"
+                className="h-14 bg-black/20 border-white/5 text-white placeholder:text-[#a1b8a8]/40 rounded-2xl"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
@@ -208,20 +207,13 @@ export default function LoginPage() {
             </div>
             <Button 
               type="submit" 
-              className="w-full h-14 bg-gradient-to-r from-[#e67e5a] to-[#f4d0a4] text-[#2a1a14] rounded-2xl font-black text-lg shadow-xl" 
+              className="w-full h-14 bg-gradient-to-r from-[#166534] to-[#22c55e] text-white rounded-2xl font-black text-lg shadow-xl" 
               disabled={loading}
             >
               {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : "Activar Acceso"}
             </Button>
           </form>
         )}
-      </div>
-
-      {/* Decorative Star Icon */}
-      <div className="absolute bottom-8 right-8 text-white/10 select-none">
-        <svg viewBox="0 0 24 24" fill="currentColor" className="w-10 h-10 animate-pulse">
-          <path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z" />
-        </svg>
       </div>
     </div>
   );
