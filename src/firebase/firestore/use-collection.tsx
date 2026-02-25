@@ -54,17 +54,13 @@ export function useCollection<T = any>(
         setIsLoading(false);
       },
       (err: FirestoreError) => {
-        // Robust path extraction to avoid crash on permission errors
+        // Fallback seguro para evitar Application Error al extraer ruta
         let safePath = 'collection';
         try {
           if (memoizedTargetRefOrQuery && 'path' in memoizedTargetRefOrQuery) {
             safePath = (memoizedTargetRefOrQuery as any).path;
-          } else if (memoizedTargetRefOrQuery && (memoizedTargetRefOrQuery as any)._query?.path?.canonicalString) {
-            safePath = (memoizedTargetRefOrQuery as any)._query.path.canonicalString();
           }
-        } catch (e) {
-          // maintain fallback if extraction fails
-        }
+        } catch (e) {}
 
         const contextualError = new FirestorePermissionError({
           operation: 'list',
@@ -74,7 +70,7 @@ export function useCollection<T = any>(
         setError(contextualError);
         setData(null);
         setIsLoading(false);
-        // Only emit if it's a real permission issue to help debugging
+        
         if (err.code === 'permission-denied') {
           errorEmitter.emit('permission-error', contextualError);
         }
