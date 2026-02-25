@@ -46,6 +46,10 @@ export interface UserHookResult {
 
 export const FirebaseContext = createContext<FirebaseContextState | undefined>(undefined);
 
+// Singleton WeakSet to track memoized objects without mutating them
+// This prevents TypeError: cannot add property, object is not extensible
+const memoizedObjects = new WeakSet<object>();
+
 export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
   children,
   firebaseApp,
@@ -130,9 +134,6 @@ export const useFirebaseApp = (): FirebaseApp => {
   const { firebaseApp } = useFirebase();
   return firebaseApp;
 };
-
-// Singleton WeakSet to track memoized objects without mutating them
-const memoizedObjects = new WeakSet<object>();
 
 export function useMemoFirebase<T>(factory: () => T, deps: DependencyList): T {
   const memoized = useMemo(factory, deps);
