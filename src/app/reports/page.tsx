@@ -15,7 +15,9 @@ import {
   FileSpreadsheet,
   ArrowUpRight,
   TrendingDown,
-  Scale
+  Scale,
+  BarChart3,
+  PieChart
 } from "lucide-react"
 import { 
   Card, 
@@ -30,7 +32,8 @@ import {
   YAxis, 
   Tooltip, 
   Area,
-  AreaChart
+  AreaChart,
+  CartesianGrid
 } from "recharts"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
