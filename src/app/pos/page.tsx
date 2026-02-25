@@ -18,7 +18,8 @@ import {
   Printer,
   X,
   Clock,
-  ClipboardList
+  ClipboardList,
+  AlertCircle
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -82,7 +83,7 @@ export default function POSPage() {
 
   const menuQuery = useMemoFirebase(() => {
     if (!db) return null
-    return query(collection(db, "menu"), where("available", "==", true))
+    return query(collection(db, "menu"))
   }, [db])
 
   const customersQuery = useMemoFirebase(() => {
@@ -100,6 +101,14 @@ export default function POSPage() {
   }) || []
 
   const addToCart = (item: any) => {
+    if (!item.available) {
+      toast({ 
+        variant: "destructive", 
+        title: "Plato no disponible", 
+        description: "El sistema ERP ha bloqueado este plato por falta de insumos." 
+      })
+      return
+    }
     setSearchCart(prev => {
       const existing = prev.find(i => i.id === item.id)
       if (existing) {
@@ -163,9 +172,7 @@ export default function POSPage() {
     const printContent = document.getElementById('printable-ticket');
     if (!printContent) return;
     
-    const originalContent = document.body.innerHTML;
     const printWindow = window.open('', '', 'height=600,width=800');
-    
     if (printWindow) {
       printWindow.document.write('<html><head><title>Comanda Técnica</title>');
       printWindow.document.write('<style>@media print { body { font-family: monospace; padding: 20px; } .no-print { display: none; } hr { border: 1px dashed #000; margin: 10px 0; } }</style>');
@@ -173,6 +180,7 @@ export default function POSPage() {
       printWindow.document.write(printContent.innerHTML);
       printWindow.document.write('</body></html>');
       printWindow.document.close();
+      printWindow.focus();
       printWindow.print();
       printWindow.close();
     }
@@ -188,7 +196,7 @@ export default function POSPage() {
               <ClipboardList className="h-7 w-7 text-primary" />
               Gestión de Comandas
             </h1>
-            <Badge variant="outline" className="rounded-full border-slate-100 text-[8px] font-black uppercase px-3 py-1 tracking-widest hidden md:block">Protocolo de Servicio V3.0</Badge>
+            <Badge variant="outline" className="rounded-full border-slate-100 text-[8px] font-black uppercase px-3 py-1 tracking-widest hidden md:block">Validación de Stock Activa</Badge>
           </div>
           <div className="relative w-full">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
@@ -258,10 +266,25 @@ export default function POSPage() {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6 pb-20">
               {filteredMenu.map(item => (
-                <Card key={item.id} className="cursor-pointer group overflow-hidden border-slate-100 rounded-[2rem] shadow-lg hover:shadow-2xl transition-all duration-500" onClick={() => addToCart(item)}>
+                <Card 
+                  key={item.id} 
+                  className={cn(
+                    "cursor-pointer group overflow-hidden border-slate-100 rounded-[2rem] shadow-lg hover:shadow-2xl transition-all duration-500",
+                    !item.available && "opacity-50 grayscale cursor-not-allowed"
+                  )} 
+                  onClick={() => addToCart(item)}
+                >
                   <div className="aspect-[4/3] relative overflow-hidden">
                     <img src={item.imageUrl || `https://picsum.photos/seed/${item.id}/400/300`} alt={item.name} className="object-cover w-full h-full group-hover:scale-110 transition-transform duration-700" />
-                    <div className="absolute top-3 right-3"><Badge className="bg-white text-primary font-black px-4 py-1.5 shadow-xl border-none rounded-full text-xs">{formatCurrencyDetailed(item.price)}</Badge></div>
+                    <div className="absolute top-3 right-3">
+                      {item.available ? (
+                        <Badge className="bg-white text-primary font-black px-4 py-1.5 shadow-xl border-none rounded-full text-xs">{formatCurrencyDetailed(item.price)}</Badge>
+                      ) : (
+                        <Badge className="bg-destructive text-white font-black px-4 py-1.5 shadow-xl border-none rounded-full text-[8px] uppercase flex items-center gap-1">
+                          <AlertCircle className="h-3 w-3" /> Sin Existencias
+                        </Badge>
+                      )}
+                    </div>
                   </div>
                   <CardContent className="p-4 md:p-6 bg-white">
                     <p className="font-black text-sm text-slate-900 uppercase tracking-tight line-clamp-1">{item.name}</p>
@@ -293,12 +316,12 @@ export default function POSPage() {
         <CardContent className="flex-1 p-0 min-h-[300px] lg:min-h-0">
           <ScrollArea className="h-full">
             <div className="p-6 md:p-8 bg-slate-900 mx-4 md:mx-8 mt-6 md:mt-8 rounded-[1.8rem] text-white space-y-4 relative overflow-hidden">
-               <div className="flex items-center gap-3 relative z-10"><BrainCircuit className="h-5 w-5 text-primary" /><span className="text-[9px] font-black uppercase tracking-widest text-primary">Asistente Mesero</span></div>
-               <p className="text-[10px] md:text-[11px] font-bold italic text-slate-300 relative z-10">
+               <div className="flex items-center gap-3 relative z-10"><BrainCircuit className="h-5 w-5 text-primary" /><span className="text-[9px] font-black uppercase tracking-widest text-primary">Auditor de Cocina</span></div>
+               <div className="text-[10px] md:text-[11px] font-bold italic text-slate-300 relative z-10">
                  {selectedCustomer 
                    ? `"Huésped ${selectedCustomer.name}: Recomendación de upselling enviada a tu terminal."` 
-                   : `"Asigna una mesa y añade platos para comenzar el servicio técnico."`}
-               </p>
+                   : `"Asigna una mesa y añade platos. La IA verifica insumos automáticamente."`}
+               </div>
             </div>
             {cart.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-20 md:py-32 opacity-30 text-slate-200">
@@ -400,11 +423,11 @@ export default function POSPage() {
               
               <div className="grid grid-cols-2 gap-4 font-black">
                 <div>
-                  <span className="opacity-40 uppercase block text-[8px]">Ubicación</span>
+                  <div className="opacity-40 uppercase block text-[8px]">Ubicación</div>
                   <span className="text-3xl tracking-tighter text-slate-900">MESA #{selectedTable}</span>
                 </div>
                 <div className="text-right">
-                  <span className="opacity-40 uppercase block text-[8px]">Responsable</span>
+                  <div className="opacity-40 uppercase block text-[8px]">Responsable</div>
                   <span className="text-xs truncate block text-primary uppercase">{user?.displayName || user?.email?.split('@')[0]}</span>
                 </div>
               </div>

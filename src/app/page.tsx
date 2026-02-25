@@ -80,9 +80,9 @@ export default function Dashboard() {
               className="pl-12 bg-slate-50 border-slate-100 h-14 rounded-[1.5rem] shadow-none font-medium focus:ring-primary/20" 
             />
           </div>
-          <Button variant="ghost" size="icon" className="rounded-[1.5rem] bg-slate-50 h-14 w-14 border border-slate-100 shrink-0">
+          <button className="rounded-[1.5rem] bg-slate-50 h-14 w-14 border border-slate-100 shrink-0 flex items-center justify-center">
             <Bell className="h-6 w-6 text-slate-500" />
-          </Button>
+          </button>
         </div>
       </div>
 
@@ -228,9 +228,9 @@ export default function Dashboard() {
                 <Badge className="bg-primary text-white font-black text-[10px] px-4 py-1 rounded-full uppercase tracking-widest">Tutorial Aurora</Badge>
               </div>
               <DialogTitle className="text-3xl font-black uppercase tracking-tighter">Bienvenido a la Élite</DialogTitle>
-              <DialogDescription className="text-slate-400 text-sm font-bold italic mt-4 leading-relaxed">
+              <div className="text-slate-400 text-sm font-bold italic mt-4 leading-relaxed">
                 "Soy Cero. He diseñado este recorrido para que domines Aurora V3.0 en menos de 5 minutos. ¿Comenzamos la auditoría guiada?"
-              </DialogDescription>
+              </div>
             </DialogHeader>
           </div>
           
