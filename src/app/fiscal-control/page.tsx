@@ -14,7 +14,9 @@ import {
   Banknote,
   CreditCard,
   Smartphone,
-  TrendingUp
+  TrendingUp,
+  ClipboardCheck,
+  PackageCheck
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { 
@@ -35,7 +37,7 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { useLanguage } from "@/context/language-context"
 import { useCollection, useFirestore, useUser, useMemoFirebase } from "@/firebase"
-import { collection, query, orderBy, addDoc, getDocs, where } from "firebase/firestore"
+import { collection, query, orderBy, addDoc, getDocs, where, doc } from "firebase/firestore"
 import { format } from "date-fns"
 import { es, enUS } from "date-fns/locale"
 import { 
@@ -48,34 +50,55 @@ import {
 } from "@/components/ui/dialog"
 import { useToast } from "@/hooks/use-toast"
 import { cn, formatCurrencyDetailed } from "@/lib/utils"
+import { useRouter } from "next/navigation"
 
 export default function FiscalControlPage() {
   const { t, language } = useLanguage()
   const db = useFirestore()
   const { user } = useUser()
   const { toast } = useToast()
+  const router = useRouter()
   
   const [generating, setGenerating] = useState<string | null>(null)
   const [reportPreview, setReportPreview] = useState<any | null>(null)
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
+  const [isClosureSuccessOpen, setIsClosureSuccessOpen] = useState(false)
+
+  const emailLower = user?.email?.toLowerCase();
+  const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
+
+  const userProfileRef = useMemoFirebase(() => {
+    if (!db || !user?.email) return null;
+    return doc(db, "users", user.email.toLowerCase());
+  }, [db, user?.email]);
+
+  const { data: profile } = useDoc(userProfileRef);
+
+  const effectiveBusinessId = profile?.businessId || (isSuperUser ? 'matu' : null);
+  const effectiveVenueName = profile?.assignedVenue || 'Sede Central';
 
   // Listen to today's invoices for real-time dashboard
   const today = new Date()
   today.setHours(0, 0, 0, 0)
   
   const todayInvoicesRef = useMemoFirebase(() => {
-    if (!db) return null
+    if (!db || !effectiveBusinessId) return null
     return query(
       collection(db, "invoices"),
+      where("businessId", "==", effectiveBusinessId),
       where("timestamp", ">=", today.toISOString()),
       orderBy("timestamp", "desc")
     )
-  }, [db])
+  }, [db, effectiveBusinessId])
 
   const fiscalReportsRef = useMemoFirebase(() => {
-    if (!db) return null
-    return query(collection(db, "fiscal_reports"), orderBy("timestamp", "desc"))
-  }, [db])
+    if (!db || !effectiveBusinessId) return null
+    return query(
+      collection(db, "fiscal_reports"), 
+      where("businessId", "==", effectiveBusinessId),
+      orderBy("timestamp", "desc")
+    )
+  }, [db, effectiveBusinessId])
 
   const { data: todayInvoices, isLoading: invoicesLoading } = useCollection(todayInvoicesRef)
   const { data: reports, isLoading: reportsLoading } = useCollection(fiscalReportsRef)
@@ -96,7 +119,7 @@ export default function FiscalControlPage() {
   }, [todayInvoices])
 
   const generateReport = async (type: 'X' | 'Z') => {
-    if (!db || !user) return
+    if (!db || !user || !effectiveBusinessId) return
     
     setGenerating(type)
     try {
@@ -116,7 +139,10 @@ export default function FiscalControlPage() {
           card: stats.card,
           digital: stats.digital
         },
-        generatedBy: user.email || 'System'
+        generatedBy: user.email || 'System',
+        businessId: effectiveBusinessId,
+        venueId: effectiveBusinessId,
+        assignedVenue: effectiveVenueName
       }
 
       setReportPreview(reportData)
@@ -124,7 +150,7 @@ export default function FiscalControlPage() {
       
       toast({
         title: `Auditoría ${type} Iniciada`,
-        description: "Los montos han sido calculados por el núcleo fiscal.",
+        description: "Los montos han sido consolidados por Cero AI.",
       })
 
     } catch (error) {
@@ -149,6 +175,9 @@ export default function FiscalControlPage() {
         description: `El Cierre ${reportPreview.type} ha sido registrado con éxito.`,
       })
       setIsPreviewOpen(false)
+      if (reportPreview.type === 'Z') {
+        setIsClosureSuccessOpen(true)
+      }
     } catch (error) {
       console.error(error)
     }
@@ -160,9 +189,9 @@ export default function FiscalControlPage() {
         <div>
           <h1 className="text-2xl font-black tracking-tighter text-slate-900 uppercase flex items-center gap-4">
             <FileText className="h-8 w-8 text-primary" />
-            {t.nav.fiscalControl}
+            Control Fiscal • {effectiveVenueName}
           </h1>
-          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Auditoría de ingresos y conciliación de caja.</p>
+          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Gestión de cierres diarios y auditoría de ingresos.</p>
         </div>
         <div className="flex gap-3">
           <Button 
@@ -189,7 +218,7 @@ export default function FiscalControlPage() {
         <Card className="bg-slate-900 text-white border-none shadow-2xl rounded-[2.5rem] p-2 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-32 h-32 bg-primary/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
           <CardHeader className="pb-2">
-            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Recaudado Hoy (Bruto)</CardTitle>
+            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Recaudado Hoy (Sede)</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-5xl font-black text-primary tracking-tighter">
@@ -197,7 +226,7 @@ export default function FiscalControlPage() {
             </div>
             <div className="flex items-center gap-2 mt-4 text-[9px] font-black uppercase text-emerald-400 tracking-widest">
               <TrendingUp className="h-3 w-3" /> 
-              Sincronización Activa
+              Sincronización Cloud Activa
             </div>
           </CardContent>
         </Card>
@@ -230,11 +259,11 @@ export default function FiscalControlPage() {
 
         <Card className="bg-slate-50 border-slate-100 shadow-xl rounded-[2.5rem] p-2">
           <CardHeader className="pb-2">
-            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Tickets Emitidos</CardTitle>
+            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Documentos Emitidos</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-5xl font-black text-slate-900 tracking-tighter">{stats.count}</div>
-            <p className="text-[9px] mt-4 text-muted-foreground font-black uppercase tracking-tight italic">Auditado por Cero: Sin discrepancias.</p>
+            <p className="text-[9px] mt-4 text-muted-foreground font-black uppercase tracking-tight italic">Facturación validada por Cero AI.</p>
           </CardContent>
         </Card>
       </div>
@@ -254,14 +283,14 @@ export default function FiscalControlPage() {
                 <TableHead className="font-black text-[10px] uppercase tracking-widest">Fecha y Hora</TableHead>
                 <TableHead className="text-right font-black text-[10px] uppercase tracking-widest">Tickets</TableHead>
                 <TableHead className="text-right font-black text-[10px] uppercase tracking-widest">Base Imponible</TableHead>
-                <TableHead className="text-right font-black text-[10px] uppercase tracking-widest px-10">Total Recaudado</TableHead>
+                <TableHead className="text-right font-black text-[10px] uppercase tracking-widest px-10">Total Bruto</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {reportsLoading ? (
                 <TableRow><TableCell colSpan={5} className="text-center py-24"><Loader2 className="h-10 w-10 animate-spin mx-auto text-primary"/></TableCell></TableRow>
               ) : !reports || reports.length === 0 ? (
-                <TableRow><TableCell colSpan={5} className="text-center py-24 text-slate-400 font-bold italic">No hay reportes de cierre generados.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={5} className="text-center py-32 text-slate-400 font-bold italic">No hay registros de cierre fiscal.</TableCell></TableRow>
               ) : (
                 reports.map((report) => (
                   <TableRow key={report.id} className="hover:bg-slate-50/50 border-b border-slate-50">
@@ -303,7 +332,7 @@ export default function FiscalControlPage() {
             <div className="bg-slate-50 p-8 rounded-3xl border border-slate-100 font-mono text-[11px] space-y-4 shadow-inner">
               <div className="text-center border-b border-slate-200 border-dashed pb-6 mb-6">
                 <p className="font-black uppercase tracking-[0.3em] text-slate-900">AURORA OPERATING SYSTEM</p>
-                <p className="text-[9px] opacity-60 uppercase mt-1">Sede Central • Auditoría V3.0</p>
+                <p className="text-[9px] opacity-60 uppercase mt-1">{effectiveVenueName} • Cierre V3.0</p>
               </div>
               
               <div className="flex justify-between font-black">
@@ -336,11 +365,11 @@ export default function FiscalControlPage() {
                 </div>
                 <div className="h-px bg-slate-200 border-dashed w-full my-2" />
                 <div className="flex justify-between font-bold">
-                  <span>VENTAS NETAS:</span>
+                  <span>BASE IMPONIBLE:</span>
                   <span>{formatCurrencyDetailed(reportPreview?.totalNet || 0)}</span>
                 </div>
                 <div className="flex justify-between text-primary font-black">
-                  <span>IVA CALCULADO (15%):</span>
+                  <span>IMPUESTOS (15%):</span>
                   <span>{formatCurrencyDetailed(reportPreview?.totalTax || 0)}</span>
                 </div>
               </div>
@@ -359,7 +388,7 @@ export default function FiscalControlPage() {
               <div className="p-5 bg-orange-50 border border-orange-100 rounded-2xl flex items-start gap-4 shadow-sm">
                 <AlertCircle className="h-5 w-5 text-orange-600 shrink-0 mt-0.5" />
                 <p className="text-[10px] text-orange-800 font-black leading-relaxed uppercase">
-                  Atención: El Reporte Z bloquea la facturación del turno actual y resetea los contadores para la siguiente jornada fiscal.
+                  Atención: El Reporte Z bloquea la facturación del turno actual y prepara el motor de inventario para la auditoría de cierre.
                 </p>
               </div>
             )}
@@ -371,6 +400,45 @@ export default function FiscalControlPage() {
               <CheckCircle2 className="mr-3 h-5 w-5" /> Confirmar Cierre
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Closure Success Dialog (Inventory Trigger) */}
+      <Dialog open={isClosureSuccessOpen} onOpenChange={setIsClosureSuccessOpen}>
+        <DialogContent className="max-w-md rounded-[2.5rem] p-10 bg-white border-none shadow-2xl">
+          <div className="text-center space-y-6">
+            <div className="h-20 w-20 bg-emerald-500 text-white rounded-full mx-auto flex items-center justify-center shadow-xl">
+              <ShieldCheck className="h-10 w-10" />
+            </div>
+            <div className="space-y-2">
+              <h2 className="text-2xl font-black uppercase tracking-tighter text-slate-900">Jornada Cerrada</h2>
+              <p className="text-xs font-bold text-slate-400 italic">Cero AI ha consolidado las ventas fiscales de {effectiveVenueName}.</p>
+            </div>
+            
+            <div className="bg-slate-900 p-6 rounded-3xl text-white space-y-4 shadow-2xl relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-24 h-24 bg-primary/10 rounded-full blur-2xl" />
+              <div className="flex items-center gap-3"><BrainCircuit className="h-5 w-5 text-primary" /><span className="text-[9px] font-black uppercase tracking-widest text-primary">Protocolo de Salida</span></div>
+              <p className="text-[11px] font-black italic text-slate-300 text-left leading-relaxed">
+                "He organizado el reporte de consumos diarios. Por favor, imprime la checklist para la auditoría física del almacén antes de terminar el turno."
+              </p>
+            </div>
+
+            <div className="grid gap-3 pt-4">
+              <Button 
+                className="h-14 bg-primary hover:bg-primary/90 rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20 flex gap-3"
+                onClick={() => router.push('/reports')}
+              >
+                <ClipboardCheck className="h-5 w-5" /> Generar Checklist de Inventario
+              </Button>
+              <Button 
+                variant="outline" 
+                className="h-14 rounded-2xl font-black text-[10px] uppercase tracking-widest"
+                onClick={() => setIsClosureSuccessOpen(false)}
+              >
+                Cerrar y Salir
+              </Button>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
     </div>
