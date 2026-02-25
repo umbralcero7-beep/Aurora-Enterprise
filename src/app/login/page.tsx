@@ -6,7 +6,6 @@ import { useAuth, useFirestore } from '@/firebase';
 import { 
   signInWithEmailAndPassword, 
   createUserWithEmailAndPassword,
-  sendPasswordResetEmail,
   setPersistence,
   browserLocalPersistence
 } from 'firebase/auth';
@@ -15,13 +14,9 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { 
   AlertCircle, 
-  Lock, 
   Loader2, 
-  User as UserIcon, 
-  Globe, 
-  ShieldCheck, 
-  Sparkles,
-  ChevronDown
+  ChevronDown,
+  Infinity
 } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
@@ -61,9 +56,9 @@ export default function LoginPage() {
     } catch (err: any) {
       console.error("Firebase Auth Error:", err.code);
       if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
-        setError("Credenciales no válidas. Si es tu primera vez, ¿ya creaste tu cuenta en 'Registrarse'?");
+        setError(language === 'es' ? "Credenciales no válidas. ¿Ya tienes cuenta?" : "Invalid credentials. Do you have an account?");
       } else {
-        setError(`Error (${err.code}): Intenta de nuevo.`);
+        setError(`Error: ${err.code}`);
       }
     } finally {
       setLoading(false);
@@ -84,155 +79,135 @@ export default function LoginPage() {
       const isSuperUser = emailLower === 'umbralcero7@gmail.com';
 
       if (!userDoc.exists() && !isSuperUser) {
-        setError("Este correo no está en la lista blanca de Aurora. Contacta a soporte.");
+        setError(language === 'es' ? "Este correo no está en la lista blanca." : "This email is not whitelisted.");
         setLoading(false);
         return;
       }
 
       await createUserWithEmailAndPassword(auth, emailLower, password);
-      toast({ title: "Umbral Cruzado", description: "Bienvenido a Aurora." });
+      toast({ title: "Acceso Concedido", description: "Bienvenido a Aurora." });
       router.push('/');
     } catch (err: any) {
-      setError(`Error al registrarse: ${err.message}`);
+      setError(`Error: ${err.message}`);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center bg-[#020804] relative overflow-hidden font-body">
-      {/* Aurora Boreal Dynamic Background */}
+    <div className="min-h-screen w-full flex flex-col items-center justify-center bg-[#050b1a] relative overflow-hidden font-body">
+      {/* Background Aurora Effect */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-[-20%] right-[-10%] w-[1000px] h-[1000px] bg-emerald-900/20 rounded-full blur-[160px] animate-pulse" />
-        <div className="absolute bottom-[-20%] left-[-10%] w-[900px] h-[900px] bg-indigo-950/30 rounded-full blur-[140px] animate-pulse delay-700" />
-        <div className="absolute top-1/4 left-1/3 w-[600px] h-[600px] bg-violet-900/10 rounded-full blur-[120px] animate-pulse delay-1000" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(16,185,129,0.02)_0%,transparent_80%)]" />
+        <div className="absolute -top-[10%] -left-[10%] w-[120%] h-[120%] bg-[radial-gradient(circle_at_50%_50%,#1a237e_0%,#050b1a_70%)] opacity-50" />
+        <div className="absolute top-[20%] left-[-20%] w-[150%] h-[150%] bg-[conic-gradient(from_230deg_at_50%_50%,transparent_0%,rgba(40,53,147,0.15)_20%,transparent_40%)] blur-3xl animate-pulse" />
+        <div className="absolute bottom-[-20%] right-[-10%] w-[100%] h-[100%] bg-[radial-gradient(circle_at_70%_70%,rgba(106,27,154,0.1)_0%,transparent_60%)]" />
       </div>
 
-      {/* Language Selector Top Right */}
-      <div className="absolute top-8 right-8 z-50">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="text-white/40 hover:text-white hover:bg-white/5 gap-2 text-[10px] font-black uppercase tracking-widest">
-              <Globe className="h-3 w-3" />
-              {language === 'es' ? 'Español' : 'English'}
-              <ChevronDown className="h-3 w-3" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="bg-[#0a1a0f] border-white/10 text-white rounded-xl shadow-2xl">
-            <DropdownMenuItem onClick={() => setLanguage('es')} className="font-bold text-xs hover:bg-emerald-900/30 focus:bg-emerald-900/30 cursor-pointer">Español</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setLanguage('en')} className="font-bold text-xs hover:bg-emerald-900/30 focus:bg-emerald-900/30 cursor-pointer">English</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-
-      <div className="w-full max-w-[440px] p-12 mx-4 rounded-[48px] bg-white/[0.03] backdrop-blur-3xl border border-white/10 shadow-[0_40px_120px_rgba(0,0,0,0.6)] relative z-10 animate-in fade-in zoom-in-95 duration-1000">
-        <div className="text-center mb-12">
-          <div className="flex justify-center mb-6">
-            <div className="h-16 w-16 bg-emerald-500/10 rounded-3xl flex items-center justify-center border border-emerald-500/20 shadow-[0_0_30px_rgba(16,185,129,0.1)]">
-              <Sparkles className="h-8 w-8 text-emerald-400" />
-            </div>
+      <div className="relative z-10 w-full max-w-[400px] px-6 flex flex-col items-center">
+        {/* Logo Section */}
+        <div className="flex flex-col items-center mb-10">
+          <div className="h-20 w-20 bg-white rounded-full flex items-center justify-center mb-4 shadow-[0_0_30px_rgba(255,255,255,0.2)]">
+            <svg viewBox="0 0 24 24" fill="none" className="w-14 h-14 text-[#050b1a]">
+              <path d="M12 2L13.5 8.5L20 10L13.5 11.5L12 18L10.5 11.5L4 10L10.5 8.5L12 2Z" fill="currentColor" />
+              <path d="M12 5L12.8 9.2L17 10L12.8 10.8L12 15L11.2 10.8L7 10L11.2 9.2L12 5Z" fill="white" />
+              <circle cx="12" cy="10" r="0.5" fill="currentColor" />
+              <path d="M12 2L12.5 7L17.5 7.5L12.5 8L12 13L11.5 8L6.5 7.5L11.5 7L12 2Z" fill="currentColor" className="opacity-20" />
+            </svg>
           </div>
-          <h1 className="text-6xl font-michroma tracking-[0.25em] text-white uppercase italic drop-shadow-[0_0_20px_rgba(16,185,129,0.4)]">
-            AURORA
-          </h1>
-          <p className="text-[10px] font-bold tracking-[0.4em] text-emerald-400/40 uppercase mt-2">
-            Inteligencia Híbrida
-          </p>
+          <h1 className="text-5xl font-michroma text-white tracking-widest">Aurora</h1>
         </div>
 
-        {error && (
-          <Alert variant="destructive" className="bg-red-500/10 border-red-500/20 text-red-200 mb-8 rounded-2xl">
-            <AlertCircle className="h-4 w-4" />
-            <AlertDescription className="text-xs font-medium">{error}</AlertDescription>
-          </Alert>
-        )}
+        {/* Login Card */}
+        <div className="w-full bg-[#0d1117] border border-white/5 rounded-3xl p-8 shadow-2xl backdrop-blur-md">
+          <h2 className="text-xl font-bold text-white text-center mb-8">
+            {showRegister ? (language === 'es' ? 'Crear cuenta' : 'Create account') : (language === 'es' ? 'Inicia sesión' : 'Sign in')}
+          </h2>
 
-        <form onSubmit={showRegister ? handleRegister : handleEmailLogin} className="space-y-6">
-          <div className="space-y-4">
-            <div className="relative group">
-              <UserIcon className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-emerald-400/10 group-focus-within:text-emerald-400 transition-colors" />
-              <Input 
-                type="email" 
-                placeholder={language === 'es' ? "Usuario / Correo" : "User / Email"} 
-                className="pl-12 h-14 bg-black/40 border-white/5 text-white placeholder:text-white/10 rounded-2xl focus:border-emerald-500/40 focus:ring-0 transition-all text-sm"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-            </div>
-            <div className="relative group">
-              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-emerald-400/10 group-focus-within:text-emerald-400 transition-colors" />
+          {error && (
+            <Alert variant="destructive" className="bg-red-500/10 border-red-500/20 text-red-200 mb-6 py-2">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription className="text-xs">{error}</AlertDescription>
+            </Alert>
+          )}
+
+          <form onSubmit={showRegister ? handleRegister : handleEmailLogin} className="space-y-4">
+            <Input 
+              type="email" 
+              placeholder={language === 'es' ? "Usuario o correo electrónico" : "User or email address"} 
+              className="h-12 bg-[#161b22] border-white/10 text-white placeholder:text-white/30 rounded-xl"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+            <div className="space-y-2">
               <Input 
                 type="password" 
                 placeholder={language === 'es' ? "Contraseña" : "Password"}
-                className="pl-12 h-14 bg-black/40 border-white/5 text-white placeholder:text-white/10 rounded-2xl focus:border-emerald-500/40 focus:ring-0 transition-all text-sm"
+                className="h-12 bg-[#161b22] border-white/10 text-white placeholder:text-white/30 rounded-xl"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
               />
-            </div>
-          </div>
-
-          <Button 
-            type="submit" 
-            className="w-full h-14 bg-gradient-to-br from-emerald-600 via-emerald-800 to-indigo-950 text-white hover:brightness-110 rounded-2xl font-black text-xs uppercase tracking-[0.2em] shadow-[0_15px_40px_rgba(6,78,59,0.4)] transition-all active:scale-[0.98]" 
-            disabled={loading}
-          >
-            {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : (showRegister ? (language === 'es' ? "Crear Identidad" : "Create Identity") : (language === 'es' ? "Ingresar" : "Sign In"))}
-          </Button>
-
-          <div className="flex flex-col gap-4 mt-8">
-            <div className="relative flex items-center">
-              <div className="flex-grow border-t border-white/5"></div>
-              <span className="flex-shrink mx-4 text-[9px] font-black text-white/10 uppercase tracking-widest">{language === 'es' ? 'O continuar con' : 'Or continue with'}</span>
-              <div className="flex-grow border-t border-white/5"></div>
+              {!showRegister && (
+                <div className="flex justify-end">
+                  <button type="button" className="text-[10px] text-white/40 hover:text-white transition-colors">
+                    {language === 'es' ? 'Olvidé mi contraseña' : 'Forgot my password'}
+                  </button>
+                </div>
+              )}
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <Button variant="outline" className="h-12 bg-black/20 border-white/5 hover:bg-white/5 text-[9px] font-black uppercase tracking-widest rounded-xl text-white/50">
-                Google
-              </Button>
-              <Button variant="outline" className="h-12 bg-black/20 border-white/5 hover:bg-white/5 text-[9px] font-black uppercase tracking-widest rounded-xl text-white/50">
-                Microsoft
-              </Button>
-            </div>
-          </div>
-
-          <div className="flex justify-between items-center px-2 pt-4">
-            <button 
-              type="button" 
-              className="text-[9px] font-black uppercase tracking-widest text-white/20 hover:text-emerald-400 transition-colors"
+            <Button 
+              type="submit" 
+              className="w-full h-12 bg-[#1a8a8a] hover:bg-[#167a7a] text-white rounded-xl font-bold text-base transition-all mt-4" 
+              disabled={loading}
             >
-              {language === 'es' ? '¿Olvidaste tu clave?' : 'Forgot password?'}
-            </button>
-            <button 
-              type="button" 
-              onClick={() => setShowRegister(!showRegister)}
-              className="text-[9px] font-black uppercase tracking-widest text-emerald-400/40 hover:text-emerald-400 transition-colors"
-            >
-              {showRegister ? (language === 'es' ? 'Ya tengo cuenta' : 'I have an account') : (language === 'es' ? 'Crear cuenta' : 'Create account')}
-            </button>
-          </div>
-        </form>
+              {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : (showRegister ? (language === 'es' ? "Registrarse" : "Sign Up") : (language === 'es' ? "Ingresar" : "Sign In"))}
+            </Button>
 
-        <div className="mt-12 pt-8 border-t border-white/5 text-center space-y-4">
-          <p className="text-[10px] text-white/30 font-medium italic">
-            "Aurora: transforma tu negocio con claridad y poder."
-          </p>
-          <div className="flex items-center justify-center gap-2 text-[8px] font-black text-emerald-400/20 uppercase tracking-[0.2em]">
-            <ShieldCheck className="h-3 w-3" />
-            Conexión Segura Umbral
-          </div>
+            <div className="relative flex items-center py-4">
+              <div className="flex-grow border-t border-white/10"></div>
+              <span className="flex-shrink mx-4 text-white/40"><Infinity className="h-4 w-4" /></span>
+              <div className="flex-grow border-t border-white/10"></div>
+            </div>
+
+            <Button 
+              variant="outline" 
+              className="w-full h-12 bg-[#161b22] border-white/5 text-white/80 hover:bg-white/5 rounded-xl text-sm font-medium"
+            >
+              {language === 'es' ? 'Iniciar con Microsoft' : 'Sign in with Microsoft'}
+            </Button>
+
+            <div className="flex justify-between items-center mt-8 pt-4">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="h-8 px-2 bg-transparent hover:bg-white/5 text-white/60 text-xs border border-white/10 rounded-lg">
+                    {language === 'es' ? 'Español' : 'English'}
+                    <ChevronDown className="ml-1 h-3 w-3" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="bg-[#0d1117] border-white/10 text-white">
+                  <DropdownMenuItem onClick={() => setLanguage('es')}>Español</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setLanguage('en')}>English</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              <button 
+                type="button" 
+                onClick={() => setShowRegister(!showRegister)}
+                className="text-xs font-medium text-[#1a8a8a] hover:underline"
+              >
+                {showRegister ? (language === 'es' ? 'Ya tengo cuenta' : 'I have an account') : (language === 'es' ? 'Crear cuenta' : 'Create account')}
+              </button>
+            </div>
+          </form>
         </div>
-      </div>
 
-      <div className="absolute bottom-10 w-full text-center">
-        <p className="text-[9px] font-black uppercase tracking-[0.6em] text-white/10">
-          AURORA OS • PRODUCTO DE UMBRAL CERO
+        {/* Footer Text */}
+        <p className="mt-12 text-sm text-white/80 text-center font-medium leading-relaxed max-w-[280px]">
+          {language === 'es' ? 'Aurora: transforma tu negocio con claridad y poder' : 'Aurora: transform your business with clarity and power'}
         </p>
       </div>
     </div>
   );
 }
-
