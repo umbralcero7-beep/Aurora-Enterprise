@@ -58,8 +58,10 @@ export function AppSidebar() {
   const { user } = useUser()
   const { language, setLanguage, t } = useLanguage()
   const [isOnline, setIsOnline] = React.useState<boolean | null>(null)
+  const [mounted, setMounted] = React.useState(false)
 
   React.useEffect(() => {
+    setMounted(true)
     setIsOnline(navigator.onLine)
     const handleStatus = () => setIsOnline(navigator.onLine)
     window.addEventListener('online', handleStatus)
@@ -174,6 +176,8 @@ export function AppSidebar() {
     navigation.filter(item => item.roles.includes(role) || role === 'SUPPORT'),
     [navigation, role]
   );
+
+  if (!mounted) return null;
 
   return (
     <Sidebar collapsible="icon" className="border-r border-slate-100 bg-white">

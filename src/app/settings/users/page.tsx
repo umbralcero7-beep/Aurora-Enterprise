@@ -81,18 +81,20 @@ export default function UserManagementPage() {
       const email = emailInput.toLowerCase().trim();
       const userRef = doc(db, 'users', email);
       
+      const venueName = businessId === 'matu' ? 'Matu' : 'La Llama al Rojo';
+
       await setDoc(userRef, {
         email: email,
         displayName: displayName || email.split('@')[0],
         role: role,
         businessId: businessId,
-        assignedVenue: businessId === 'matu' ? 'Matu' : 'La Llama al Rojo',
+        assignedVenue: venueName,
         updatedAt: serverTimestamp(),
       }, { merge: true });
 
       toast({
         title: "Autorización Exitosa",
-        description: `El perfil para ${businessId === 'matu' ? 'Matu' : 'La Llama al Rojo'} ha sido calibrado.`,
+        description: `El perfil para ${venueName} ha sido calibrado.`,
       });
       
       setIsOpen(false);

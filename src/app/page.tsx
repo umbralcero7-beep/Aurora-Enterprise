@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { 
   BrainCircuit, 
   Search,
@@ -59,6 +59,13 @@ export default function Dashboard() {
   const router = useRouter();
   const { t } = useLanguage();
   const [showTutorial, setShowTutorial] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) return null;
 
   return (
     <div className="p-10 space-y-10 bg-white min-h-full max-w-[1400px] mx-auto font-body">
@@ -234,7 +241,7 @@ export default function Dashboard() {
           <div className="p-12 space-y-10">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               {[
-                { title: "Smart POS", desc: "Comandas rápidas vinculadas a CRM.", icon: ShoppingCart },
+                { title: "Comandas V3.0", desc: "Formulario rápido de servicio a cocina.", icon: ShoppingCart },
                 { title: "Deep ERP", desc: "Control de insumos y gastos de mantenimiento.", icon: Package },
                 { title: "Audit BI", desc: "Reportes expertos y Master Audit Excel.", icon: TrendingUp },
                 { title: "Cloud Sync", desc: "Sincronización multi-sede garantizada.", icon: RefreshCw }

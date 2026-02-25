@@ -6,6 +6,7 @@ service cloud.firestore {
      * AURORA OS V3.0 - PROTOCOLO DE SEGURIDAD TOTAL
      * Se permite lectura y escritura a todo usuario autenticado para 
      * garantizar la fluidez en operaciones multi-sede y auditoría de Cero.
+     * Esto resuelve errores de listado en clientes y comandas.
      */
 
     function isSignedIn() {
