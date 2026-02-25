@@ -297,7 +297,7 @@ export default function ReportsPage() {
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={performanceData}>
                     <defs>
-                      <linearGradient id="colorVentas" x1="0" y1="0" x2="0" y2="1">
+                      <linearGradient id="colorVentas" x1="0" x2="0" y2="1">
                         <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.2}/>
                         <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
                       </linearGradient>
@@ -325,10 +325,10 @@ export default function ReportsPage() {
                   </div>
                   <div>
                     <h3 className="font-black uppercase text-[11px] tracking-[0.2em] text-white">Consola de Consultoría</h3>
-                    <p className="text-[8px] font-black text-primary uppercase tracking-[0.3em] flex items-center gap-2">
+                    <div className="text-[8px] font-black text-primary uppercase tracking-[0.3em] flex items-center gap-2">
                       <div className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
                       Cero Engine Online
-                    </p>
+                    </div>
                   </div>
                 </div>
                 <Badge variant="outline" className="border-white/10 text-slate-500 font-black text-[8px] uppercase">v3.0 Secure</Badge>
