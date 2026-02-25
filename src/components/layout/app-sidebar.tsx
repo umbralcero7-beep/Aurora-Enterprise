@@ -20,7 +20,8 @@ import {
   Heart,
   Puzzle,
   RefreshCw,
-  Truck
+  Truck,
+  UtensilsCrossed
 } from "lucide-react"
 
 import {
@@ -93,6 +94,12 @@ export function AppSidebar() {
       title: t.nav.pos,
       url: "/pos",
       icon: ShoppingCart,
+      roles: ['ADMIN', 'WAITER', 'CASHIER', 'SUPPORT', 'RECEPTIONIST']
+    },
+    {
+      title: t.nav.menu,
+      url: "/menu",
+      icon: UtensilsCrossed,
       roles: ['ADMIN', 'WAITER', 'CASHIER', 'SUPPORT', 'RECEPTIONIST']
     },
     {

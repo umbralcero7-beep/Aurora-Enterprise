@@ -69,6 +69,7 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
           '/invoices': ['ADMIN', 'SUPPORT', 'CASHIER', 'FINANCE'],
           '/orders': ['ADMIN', 'SUPPORT', 'WAITER'],
           '/pos': ['ADMIN', 'SUPPORT', 'WAITER', 'CASHIER', 'RECEPTIONIST'],
+          '/menu': ['ADMIN', 'SUPPORT', 'WAITER', 'CASHIER', 'RECEPTIONIST', 'FINANCE', 'INVENTORY'],
         };
 
         const allowedRoles = restrictions[pathname];
