@@ -5,7 +5,6 @@ import {
   BrainCircuit, 
   Search,
   ShoppingCart,
-  Utensils,
   Bell,
   MoreVertical,
   Package
@@ -55,18 +54,18 @@ export default function Dashboard() {
   }, [db, user?.email]);
 
   const { data: profile } = useDoc(userProfileRef);
-  const roleDisplay = profile?.role === 'SUPPORT' || isSuperUser ? 'Soporte' : (profile?.role || 'Personal');
+  const roleDisplay = profile?.role === 'SUPPORT' || isSuperUser ? 'Soporte Técnico' : (profile?.role || 'Personal');
 
   return (
     <div className="p-10 space-y-10 bg-white min-h-full max-w-[1400px] mx-auto">
-      {/* Upper Navigation Bar */}
+      {/* Barra de Navegación Superior */}
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-3xl font-bold tracking-tight text-slate-900 font-michroma">{roleDisplay}</h1>
         <div className="flex items-center gap-4">
           <div className="relative w-80">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <Input 
-              placeholder="Bucovr..." 
+              placeholder="Buscar en el sistema..." 
               className="pl-10 bg-slate-50 border border-slate-100 h-12 rounded-2xl shadow-none focus-visible:ring-1 focus-visible:ring-primary/20" 
             />
           </div>
@@ -78,14 +77,14 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         
-        {/* Main Column */}
+        {/* Columna Principal */}
         <div className="lg:col-span-8 space-y-8">
           
-          {/* Top Metrics Row */}
+          {/* Fila de Métricas Superiores */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <Card className="shadow-sm border-slate-100 rounded-[2rem] p-4">
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-bold text-slate-900 uppercase tracking-tight">Valor de actives</CardTitle>
+                <CardTitle className="text-sm font-bold text-slate-900 uppercase tracking-tight">Valor de Activos</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="text-4xl font-bold text-slate-900 tracking-tighter">$1,200,000</div>
@@ -93,20 +92,20 @@ export default function Dashboard() {
             </Card>
             <Card className="shadow-sm border-slate-100 rounded-[2rem] p-4">
               <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-bold text-slate-900 uppercase tracking-tight">ROI de la iA</CardTitle>
+                <CardTitle className="text-sm font-bold text-slate-900 uppercase tracking-tight">ROI Proyectado</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-4xl font-bold text-slate-900 tracking-tighter">162 %</div>
+                <div className="text-4xl font-bold text-slate-900 tracking-tighter">162%</div>
               </CardContent>
             </Card>
           </div>
 
-          {/* ROI Analysis Chart */}
+          {/* Gráfico de Análisis ROI */}
           <Card className="shadow-sm border-slate-100 rounded-[2rem] p-8">
             <CardHeader className="p-0 pb-8">
               <CardTitle className="text-lg font-bold text-slate-900 flex items-center justify-between">
-                Analicia de ROI
-                <Badge variant="outline" className="text-[10px] font-black uppercase tracking-widest border-slate-200">En vivo</Badge>
+                Análisis de Rendimiento
+                <Badge variant="outline" className="text-[10px] font-black uppercase tracking-widest border-slate-200">En Tiempo Real</Badge>
               </CardTitle>
             </CardHeader>
             <CardContent className="h-[300px] w-full p-0">
@@ -130,14 +129,14 @@ export default function Dashboard() {
             </CardContent>
           </Card>
 
-          {/* Quick Access Grid */}
+          {/* Cuadrícula de Accesos Rápidos */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <Card 
               className="group cursor-pointer shadow-sm border-slate-100 rounded-[2rem] hover:bg-slate-50 transition-all p-4"
               onClick={() => router.push('/pos')}
             >
               <CardHeader className="pb-4">
-                <CardTitle className="text-sm font-bold text-slate-900 uppercase">Punto de Servicio (PBS)</CardTitle>
+                <CardTitle className="text-sm font-bold text-slate-900 uppercase tracking-tight">Punto de Venta (POS)</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="bg-slate-100 h-14 w-14 rounded-2xl flex items-center justify-center group-hover:bg-primary/10 transition-colors">
@@ -150,7 +149,7 @@ export default function Dashboard() {
               onClick={() => router.push('/inventory')}
             >
               <CardHeader className="pb-4">
-                <CardTitle className="text-sm font-bold text-slate-900 uppercase">Inaumos ERP</CardTitle>
+                <CardTitle className="text-sm font-bold text-slate-900 uppercase tracking-tight">Gestión de Insumos</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="bg-slate-100 h-14 w-14 rounded-2xl flex items-center justify-center group-hover:bg-secondary/10 transition-colors">
@@ -161,21 +160,21 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Sidebar Column */}
+        {/* Columna Lateral */}
         <div className="lg:col-span-4 space-y-8">
           
           {/* Tareas Checklist */}
           <Card className="shadow-sm border-slate-100 rounded-[2rem] p-6">
             <CardHeader className="pt-0">
-              <CardTitle className="text-lg font-bold text-slate-900">Tarces</CardTitle>
+              <CardTitle className="text-lg font-bold text-slate-900">Tareas Pendientes</CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
               {[
-                "Lubrar a ciienta",
-                "De gourəəno-",
-                "Euntor servicio",
-                "Eunta sertvirəë",
-                "b9 o-lo-zə oi-d-9019"
+                "Revisar inventario crítico",
+                "Autorizar cierres de caja",
+                "Auditar facturación electrónica",
+                "Sincronizar proveedores",
+                "Optimizar ingeniería de menú"
               ].map((task, i) => (
                 <div key={i} className="flex items-center space-x-4 group">
                   <Checkbox id={`task-${i}`} className="h-5 w-5 rounded-lg border-slate-200" />
@@ -190,10 +189,10 @@ export default function Dashboard() {
             </CardContent>
           </Card>
 
-          {/* Flujo de Cocina List */}
+          {/* Flujo de Cocina */}
           <Card className="shadow-sm border-slate-100 rounded-[2rem] p-6">
             <CardHeader className="pt-0 flex flex-row items-center justify-between">
-              <CardTitle className="text-lg font-bold text-slate-900">Flujo de Cociná</CardTitle>
+              <CardTitle className="text-lg font-bold text-slate-900">Flujo de Cocina</CardTitle>
               <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400">
                 <MoreVertical className="h-4 w-4" />
               </Button>
@@ -202,14 +201,14 @@ export default function Dashboard() {
               <ScrollArea className="h-[350px]">
                 <div className="space-y-8 px-6 pb-6">
                   {[
-                    { time: "12:16 PM", status: "Feddo", desc: "Faedio PMa" },
-                    { time: "19:10 PM", status: "Feddo", desc: "Faedio PMa" },
-                    { time: "12:08 PM", status: "Faddo", desc: "Faedio PMa" },
+                    { time: "12:15 PM", status: "Enviado", desc: "Pedido Mesa #4" },
+                    { time: "12:10 PM", status: "Preparando", desc: "Comanda #231" },
+                    { time: "12:05 PM", status: "Listo", desc: "Mesa #12" },
                   ].map((order, i) => (
                     <div key={i} className="flex flex-col space-y-1">
                       <div className="flex items-center justify-between">
                         <span className="text-sm font-bold text-slate-900">{order.time}</span>
-                        <span className="text-xs text-slate-400 font-medium">{order.status}</span>
+                        <Badge variant="ghost" className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">{order.status}</Badge>
                       </div>
                       <p className="text-xs text-slate-500">{order.desc}</p>
                     </div>
@@ -223,9 +222,9 @@ export default function Dashboard() {
           <div className="bg-primary/5 p-8 rounded-[2rem] border border-primary/10 flex items-start gap-5">
             <BrainCircuit className="h-7 w-7 text-primary shrink-0 mt-1" />
             <div className="space-y-2">
-              <p className="text-[10px] font-black text-primary uppercase tracking-[0.2em]">Insight IA Cero</p>
+              <p className="text-[10px] font-black text-primary uppercase tracking-[0.2em]">Sugerencia de Cero</p>
               <p className="text-sm text-slate-600 leading-relaxed font-medium">
-                La rotación de clientes VIP ha aumentado un 12%. Sugiero ajustar el stock de bebidas premium.
+                La rotación de insumos premium ha aumentado un 12%. Sugiero revisar los niveles de stock de seguridad.
               </p>
             </div>
           </div>

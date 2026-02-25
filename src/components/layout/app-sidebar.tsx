@@ -70,13 +70,14 @@ export function AppSidebar() {
 
   const navigation = [
     {
-      title: "Seporter",
+      title: "Reportes",
       url: "/reports",
       icon: Home,
       roles: ['ADMIN', 'SUPPORT', 'FINANCE']
     },
     {
-      title: "Aurorâ Nub",
+      title: "Dashboard",
+      subtitle: "Vista General",
       url: "/",
       icon: LayoutDashboard,
       roles: ['ADMIN', 'SUPPORT', 'FINANCE', 'INVENTORY']
@@ -89,7 +90,7 @@ export function AppSidebar() {
     },
     {
       title: "Flujo de Cocina",
-      subtitle: "Mâchtá",
+      subtitle: "Comandas",
       url: "/orders",
       icon: Clock,
       roles: ['ADMIN', 'WAITER', 'SUPPORT']
@@ -101,20 +102,20 @@ export function AppSidebar() {
       roles: ['ADMIN', 'CASHIER', 'SUPPORT', 'FINANCE']
     },
     {
-      title: "Invoicos",
+      title: "Control Fiscal",
       url: "/fiscal-control",
       icon: FileText,
       roles: ['ADMIN', 'CASHIER', 'SUPPORT', 'FINANCE']
     },
     {
-      title: "Auron äcii de Demcùai",
-      subtitle: "Fìmu9",
+      title: "Gestión de Personal",
+      subtitle: "Autoridad",
       url: "/settings/users",
       icon: Users,
       roles: ['ADMIN', 'SUPPORT']
     },
     {
-      title: "Apàèss äîedales",
+      title: "Configuración",
       url: "/settings",
       icon: Settings,
       roles: ['ADMIN', 'SUPPORT']
