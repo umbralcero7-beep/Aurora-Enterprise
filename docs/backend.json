@@ -2,44 +2,57 @@
 {
   "entities": {
     "MenuItem": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "MenuItem",
       "type": "object",
-      "description": "Representa un plato o bebida disponible en la carta del restaurante.",
+      "description": "Plato o bebida del menú.",
       "properties": {
         "id": { "type": "string" },
-        "venueId": { "type": "string", "description": "ID de la sede a la que pertenece." },
-        "name": { "type": "string", "description": "Nombre del plato." },
-        "description": { "type": "string", "description": "Descripción de los ingredientes o preparación." },
-        "price": { "type": "number", "description": "Precio de venta al público." },
-        "category": { "type": "string", "description": "Categoría (Entradas, Fuertes, etc.)" },
-        "imageUrl": { "type": "string", "description": "URL de la imagen del plato." },
-        "available": { "type": "boolean", "description": "Si está disponible para la venta." },
+        "venueId": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "price": { "type": "number" },
+        "category": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "available": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["name", "price", "category", "venueId"]
     },
     "Supply": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Supply",
       "type": "object",
-      "description": "Representa materia prima o insumos de cocina (ERP).",
+      "description": "Materia prima o insumos de cocina.",
       "properties": {
         "id": { "type": "string" },
-        "venueId": { "type": "string", "description": "ID de la sede a la que pertenecen los insumos." },
+        "venueId": { "type": "string" },
         "name": { "type": "string" },
         "sku": { "type": "string" },
-        "price": { "type": "number", "description": "Costo de adquisición." },
-        "stock": { "type": "number", "description": "Cantidad disponible." },
-        "unit": { "type": "string", "description": "Unidad de medida (Kg, L, etc.)" },
+        "price": { "type": "number" },
+        "stock": { "type": "number" },
+        "unit": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["name", "sku", "price", "stock", "venueId"]
     },
+    "Expense": {
+      "title": "Expense",
+      "type": "object",
+      "description": "Registro de gastos, compras de herramientas o reparaciones.",
+      "properties": {
+        "id": { "type": "string" },
+        "venueId": { "type": "string" },
+        "description": { "type": "string" },
+        "amount": { "type": "number" },
+        "category": { "type": "string", "enum": ["Insumos", "Mantenimiento", "Herramientas", "Otros"] },
+        "date": { "type": "string", "format": "date-time" },
+        "registeredBy": { "type": "string" }
+      },
+      "required": ["description", "amount", "category", "venueId"]
+    },
     "Order": {
       "title": "Order",
       "type": "object",
-      "description": "Registro de comanda en el POS.",
+      "description": "Registro de pedido en mesa.",
       "properties": {
         "id": { "type": "string" },
         "venueId": { "type": "string" },
@@ -49,58 +62,15 @@
         "items": { "type": "array" },
         "createdAt": { "type": "string", "format": "date-time" }
       }
-    },
-    "Invoice": {
-      "title": "Invoice",
-      "type": "object",
-      "description": "Documento contable/fiscal emitido.",
-      "properties": {
-        "id": { "type": "string" },
-        "venueId": { "type": "string" },
-        "customerName": { "type": "string" },
-        "total": { "type": "number" },
-        "timestamp": { "type": "string", "format": "date-time" },
-        "invoiceType": { "type": "string" }
-      }
     }
   },
   "auth": {
     "providers": ["password"]
   },
   "firestore": {
-    "structure": [
-      {
-        "path": "/menu/{itemId}",
-        "definition": {
-          "entityName": "MenuItem",
-          "schema": { "$ref": "#/backend/entities/MenuItem" },
-          "description": "Colección de platos y bebidas para el POS."
-        }
-      },
-      {
-        "path": "/supplies/{supplyId}",
-        "definition": {
-          "entityName": "Supply",
-          "schema": { "$ref": "#/backend/entities/Supply" },
-          "description": "Colección de insumos y materia prima para el ERP."
-        }
-      },
-      {
-        "path": "/orders/{orderId}",
-        "definition": {
-          "entityName": "Order",
-          "schema": { "$ref": "#/backend/entities/Order" },
-          "description": "Historial de pedidos y comandas."
-        }
-      },
-      {
-        "path": "/invoices/{invoiceId}",
-        "definition": {
-          "entityName": "Invoice",
-          "schema": { "$ref": "#/backend/entities/Invoice" },
-          "description": "Registro de facturación fiscal y electrónica."
-        }
-      }
-    ]
+    "/menu/{itemId}": { "schema": { "$ref": "#/entities/MenuItem" }, "description": "Carta del restaurante." },
+    "/supplies/{supplyId}": { "schema": { "$ref": "#/entities/Supply" }, "description": "Inventario de insumos." },
+    "/expenses/{expenseId}": { "schema": { "$ref": "#/entities/Expense" }, "description": "Gastos y reparaciones." },
+    "/orders/{orderId}": { "schema": { "$ref": "#/entities/Order" }, "description": "Pedidos activos." }
   }
 }
