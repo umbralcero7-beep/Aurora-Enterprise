@@ -22,7 +22,8 @@ import {
   WifiOff,
   Store,
   ClipboardList,
-  Globe
+  Globe,
+  ShieldCheck
 } from "lucide-react"
 
 import {
@@ -83,7 +84,9 @@ export function AppSidebar() {
   const emailLower = user?.email?.toLowerCase();
   const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
   const role = profile?.role || (isSuperUser ? 'SUPPORT' : 'WAITER');
-  const venue = profile?.assignedVenue || "Aurora Sede Central";
+  const isSupport = role === 'SUPPORT' || isSuperUser;
+  
+  const venue = isSupport ? "Aurora Global HQ" : (profile?.assignedVenue || "Aurora Sede Central");
 
   const handleLogout = async () => {
     if (auth) {
@@ -180,7 +183,7 @@ export function AppSidebar() {
   ], [t, role])
 
   const filteredNavigation = React.useMemo(() => 
-    navigation.filter(item => item.roles.includes(role) || (role === 'SUPPORT' && item.roles.includes('SUPPORT'))),
+    navigation.filter(item => item.roles.includes(role)),
     [navigation, role]
   );
 
@@ -192,10 +195,10 @@ export function AppSidebar() {
         <Logo className="scale-75 md:scale-90" />
         <div className="flex items-center gap-2 bg-slate-50 px-3 md:px-4 py-1.5 rounded-full border border-slate-100 w-full justify-between group-data-[collapsible=icon]:hidden">
           <div className="flex items-center gap-2 overflow-hidden">
-            <Store className="h-3.5 w-3.5 text-primary shrink-0" />
+            {isSupport ? <ShieldCheck className="h-3.5 w-3.5 text-secondary shrink-0" /> : <Store className="h-3.5 w-3.5 text-primary shrink-0" />}
             <span className="text-[8px] md:text-[9px] font-black uppercase text-slate-900 truncate tracking-tighter">{venue}</span>
           </div>
-          {isSuperUser && <ChevronDown className="h-2.5 w-2.5 text-slate-300" />}
+          {isSupport && <ChevronDown className="h-2.5 w-2.5 text-slate-300" />}
         </div>
       </SidebarHeader>
       <SidebarContent className="px-2 pt-4 md:pt-6">
@@ -238,7 +241,7 @@ export function AppSidebar() {
           <SidebarMenuItem>
             <div className="flex items-center gap-3 p-2 bg-white rounded-xl md:rounded-2xl border border-slate-100 shadow-sm group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:border-none group-data-[collapsible=icon]:shadow-none">
               <Avatar className="h-8 w-8 md:h-10 md:w-10 border-2 border-white shadow-sm ring-1 ring-slate-100">
-                <AvatarFallback className={cn("text-white text-[10px] md:text-xs font-black uppercase", role === 'SUPPORT' ? 'bg-secondary' : 'bg-primary')}>
+                <AvatarFallback className={cn("text-white text-[10px] md:text-xs font-black uppercase", isSupport ? 'bg-secondary' : 'bg-primary')}>
                   {user?.displayName?.charAt(0).toUpperCase() || 'U'}
                 </AvatarFallback>
               </Avatar>

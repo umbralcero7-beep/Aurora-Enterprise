@@ -70,20 +70,23 @@ export default function CustomersPage() {
 
   const { data: profile } = useDoc(userProfileRef);
 
+  const isSupport = profile?.role === 'SUPPORT' || isSuperUser;
   const effectiveBusinessId = profile?.businessId || (isSuperUser ? 'matu' : null);
-  const effectiveVenueName = profile?.assignedVenue || (isSuperUser ? 'Matu' : 'Sede Central');
+  const effectiveVenueName = isSupport ? 'TODAS LAS SEDES' : (profile?.assignedVenue || 'Sede Central');
 
   const customersRef = useMemoFirebase(() => {
-    if (!db || !effectiveBusinessId) return null
+    if (!db) return null
+    if (isSupport) return query(collection(db, "customers"))
+    if (!effectiveBusinessId) return null
     return query(
       collection(db, "customers"), 
       where("businessId", "==", effectiveBusinessId)
     )
-  }, [db, effectiveBusinessId])
+  }, [db, effectiveBusinessId, isSupport])
 
   const { data: rawCustomers, isLoading } = useCollection(customersRef)
 
-  // Sort in memory to avoid missing index errors in Firestore
+  // Sort in memory
   const customers = rawCustomers ? [...rawCustomers].sort((a, b) => (a.name || "").localeCompare(b.name || "")) : [];
 
   const handleRegister = async () => {
@@ -101,11 +104,11 @@ export default function CustomersPage() {
         lastVisit: new Date().toISOString(),
         createdAt: new Date().toISOString(),
         businessId: effectiveBusinessId,
-        assignedVenue: effectiveVenueName,
+        assignedVenue: isSupport ? 'Asignado por Soporte' : effectiveVenueName,
         email: ""
       })
       
-      toast({ title: "Invitado Registrado", description: `${newName} ha sido añadido al CRM de ${effectiveVenueName}.` })
+      toast({ title: "Invitado Registrado", description: `${newName} ha sido añadido al CRM.` })
       setIsRegisterOpen(false)
       setNewName("")
     } catch (error) {
@@ -141,10 +144,10 @@ export default function CustomersPage() {
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-3 text-2xl font-black uppercase tracking-tighter text-slate-900">
                   <UserPlus className="h-6 w-6 text-primary" />
-                  Nueva Autoridad
+                  Nuevo Cliente
                 </DialogTitle>
                 <DialogDescription className="text-xs font-bold text-slate-400 italic">
-                  Ingresa el nombre para iniciar el rastreo en {effectiveVenueName}.
+                  Ingresa el nombre para iniciar el rastreo.
                 </DialogDescription>
               </DialogHeader>
               <div className="py-8 space-y-2">
@@ -217,7 +220,7 @@ export default function CustomersPage() {
                     <TableHead className="font-black text-[10px] uppercase tracking-widest py-6 px-10">Identidad</TableHead>
                     <TableHead className="font-black text-[10px] uppercase tracking-widest">Estatus CRM</TableHead>
                     <TableHead className="text-right font-black text-[10px] uppercase tracking-widest">Puntos</TableHead>
-                    <TableHead className="text-right font-black text-[10px] uppercase tracking-widest">Última Visita</TableHead>
+                    <TableHead className="text-right font-black text-[10px] uppercase tracking-widest">Sede</TableHead>
                     <TableHead className="text-right font-black text-[10px] uppercase tracking-widest px-10">Acción</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -225,7 +228,7 @@ export default function CustomersPage() {
                   {isLoading ? (
                     <TableRow><TableCell colSpan={5} className="text-center py-24"><Loader2 className="h-10 w-10 animate-spin mx-auto text-primary"/></TableCell></TableRow>
                   ) : filteredCustomers.length === 0 ? (
-                    <TableRow><TableCell colSpan={5} className="text-center py-24 text-slate-400 font-bold italic">No hay registros CRM en {effectiveVenueName}.</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={5} className="text-center py-24 text-slate-400 font-bold italic">No hay registros CRM.</TableCell></TableRow>
                   ) : (
                     filteredCustomers.map((c) => (
                       <TableRow key={c.id} className="hover:bg-slate-50/50 transition-colors border-b border-slate-50">
@@ -245,8 +248,8 @@ export default function CustomersPage() {
                           </Badge>
                         </TableCell>
                         <TableCell className="text-right font-black text-slate-900 text-lg tracking-tighter">{c.points || 0}</TableCell>
-                        <TableCell className="text-right font-black text-[10px] text-slate-400 uppercase">
-                          {c.lastVisit ? format(new Date(c.lastVisit), "dd/MM/yy") : "HOY"}
+                        <TableCell className="text-right font-black text-[9px] text-slate-400 uppercase">
+                          {c.assignedVenue || "---"}
                         </TableCell>
                         <TableCell className="text-right px-10">
                           <Button variant="ghost" size="icon" className="rounded-xl h-10 w-10 text-slate-200">
@@ -266,23 +269,9 @@ export default function CustomersPage() {
           <div className="bg-slate-900 p-8 rounded-[2.5rem] text-white space-y-6 shadow-2xl relative overflow-hidden">
              <div className="flex items-center gap-3"><BrainCircuit className="h-7 w-7 text-primary" /><h4 className="text-[10px] font-black uppercase tracking-[0.3em]">IA Cero Fidelidad</h4></div>
              <p className="text-[11px] font-black italic text-slate-300 leading-relaxed uppercase tracking-tight">
-               "Monitor de sede activo para {effectiveVenueName}. Registra a tus invitados para automatizar campañas de retorno táctico."
+               {isSupport ? '"Modo Súper Usuario: Supervisando lealtad en toda la red Aurora OS."' : `"Monitor de sede activo para ${effectiveVenueName}. Registra a tus invitados para automatizar campañas."`}
              </p>
           </div>
-
-          <Card className="rounded-[2.5rem] border-slate-100 shadow-xl p-8 bg-slate-50/30">
-            <CardHeader className="p-0 pb-8">
-              <CardTitle className="text-lg font-black uppercase tracking-tighter flex items-center gap-3">
-                <Star className="h-5 w-5 text-secondary" />
-                Top Huéspedes {effectiveVenueName}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-0 space-y-6">
-              <div className="py-10 text-center text-[10px] font-black uppercase text-slate-400 italic">
-                Analizando preferencias en {effectiveVenueName}...
-              </div>
-            </CardContent>
-          </Card>
         </div>
       </div>
     </div>

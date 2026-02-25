@@ -81,10 +81,11 @@ export default function UserManagementPage() {
   const { data: rawUsers, isLoading: usersLoading } = useCollection(usersRef);
   const { data: venues } = useCollection(venuesRef);
 
+  // Ordenar por email en memoria
   const users = rawUsers ? [...rawUsers].sort((a, b) => (a.email || "").localeCompare(b.email || "")) : [];
 
   const handleSaveUser = async () => {
-    if (!db || !emailInput || !businessId) {
+    if (!db || !emailInput || (!businessId && role !== 'SUPPORT')) {
       toast({ variant: "destructive", title: "Campos Incompletos", description: "Selecciona una sede obligatoriamente para vincular al usuario." });
       return;
     }
@@ -245,11 +246,11 @@ export default function UserManagementPage() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent className="rounded-2xl shadow-2xl border-slate-100 bg-white">
-                        <SelectItem value="SUPPORT" className="font-bold text-xs uppercase py-3">Soporte</SelectItem>
-                        <SelectItem value="ADMIN" className="font-bold text-xs uppercase py-3">Admin</SelectItem>
+                        <SelectItem value="ADMIN" className="font-bold text-xs uppercase py-3">Administrador</SelectItem>
+                        <SelectItem value="INVENTORY" className="font-bold text-xs uppercase py-3">Inventario</SelectItem>
                         <SelectItem value="WAITER" className="font-bold text-xs uppercase py-3">Mesero</SelectItem>
                         <SelectItem value="CASHIER" className="font-bold text-xs uppercase py-3">Cajero</SelectItem>
-                        <SelectItem value="FINANCE" className="font-bold text-xs uppercase py-3">Finanzas</SelectItem>
+                        <SelectItem value="RECEPTIONIST" className="font-bold text-xs uppercase py-3">Recepcionista</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -275,7 +276,7 @@ export default function UserManagementPage() {
               </div>
               <DialogFooter className="flex gap-4">
                 <Button variant="ghost" onClick={() => setIsOpen(false)} className="flex-1 font-black text-[10px] uppercase tracking-widest h-12">Cancelar</Button>
-                <Button onClick={handleSaveUser} disabled={loading || !emailInput || !businessId} className="bg-primary hover:bg-primary/90 flex-1 font-black text-[10px] uppercase tracking-widest h-12 rounded-xl shadow-lg shadow-primary/20">
+                <Button onClick={handleSaveUser} disabled={loading || !emailInput || (!businessId && role !== 'SUPPORT')} className="bg-primary hover:bg-primary/90 flex-1 font-black text-[10px] uppercase tracking-widest h-12 rounded-xl shadow-lg shadow-primary/20">
                   {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : editingEmail ? "Guardar Cambios" : "Confirmar Acceso"}
                 </Button>
               </DialogFooter>
@@ -317,11 +318,11 @@ export default function UserManagementPage() {
                   <TableCell>
                     <Badge variant="outline" className="font-black text-[9px] px-3 py-1 uppercase rounded-full border-slate-200 text-slate-500 flex w-fit items-center gap-2">
                       <Store className="h-3 w-3 text-primary" />
-                      {u.assignedVenue || 'Sede Central'}
+                      {u.role === 'SUPPORT' ? 'AUTORIDAD GLOBAL' : (u.assignedVenue || 'Sede Central')}
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    <Badge className="font-black text-[9px] px-3 py-1 uppercase rounded-full bg-primary text-white">
+                    <Badge className={cn("font-black text-[9px] px-3 py-1 uppercase rounded-full", u.role === 'SUPPORT' ? "bg-secondary text-white" : "bg-primary text-white")}>
                       {u.role}
                     </Badge>
                   </TableCell>
