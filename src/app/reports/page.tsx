@@ -59,9 +59,11 @@ export default function ReportsPage() {
   const { user } = useUser()
   const { toast } = useToast()
   
+  const [mounted, setMounted] = useState(false)
   const [isOnline, setIsOnline] = useState<boolean | null>(null)
   
   useEffect(() => {
+    setMounted(true)
     setIsOnline(typeof navigator !== 'undefined' ? navigator.onLine : true)
     const h = () => setIsOnline(navigator.onLine)
     window.addEventListener('online', h)
@@ -111,18 +113,6 @@ export default function ReportsPage() {
     } catch (error) { console.error(error) } finally { setDispatching(false) }
   }
 
-  const handleRequestExpertReport = async () => {
-    if (!user?.email) return
-    setGeneratingExpert(true)
-    try {
-      const report = await generateExpertBalance({
-        recipientEmail: user.email,
-        recipientRole: profile?.role || 'SUPPORT'
-      })
-      setExpertReport(report)
-    } catch (error) { console.error(error) } finally { setGeneratingExpert(false) }
-  }
-
   const handleChatSend = async (e?: React.FormEvent) => {
     e?.preventDefault()
     if (!chatInput.trim() || chatLoading) return
@@ -139,6 +129,8 @@ export default function ReportsPage() {
       setChatLoading(false)
     }
   }
+
+  if (!mounted) return null;
 
   return (
     <div className="p-4 md:p-10 space-y-6 md:space-y-10 bg-white min-h-full max-w-[1600px] mx-auto font-body">

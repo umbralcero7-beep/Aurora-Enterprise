@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState } from "react"
@@ -77,7 +76,6 @@ export default function InventoryPage() {
   const [isExpenseOpen, setIsExpenseOpen] = useState(false)
   const [isAddingExpense, setIsAddingExpense] = useState(false)
 
-  // Expense Form State
   const [expenseData, setExpenseData] = useState({
     description: "",
     amount: "",
@@ -99,9 +97,9 @@ export default function InventoryPage() {
     return query(collection(db, "expenses"), orderBy("date", "desc"))
   }, [db])
 
-  const { data: supplies, loading: suppliesLoading } = useCollection(suppliesRef)
-  const { data: menuItems, loading: menuLoading } = useCollection(menuRef)
-  const { data: expenses, loading: expensesLoading } = useCollection(expensesRef)
+  const { data: supplies, isLoading: suppliesLoading } = useCollection(suppliesRef)
+  const { data: menuItems, isLoading: menuLoading } = useCollection(menuRef)
+  const { data: expenses, isLoading: expensesLoading } = useCollection(expensesRef)
 
   const handleAddExpense = async () => {
     if (!db || !user || !expenseData.description || !expenseData.amount) return

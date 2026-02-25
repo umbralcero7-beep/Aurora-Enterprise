@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState } from "react"
@@ -81,11 +80,9 @@ export default function POSPage() {
 
   const categories = ["Todos", "Entradas", "Platos Fuertes", "Bebidas", "Postres"]
 
-  // Identificar Super-Usuario
   const emailLower = user?.email?.toLowerCase();
   const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
 
-  // Obtener perfil para multi-sede
   const userProfileRef = useMemoFirebase(() => {
     if (!db || !user?.email) return null;
     return doc(db, "users", user.email.toLowerCase());
@@ -93,11 +90,9 @@ export default function POSPage() {
 
   const { data: profile } = useDoc(userProfileRef);
 
-  // Autoridad efectiva
   const effectiveBusinessId = profile?.businessId || (isSuperUser ? 'matu' : null);
   const effectiveVenueName = profile?.assignedVenue || (isSuperUser ? 'Matu' : 'Sede Central');
 
-  // Filtrar menú e invitados por sede
   const menuQuery = useMemoFirebase(() => {
     if (!db) return null
     return query(collection(db, "menu"))
@@ -112,7 +107,7 @@ export default function POSPage() {
     )
   }, [db, effectiveBusinessId])
 
-  const { data: menuItems, loading } = useCollection(menuQuery)
+  const { data: menuItems, isLoading } = useCollection(menuQuery)
   const { data: customers } = useCollection(customersQuery)
 
   const filteredMenu = menuItems?.filter(item => {
@@ -211,7 +206,6 @@ export default function POSPage() {
 
   return (
     <div className="flex flex-col lg:flex-row h-full lg:h-[calc(100vh-64px)] bg-white font-body overflow-auto lg:overflow-hidden">
-      {/* Menu Side */}
       <div className="flex-1 p-4 md:p-8 flex flex-col gap-6 md:gap-8 min-h-[500px]">
         <div className="flex flex-col gap-4">
           <div className="flex justify-between items-center">
@@ -279,7 +273,7 @@ export default function POSPage() {
         </div>
 
         <ScrollArea className="flex-1">
-          {loading ? (
+          {isLoading ? (
             <div className="flex flex-col items-center justify-center py-20 gap-4">
               <Loader2 className="h-10 w-10 animate-spin text-primary" />
               <p className="font-black text-primary uppercase text-[10px] tracking-widest">Sincronizando Carta...</p>
@@ -323,7 +317,6 @@ export default function POSPage() {
         </ScrollArea>
       </div>
 
-      {/* Cart Side (Comanda) */}
       <Card className="w-full lg:w-[480px] rounded-none border-y-0 border-x-0 lg:border-l-slate-100 flex flex-col shadow-2xl bg-white lg:h-full">
         <CardHeader className="border-b bg-slate-50/50 py-6 md:py-8 px-6 md:px-10">
           <div className="flex justify-between items-center">
@@ -404,7 +397,6 @@ export default function POSPage() {
         </CardFooter>
       </Card>
 
-      {/* Note Editor Dialog */}
       <Dialog open={!!editingNoteId} onOpenChange={(open) => !open && setEditingNoteId(null)}>
         <DialogContent className="max-w-md rounded-[2.5rem] p-10 bg-white border-none shadow-2xl">
           <DialogHeader>
@@ -430,7 +422,6 @@ export default function POSPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Kitchen Ticket Preview & Print */}
       <Dialog open={isKitchenPreviewOpen} onOpenChange={setIsKitchenPreviewOpen}>
         <DialogContent className="max-w-md p-0 overflow-hidden bg-white rounded-[2.5rem] border-none shadow-2xl">
           <div className="bg-slate-900 p-8 text-white flex justify-between items-center no-print">
