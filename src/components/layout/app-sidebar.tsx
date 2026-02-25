@@ -19,7 +19,8 @@ import {
   ChevronDown,
   Heart,
   Puzzle,
-  RefreshCw
+  RefreshCw,
+  Truck
 } from "lucide-react"
 
 import {
@@ -86,19 +87,25 @@ export function AppSidebar() {
       title: t.nav.dashboard,
       url: "/",
       icon: LayoutDashboard,
-      roles: ['ADMIN', 'SUPPORT', 'FINANCE', 'INVENTORY']
+      roles: ['ADMIN', 'SUPPORT', 'FINANCE', 'INVENTORY', 'RECEPTIONIST']
     },
     {
       title: t.nav.pos,
       url: "/pos",
       icon: ShoppingCart,
-      roles: ['ADMIN', 'WAITER', 'CASHIER', 'SUPPORT']
+      roles: ['ADMIN', 'WAITER', 'CASHIER', 'SUPPORT', 'RECEPTIONIST']
+    },
+    {
+      title: t.nav.deliveries,
+      url: "/deliveries",
+      icon: Truck,
+      roles: ['ADMIN', 'RECEPTIONIST', 'SUPPORT']
     },
     {
       title: t.nav.customers,
       url: "/customers",
       icon: Heart,
-      roles: ['ADMIN', 'WAITER', 'CASHIER', 'SUPPORT']
+      roles: ['ADMIN', 'WAITER', 'CASHIER', 'SUPPORT', 'RECEPTIONIST']
     },
     {
       title: t.nav.orders,

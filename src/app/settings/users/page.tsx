@@ -111,7 +111,8 @@ export default function UserManagementPage() {
         'WAITER': 'roles_waiter',
         'CASHIER': 'roles_cashier',
         'FINANCE': 'roles_finance',
-        'INVENTORY': 'roles_inventory'
+        'INVENTORY': 'roles_inventory',
+        'RECEPTIONIST': 'roles_receptionist'
       };
 
       const targetCol = roleCollectionMap[role];
@@ -150,7 +151,8 @@ export default function UserManagementPage() {
         'WAITER': 'roles_waiter',
         'CASHIER': 'roles_cashier',
         'FINANCE': 'roles_finance',
-        'INVENTORY': 'roles_inventory'
+        'INVENTORY': 'roles_inventory',
+        'RECEPTIONIST': 'roles_receptionist'
       };
 
       await deleteDoc(doc(db, 'users', userEmail));
@@ -272,6 +274,7 @@ export default function UserManagementPage() {
                     <SelectContent className="rounded-2xl shadow-2xl border-slate-100">
                       <SelectItem value="SUPPORT" className="font-bold text-xs uppercase tracking-widest py-3">Líder Sistemas (Full)</SelectItem>
                       <SelectItem value="ADMIN" className="font-bold text-xs uppercase tracking-widest py-3">Admin Ejecutivo</SelectItem>
+                      <SelectItem value="RECEPTIONIST" className="font-bold text-xs uppercase tracking-widest py-3">Recepcionista (Domicilios)</SelectItem>
                       <SelectItem value="WAITER" className="font-bold text-xs uppercase tracking-widest py-3">Servicio Salón</SelectItem>
                       <SelectItem value="CASHIER" className="font-bold text-xs uppercase tracking-widest py-3">Caja y Facturas</SelectItem>
                       <SelectItem value="FINANCE" className="font-bold text-xs uppercase tracking-widest py-3">Auditoría Finanzas</SelectItem>

@@ -80,6 +80,23 @@
         "lastVisit": { "type": "string", "format": "date-time" }
       }
     },
+    "Delivery": {
+      "title": "Delivery",
+      "type": "object",
+      "description": "Registro de pedido a domicilio.",
+      "properties": {
+        "id": { "type": "string" },
+        "customerName": { "type": "string" },
+        "phone": { "type": "string" },
+        "address": { "type": "string" },
+        "status": { "type": "string", "enum": ["Pendiente", "En Camino", "Entregado"] },
+        "total": { "type": "number" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "venueId": { "type": "string" }
+      },
+      "required": ["customerName", "phone", "address", "venueId"]
+    },
     "Invoice": {
       "title": "Invoice",
       "type": "object",
@@ -105,6 +122,7 @@
     "/expenses/{expenseId}": { "schema": { "$ref": "#/entities/Expense" }, "description": "Gastos y reparaciones." },
     "/orders/{orderId}": { "schema": { "$ref": "#/entities/Order" }, "description": "Pedidos activos." },
     "/customers/{customerId}": { "schema": { "$ref": "#/entities/Customer" }, "description": "Base de datos CRM." },
+    "/deliveries/{deliveryId}": { "schema": { "$ref": "#/entities/Delivery" }, "description": "Registro de domicilios." },
     "/invoices/{invoiceId}": { "schema": { "$ref": "#/entities/Invoice" }, "description": "Historial de facturación." }
   }
 }

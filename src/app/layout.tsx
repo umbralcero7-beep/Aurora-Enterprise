@@ -64,10 +64,11 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
           '/marketplace': ['ADMIN', 'SUPPORT'],
           '/reports': ['ADMIN', 'SUPPORT', 'FINANCE'],
           '/inventory': ['ADMIN', 'SUPPORT', 'INVENTORY'],
+          '/deliveries': ['ADMIN', 'SUPPORT', 'RECEPTIONIST'],
           '/fiscal-control': ['ADMIN', 'SUPPORT', 'CASHIER', 'FINANCE'],
           '/invoices': ['ADMIN', 'SUPPORT', 'CASHIER', 'FINANCE'],
           '/orders': ['ADMIN', 'SUPPORT', 'WAITER'],
-          '/pos': ['ADMIN', 'SUPPORT', 'WAITER', 'CASHIER'],
+          '/pos': ['ADMIN', 'SUPPORT', 'WAITER', 'CASHIER', 'RECEPTIONIST'],
         };
 
         const allowedRoles = restrictions[pathname];

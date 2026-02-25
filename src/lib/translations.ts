@@ -9,6 +9,7 @@ export const translations = {
       menu: "Menu",
       products: "Supplies",
       orders: "Kitchen",
+      deliveries: "Deliveries",
       invoices: "Invoices",
       reports: "Reports",
       settings: "Settings",
@@ -38,6 +39,20 @@ export const translations = {
         date: "Date",
         list: "Expense Log"
       }
+    },
+    deliveries: {
+      title: "Deliveries",
+      subtitle: "Fast tracking for external orders.",
+      register: "New Delivery",
+      phone: "Phone Number",
+      address: "Delivery Address",
+      customer: "Guest Name",
+      status: "Status",
+      pending: "Pending",
+      onWay: "On Way",
+      delivered: "Delivered",
+      total: "Total",
+      notes: "Additional Notes"
     },
     crm: {
       title: "Loyalty CRM",
@@ -97,6 +112,7 @@ export const translations = {
       menu: "Carta",
       products: "Insumos",
       orders: "Cocina",
+      deliveries: "Domicilios",
       invoices: "Facturas",
       reports: "Reportes",
       settings: "Ajustes",
@@ -126,6 +142,20 @@ export const translations = {
         date: "Fecha",
         list: "Historial de Gastos"
       }
+    },
+    deliveries: {
+      title: "Gestión de Domicilios",
+      subtitle: "Rastreo rápido de pedidos externos.",
+      register: "Nuevo Domicilio",
+      phone: "Número Telefónico",
+      address: "Dirección de Entrega",
+      customer: "Nombre del Cliente",
+      status: "Estado",
+      pending: "Pendiente",
+      onWay: "En Camino",
+      delivered: "Entregado",
+      total: "Total Comanda",
+      notes: "Notas de Entrega"
     },
     crm: {
       title: "Fidelización CRM",
