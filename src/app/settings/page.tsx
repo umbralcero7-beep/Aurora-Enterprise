@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useRef } from 'react';
@@ -61,7 +60,10 @@ export default function SettingsPage() {
   const [analysisResult, setAnalysisResult] = useState<any>(null);
   const [previewData, setPreviewData] = useState<any[]>([]);
 
-  const configRef = useMemoFirebase(() => doc(db, "config", "general"), [db]);
+  const configRef = useMemoFirebase(() => {
+    if (!db) return null;
+    return doc(db, "config", "general")
+  }, [db]);
   const { data: config, loading } = useDoc(configRef);
 
   const [formData, setFormData] = useState({
@@ -75,10 +77,10 @@ export default function SettingsPage() {
   });
 
   const handleSave = async () => {
-    if (!db) return;
+    if (!db || !configRef) return;
     setSaving(true);
     try {
-      await setDoc(configRef!, formData, { merge: true });
+      await setDoc(configRef, formData, { merge: true });
       toast({
         title: "Configuración Guardada",
         description: "Los ajustes del sistema se han actualizado correctamente.",
@@ -121,27 +123,20 @@ export default function SettingsPage() {
     if (typeof val === 'number') return val;
     if (!val) return 0;
     
-    // Normalización de precios: 18.000,50 -> 18000.50
     let cleaned = String(val).replace(/[$\s]/g, '');
     
-    // Si tiene coma y punto, asumimos punto miles, coma decimal
     if (cleaned.includes(',') && cleaned.includes('.')) {
       cleaned = cleaned.replace(/\./g, '').replace(',', '.');
     } 
-    // Si solo tiene coma, podría ser decimal (formato latino)
     else if (cleaned.includes(',')) {
-      // Heurístico: si hay exactamente 2 dígitos tras la coma, es decimal
       const parts = cleaned.split(',');
       if (parts[1].length === 2) {
         cleaned = cleaned.replace(',', '.');
       } else {
-        // Podría ser miles (aunque inusual usar coma para miles y nada para decimal)
         cleaned = cleaned.replace(',', '');
       }
     }
-    // Si solo tiene punto
     else if (cleaned.includes('.')) {
-      // Heurístico: si hay 3 dígitos después del punto al final, es probable que sea miles
       const parts = cleaned.split('.');
       if (parts[parts.length - 1].length === 3) {
         cleaned = cleaned.replace(/\./g, '');
@@ -230,22 +225,22 @@ export default function SettingsPage() {
 
   if (loading) {
     return (
-      <div className="h-full w-full flex flex-col items-center justify-center p-20 gap-4">
+      <div className="h-full w-full flex flex-col items-center justify-center p-20 gap-4 bg-white">
         <Loader2 className="h-10 w-10 animate-spin text-primary" />
-        <p className="font-bold text-primary animate-pulse uppercase text-xs tracking-widest font-michroma">Sincronizando Aurora...</p>
+        <p className="font-black text-primary animate-pulse uppercase text-xs tracking-[0.3em]">Sincronizando Aurora...</p>
       </div>
     );
   }
 
   return (
-    <div className="p-8 space-y-8 max-w-[1400px] mx-auto bg-white min-h-full">
+    <div className="p-8 space-y-8 max-w-[1400px] mx-auto bg-white min-h-full font-body">
       <div className="flex justify-between items-start">
         <div>
-          <h1 className="text-2xl font-black font-michroma text-slate-900 uppercase tracking-tighter flex items-center gap-3">
+          <h1 className="text-2xl font-black text-slate-900 uppercase tracking-tighter flex items-center gap-3">
             <Settings className="h-7 w-7 text-primary" />
             Configuración de Sistema
           </h1>
-          <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-1 italic">Administración Global ERP + CRM</p>
+          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Administración Global ERP + CRM</p>
         </div>
         <Button onClick={handleSave} disabled={saving} className="bg-primary hover:bg-primary/90 font-black text-[10px] uppercase tracking-widest h-12 px-10 rounded-2xl shadow-xl shadow-primary/20">
           {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
@@ -260,13 +255,13 @@ export default function SettingsPage() {
               <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Accesos de Autoridad</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
-              <Button variant="ghost" className="w-full justify-start gap-4 h-12 rounded-xl font-bold text-xs hover:bg-slate-50" asChild>
+              <Button variant="ghost" className="w-full justify-start gap-4 h-12 rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-slate-50" asChild>
                 <Link href="/settings/users">
                   <Users className="h-4 w-4 text-primary" />
                   Gestión de Personal
                 </Link>
               </Button>
-              <Button variant="ghost" className="w-full justify-start gap-4 h-12 rounded-xl font-bold text-xs hover:bg-slate-50" asChild>
+              <Button variant="ghost" className="w-full justify-start gap-4 h-12 rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-slate-50" asChild>
                 <Link href="/settings/profile">
                   <UserCircle className="h-4 w-4 text-primary" />
                   Mi Perfil Aurora
@@ -280,7 +275,7 @@ export default function SettingsPage() {
               <ShieldCheck className="h-5 w-5 text-emerald-400" />
               <h4 className="text-[10px] font-black uppercase tracking-widest">Seguridad Umbral</h4>
             </div>
-            <p className="text-[11px] text-slate-400 font-bold leading-relaxed">
+            <p className="text-[11px] text-slate-400 font-black italic uppercase tracking-tight leading-relaxed">
               Cero supervisa constantemente la integridad de la base de datos y la facturación fiscal.
             </p>
           </div>
@@ -306,8 +301,8 @@ export default function SettingsPage() {
             <TabsContent value="business">
               <Card className="rounded-[2.5rem] border-slate-100 shadow-xl p-8">
                 <CardHeader className="p-0 pb-8">
-                  <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter font-michroma">Datos Legales</CardTitle>
-                  <CardDescription className="text-xs font-bold text-slate-400">Información del establecimiento para facturación fiscal.</CardDescription>
+                  <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter">Datos Legales</CardTitle>
+                  <CardDescription className="text-xs font-black text-slate-400 uppercase tracking-widest">Información del establecimiento para facturación fiscal.</CardDescription>
                 </CardHeader>
                 <CardContent className="p-0 space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -348,11 +343,11 @@ export default function SettingsPage() {
                   <CardHeader className="p-8">
                     <div className="flex justify-between items-center">
                       <div className="space-y-1">
-                        <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter flex items-center gap-3 font-michroma">
+                        <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter flex items-center gap-3">
                           <Info className="h-6 w-6 text-secondary" />
                           Estructura de Carta Híbrida
                         </CardTitle>
-                        <CardDescription className="text-xs font-bold text-slate-400">Estructura optimizada para ingeniería de menú.</CardDescription>
+                        <CardDescription className="text-xs font-black text-slate-400 uppercase tracking-widest">Estructura optimizada para ingeniería de menú.</CardDescription>
                       </div>
                       <Button 
                         variant="outline" 
@@ -373,7 +368,7 @@ export default function SettingsPage() {
                       ].map((item, i) => (
                         <div key={i} className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm">
                           <p className="text-[10px] font-black text-primary uppercase mb-1">{item.h}</p>
-                          <p className="text-[11px] font-bold text-slate-400 italic">{item.d}</p>
+                          <p className="text-[11px] font-black text-slate-400 italic uppercase tracking-tight leading-tight">{item.d}</p>
                         </div>
                       ))}
                     </div>
@@ -384,11 +379,11 @@ export default function SettingsPage() {
                   <CardHeader className="p-8 bg-slate-50 border-b">
                     <div className="flex justify-between items-center">
                       <div>
-                        <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter flex items-center gap-3 font-michroma">
+                        <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter flex items-center gap-3">
                           <FileSpreadsheet className="h-6 w-6 text-primary" />
                           Carga Masiva de Menú
                         </CardTitle>
-                        <CardDescription className="text-xs font-bold text-slate-400 mt-1 italic">Sube tu archivo Excel (.xlsx) para inicializar la carta.</CardDescription>
+                        <CardDescription className="text-xs font-black text-slate-400 mt-1 italic uppercase tracking-widest">Sube tu archivo Excel (.xlsx) para inicializar la carta.</CardDescription>
                       </div>
                       <Button 
                         onClick={() => fileInputRef.current?.click()}
@@ -407,7 +402,7 @@ export default function SettingsPage() {
                         </div>
                         <div className="space-y-2">
                           <p className="text-xs font-black uppercase text-slate-400 tracking-widest">Esperando archivo de Excel...</p>
-                          <p className="text-[10px] text-slate-300 italic font-bold">Usa la plantilla descargable para mejores resultados.</p>
+                          <p className="text-[10px] text-slate-300 italic font-black uppercase">Usa la plantilla descargable para mejores resultados.</p>
                         </div>
                       </div>
                     ) : (
@@ -426,7 +421,7 @@ export default function SettingsPage() {
                                 {previewData.slice(0, 50).map((row, i) => (
                                   <TableRow key={i} className="hover:bg-slate-50/50">
                                     {Object.values(row).map((v: any, j) => (
-                                      <TableCell key={j} className="text-[11px] font-bold text-slate-600">{String(v)}</TableCell>
+                                      <TableCell key={j} className="text-[11px] font-black text-slate-600 uppercase tracking-tight">{String(v)}</TableCell>
                                     ))}
                                   </TableRow>
                                 ))}
@@ -439,7 +434,7 @@ export default function SettingsPage() {
                             <BrainCircuit className="h-6 w-6 shrink-0 mt-1" />
                             <div className="space-y-1">
                               <p className="text-[10px] font-black uppercase tracking-widest opacity-60">Análisis Cero</p>
-                              <p className="text-[11px] font-bold italic leading-tight">
+                              <p className="text-[11px] font-black italic uppercase tracking-tight leading-tight">
                                 "He escaneado los datos. Listos para ser inyectados en el motor híbrido."
                               </p>
                             </div>
@@ -454,7 +449,7 @@ export default function SettingsPage() {
                               <Badge className={cn("w-full justify-center py-3 font-black text-[10px] uppercase rounded-xl tracking-widest", analysisResult.status === 'clean' ? "bg-emerald-500" : "bg-orange-500")}>
                                 {analysisResult.status === 'clean' ? "Validación OK" : "Atención Requerida"}
                               </Badge>
-                              <div className="bg-white p-6 rounded-2xl border border-slate-100 text-[11px] italic font-bold leading-relaxed shadow-sm text-slate-500">
+                              <div className="bg-white p-6 rounded-2xl border border-slate-100 text-[11px] italic font-black uppercase tracking-tight leading-relaxed shadow-sm text-slate-500">
                                 "{analysisResult.summary}"
                               </div>
                             </div>
@@ -488,7 +483,7 @@ export default function SettingsPage() {
             <TabsContent value="billing">
               <Card className="rounded-[2.5rem] border-slate-100 shadow-xl p-8">
                 <CardHeader className="p-0 pb-8">
-                  <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter font-michroma">Parámetros ERP</CardTitle>
+                  <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter">Parámetros ERP</CardTitle>
                 </CardHeader>
                 <CardContent className="p-0 space-y-8">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -517,13 +512,13 @@ export default function SettingsPage() {
             <TabsContent value="inventory">
               <Card className="rounded-[2.5rem] border-slate-100 shadow-xl p-8">
                 <CardHeader className="p-0 pb-8">
-                  <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter font-michroma">Umbrales de Control</CardTitle>
+                  <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter">Umbrales de Control</CardTitle>
                 </CardHeader>
                 <CardContent className="p-0 space-y-6">
                   <div className="flex justify-between items-center p-6 bg-slate-50 rounded-2xl">
                     <div className="space-y-1">
                       <p className="text-xs font-black uppercase text-slate-900">Alerta de Stock Crítico</p>
-                      <p className="text-[10px] text-muted-foreground font-bold">Nivel mínimo antes de aviso de la IA.</p>
+                      <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">Nivel mínimo antes de aviso de la IA.</p>
                     </div>
                     <Input 
                       type="number"
