@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, doc, setDoc, serverTimestamp, query, deleteDoc } from 'firebase/firestore';
+import { collection, doc, setDoc, serverTimestamp, deleteDoc } from 'firebase/firestore';
 import { useLanguage } from '@/context/language-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -79,15 +79,13 @@ export default function UserManagementPage() {
   }, [db]);
 
   const { data: rawUsers, isLoading: usersLoading } = useCollection(usersRef);
-  const { data: rawVenues } = useCollection(venuesRef);
+  const { data: venues } = useCollection(venuesRef);
 
-  // Sort in JS to avoid composite index requirements
   const users = rawUsers ? [...rawUsers].sort((a, b) => (a.email || "").localeCompare(b.email || "")) : [];
-  const venues = rawVenues ? [...rawVenues].sort((a, b) => (a.name || "").localeCompare(b.name || "")) : [];
 
   const handleSaveUser = async () => {
     if (!db || !emailInput || !businessId) {
-      toast({ variant: "destructive", title: "Campos Incompletos", description: "Selecciona una sede obligatoriamente." });
+      toast({ variant: "destructive", title: "Campos Incompletos", description: "Selecciona una sede obligatoriamente para vincular al usuario." });
       return;
     }
     setLoading(true);
@@ -110,7 +108,7 @@ export default function UserManagementPage() {
 
       toast({
         title: editingEmail ? "Perfil Actualizado" : "Autorización Exitosa",
-        description: `El perfil para ${venueName} ha sido calibrado correctamente.`,
+        description: `El personal para ${venueName} ha sido calibrado correctamente.`,
       });
       
       setIsOpen(false);
@@ -162,7 +160,7 @@ export default function UserManagementPage() {
       });
       toast({
         title: "Auditoría Finalizada",
-        description: "Cero ha completado la validación de autoridad.",
+        description: "Cero ha completado la validación de autoridad global.",
       });
     } catch (err) {
       console.error(err);
@@ -188,7 +186,7 @@ export default function UserManagementPage() {
             Autoridad Personal
           </h1>
           <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">
-            Gestión de White-list Multi-Sede
+            Gestión de White-list Multi-Sede • Aurora V3.0
           </p>
         </div>
         
@@ -256,7 +254,7 @@ export default function UserManagementPage() {
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Sede (Sincronizada)</Label>
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Sede Asignada</Label>
                     <Select value={businessId} onValueChange={setBusinessId}>
                       <SelectTrigger className="h-12 rounded-xl bg-slate-50 border-none px-5 font-bold text-xs">
                         <SelectValue placeholder="Seleccionar Sede" />
@@ -307,7 +305,7 @@ export default function UserManagementPage() {
               {usersLoading ? (
                 <TableRow><TableCell colSpan={4} className="text-center py-24"><Loader2 className="h-10 w-10 animate-spin mx-auto text-primary"/></TableCell></TableRow>
               ) : users?.length === 0 ? (
-                <TableRow><TableCell colSpan={4} className="text-center py-24 text-slate-400 font-bold italic">No hay personal registrado.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={4} className="text-center py-24 text-slate-400 font-bold italic">No hay personal registrado en el ecosistema.</TableCell></TableRow>
               ) : users?.map((u) => (
                 <TableRow key={u.id} className="hover:bg-slate-50/50 border-b border-slate-50 transition-colors">
                   <TableCell className="px-10 py-6">
