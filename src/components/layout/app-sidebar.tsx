@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -66,7 +65,7 @@ export function AppSidebar() {
 
   React.useEffect(() => {
     setMounted(true)
-    setIsOnline(navigator.onLine)
+    setIsOnline(typeof navigator !== 'undefined' ? navigator.onLine : true)
     const handleStatus = () => setIsOnline(navigator.onLine)
     window.addEventListener('online', handleStatus)
     window.addEventListener('offline', handleStatus)

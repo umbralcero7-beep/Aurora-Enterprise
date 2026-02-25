@@ -62,11 +62,11 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
     if (user && profile && pathname === '/') {
       const role = profile.role;
       const landingPages: Record<string, string> = {
-        'WAITER': '/pos',
+        'WAITER': '/pos?tab=menu',
         'INVENTORY': '/inventory',
         'RECEPTIONIST': '/deliveries',
         'FINANCE': '/fiscal-control',
-        'CASHIER': '/pos',
+        'CASHIER': '/pos?tab=billing',
         'ADMIN': '/reports',
         'SUPPORT': '/reports'
       };
@@ -79,7 +79,6 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
 
   if (!isMounted) return null;
 
-  // No bloqueamos a superusuarios si el perfil de doc no existe
   if (isUserLoading || (user && isProfileLoading && !profile && !isSuperUser)) {
     return (
       <div className="h-screen w-full flex flex-col items-center justify-center gap-6 bg-white">
