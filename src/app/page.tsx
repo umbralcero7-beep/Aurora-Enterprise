@@ -77,7 +77,7 @@ export default function Dashboard() {
     return (
       <div className="h-full w-full flex flex-col items-center justify-center p-20 gap-4 text-primary">
         <Loader2 className="h-10 w-10 animate-spin" />
-        <p className="font-bold text-lg animate-pulse">Cero está sincronizando el núcleo híbrido...</p>
+        <p className="font-bold text-lg animate-pulse">Aurora está sincronizando el núcleo híbrido...</p>
       </div>
     );
   }
@@ -110,7 +110,7 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="p-8 space-y-8">
+    <div className="p-8 space-y-8 flex flex-col min-h-full">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-3">
@@ -118,11 +118,11 @@ export default function Dashboard() {
               {isSuperUser && !profile ? "Aurora Master Hub" : t.dashboard.title}
             </h1>
             <Badge className="bg-secondary/20 text-secondary border-none px-3 py-1 font-black text-[10px] uppercase tracking-widest animate-pulse">
-              <BrainCircuit className="h-3 w-3 mr-2" /> IA Cero On-Air
+              <BrainCircuit className="h-3 w-3 mr-2" /> IA Cero Activa
             </Badge>
           </div>
           <p className="text-muted-foreground font-medium italic">
-            Visualización de Inteligencia Híbrida ERP + CRM para Restaurantes.
+            Inteligencia Híbrida para Restaurantes.
           </p>
         </div>
         <div className="flex gap-3">
@@ -178,7 +178,7 @@ export default function Dashboard() {
         </Card>
       </div>
 
-      <div className="grid gap-8 md:grid-cols-12">
+      <div className="grid gap-8 md:grid-cols-12 flex-1">
         <div className="md:col-span-8 space-y-8">
           <Card className="border-none shadow-2xl bg-white overflow-hidden rounded-3xl">
             <CardHeader className="bg-slate-50 border-b p-8">
@@ -200,7 +200,7 @@ export default function Dashboard() {
                     <Target className="h-5 w-5" /> Ingeniería de Menú
                   </div>
                   <p className="text-sm text-muted-foreground leading-relaxed font-medium">
-                    "He detectado que el plato **'Hamburguesa Aurora'** tiene un margen de contribución bajo debido al alza del pan. Sin embargo, es el plato favorito de tus clientes con mayor LTV. Sugiero un ajuste sutil de precio o renegociación con proveedor."
+                    "He detectado que el plato **'Hamburguesa Aurora'** tiene un margen de contribución bajo debido al alza del pan. Sin embargo, es el favorito de tus clientes VIP. Sugiero un ajuste sutil de precio."
                   </p>
                   <Button variant="ghost" size="sm" className="text-xs p-0 text-secondary font-black uppercase hover:text-secondary/80 hover:bg-transparent tracking-widest">
                     Ver Análisis de Márgenes <ArrowRight className="h-3 w-3 ml-2" />
@@ -211,7 +211,7 @@ export default function Dashboard() {
                     <Users className="h-5 w-5" /> Retención CRM
                   </div>
                   <p className="text-sm text-muted-foreground leading-relaxed font-medium">
-                    "Tus clientes que consumen **Vino Tinto** han bajado su recurrencia en 15%. Cero sugiere una noche de cata exclusiva para reactivar este segmento de alto ticket."
+                    "Tus clientes que consumen **Vino Tinto** han bajado su recurrencia. Cero sugiere una noche de cata exclusiva para reactivar este segmento."
                   </p>
                   <Button variant="ghost" size="sm" className="text-xs p-0 text-primary font-black uppercase hover:text-primary/80 hover:bg-transparent tracking-widest">
                     Lanzar Campaña VIP <ArrowRight className="h-3 w-3 ml-2" />
@@ -223,7 +223,7 @@ export default function Dashboard() {
 
           <Card className="rounded-3xl shadow-xl">
             <CardHeader className="p-8">
-              <CardTitle className="text-xl font-black uppercase tracking-tighter">Rendimiento Híbrido Semanal</CardTitle>
+              <CardTitle className="text-xl font-black uppercase tracking-tighter">Rendimiento Semanal</CardTitle>
               <CardDescription className="font-bold">Ingresos (CRM) vs. Margen Bruto (ERP).</CardDescription>
             </CardHeader>
             <CardContent className="h-[350px] px-8 pb-8">
@@ -250,7 +250,7 @@ export default function Dashboard() {
                 <History className="h-5 w-5 text-secondary" />
                 Auditoría Live
               </CardTitle>
-              <CardDescription className="text-slate-400 font-bold">Flujo de datos híbridos en tiempo real.</CardDescription>
+              <CardDescription className="text-slate-400 font-bold">Flujo de datos en tiempo real.</CardDescription>
             </CardHeader>
             <CardContent className="flex-1 flex flex-col items-center justify-center text-center p-10 space-y-8">
               <div className="relative">
@@ -265,7 +265,7 @@ export default function Dashboard() {
               <div className="space-y-4">
                 <p className="text-sm font-black uppercase tracking-widest text-secondary">Monitorizando Red</p>
                 <p className="text-xs text-slate-400 max-w-[220px] mx-auto leading-relaxed font-medium italic">
-                  "Cero está esperando la primera comanda del turno para iniciar el análisis de rentabilidad y fidelización automática."
+                  "Cero está esperando la primera comanda del turno para iniciar el análisis."
                 </p>
               </div>
               <Button variant="outline" className="text-white font-black uppercase text-[10px] tracking-widest border-white/20 hover:bg-white/10 w-full h-12" onClick={() => router.push('/pos')}>
@@ -274,6 +274,12 @@ export default function Dashboard() {
             </CardContent>
           </Card>
         </div>
+      </div>
+
+      <div className="pt-12 text-center opacity-30">
+        <p className="text-[10px] font-black uppercase tracking-[0.5em] text-primary">
+          AURORA OS • PROPULSADO POR UMBRAL CERO
+        </p>
       </div>
     </div>
   )

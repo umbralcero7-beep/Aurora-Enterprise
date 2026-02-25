@@ -37,11 +37,11 @@ export function Logo({ className, iconOnly = false }: LogoProps) {
       </div>
       {!iconOnly && (
         <div className="flex flex-col leading-none">
-          <span className="text-[10px] font-black tracking-[0.3em] text-white/60 uppercase">
-            UMBRAL
+          <span className="text-2xl font-black tracking-tighter text-white uppercase italic">
+            AURORA
           </span>
-          <span className="text-xl font-black tracking-tighter text-white uppercase italic">
-            CERO
+          <span className="text-[8px] font-bold tracking-[0.2em] text-white/40 uppercase">
+            SISTEMA OPERATIVO
           </span>
         </div>
       )}

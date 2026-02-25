@@ -134,7 +134,7 @@ export default function LoginPage() {
             <Logo className="scale-125" />
           </div>
           <CardDescription className="text-white/60 font-black text-[10px] uppercase tracking-[0.4em] pt-4">
-            AURORA HÍBRIDO • ERP + CRM
+            GESTIÓN HÍBRIDA • ERP + CRM
           </CardDescription>
         </div>
         
@@ -201,7 +201,7 @@ export default function LoginPage() {
 
               <Button type="submit" className="w-full h-14 bg-primary hover:bg-primary/90 rounded-xl font-black uppercase tracking-widest shadow-lg transition-all active:scale-95" disabled={loading}>
                 {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <LogIn className="h-5 w-5 mr-2" />}
-                Entrar al Sistema
+                Entrar a Aurora
               </Button>
 
               <div className="text-center pt-2">
@@ -210,7 +210,7 @@ export default function LoginPage() {
                   onClick={() => setShowRegister(true)}
                   className="text-[10px] font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors"
                 >
-                  ¿Primer acceso? Crear mi contraseña de empleado
+                  ¿Primer acceso? Activar cuenta de empleado
                 </button>
               </div>
             </form>
@@ -220,7 +220,7 @@ export default function LoginPage() {
                 <Button variant="ghost" size="icon" onClick={() => setShowRegister(false)} className="rounded-full">
                   <ArrowLeft className="h-4 w-4" />
                 </Button>
-                <h3 className="font-black uppercase tracking-widest text-xs text-primary">Registro de Personal Autorizado</h3>
+                <h3 className="font-black uppercase tracking-widest text-xs text-primary">Registro de Personal</h3>
               </div>
               
               <div className="space-y-2">
@@ -249,19 +249,13 @@ export default function LoginPage() {
                 {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <UserPlus className="h-5 w-5 mr-2" />}
                 Activar mi Acceso
               </Button>
-              <p className="text-[9px] text-center text-muted-foreground font-bold italic">
-                El registro solo funcionará si tu administrador ya te dio de alta en el ERP.
-              </p>
             </form>
           )}
 
-          <div className="pt-6 border-t border-dashed">
-            <div className="flex items-start gap-4 p-5 bg-primary/5 rounded-2xl border border-primary/10 shadow-inner">
-              <ShieldCheck className="h-5 w-5 text-primary shrink-0 mt-0.5" />
-              <div className="text-[10px] text-primary/80 leading-relaxed font-bold italic">
-                <strong>Umbral Cero Control:</strong> Solo el personal autorizado puede operar Aurora. Cada acción queda registrada para auditoría del ERP.
-              </div>
-            </div>
+          <div className="pt-6 border-t border-dashed text-center">
+            <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground opacity-40">
+              PROPULSADO POR UMBRAL CERO
+            </p>
           </div>
         </CardContent>
       </Card>
