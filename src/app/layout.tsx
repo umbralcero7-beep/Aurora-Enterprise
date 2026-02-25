@@ -4,7 +4,6 @@ import './globals.css';
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { LanguageProvider } from "@/context/language-context";
-import { AIChatButton } from "@/components/inventory/ai-chat-button";
 import { FirebaseClientProvider } from "@/firebase/client-provider";
 import { Toaster } from "@/components/ui/toaster";
 import { useUser } from "@/firebase";
@@ -46,7 +45,6 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
         <AppSidebar />
         <main className="flex-1 overflow-auto relative">
           {children}
-          <AIChatButton />
         </main>
       </div>
     </SidebarProvider>
