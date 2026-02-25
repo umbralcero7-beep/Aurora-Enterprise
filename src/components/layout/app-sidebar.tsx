@@ -138,18 +138,18 @@ export function AppSidebar() {
                   asChild 
                   tooltip={item.title}
                   isActive={pathname === item.url}
-                  className="data-[active=true]:bg-slate-50 data-[active=true]:text-primary font-medium h-auto py-3 rounded-xl transition-all"
+                  className="data-[active=true]:bg-slate-50 data-[active=true]:text-primary font-medium h-12 rounded-xl transition-all"
                 >
-                  <Link href={item.url} className="flex flex-col items-start !gap-0">
-                    <div className="flex items-center gap-3">
-                      <item.icon className={pathname === item.url ? "text-primary stroke-[2.5px]" : "text-slate-400 stroke-[2px]"} />
-                      <span className="text-sm">{item.title}</span>
+                  <Link href={item.url} className="flex items-center gap-3">
+                    <item.icon className={pathname === item.url ? "text-primary stroke-[2.5px]" : "text-slate-400 stroke-[2px]"} />
+                    <div className="flex flex-col leading-tight">
+                      <span className="text-sm font-bold">{item.title}</span>
+                      {item.subtitle && (
+                        <span className="text-[10px] text-slate-400 font-medium">
+                          {item.subtitle}
+                        </span>
+                      )}
                     </div>
-                    {item.subtitle && (
-                      <span className="text-[10px] text-slate-400 ml-7 -mt-1 font-medium italic">
-                        {item.subtitle}
-                      </span>
-                    )}
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
