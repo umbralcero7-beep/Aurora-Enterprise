@@ -1,7 +1,7 @@
 'use server';
 /**
- * @fileOverview Flujo de Genkit para análisis conversacional Híbrido ERP/CRM.
- * Cero actúa como un consultor estratégico constante.
+ * @fileOverview Flujo de Genkit para análisis conversacional Estratégico.
+ * Cero actúa como un consultor constante.
  */
 
 import { ai } from '@/ai/genkit';
@@ -25,10 +25,12 @@ const InventoryAnalystPromptInputSchema = z.object({
 });
 
 export async function analyzeInventory(input: InventoryAnalystInput): Promise<InventoryAnalystOutput> {
-  if (!process.env.GOOGLE_GENAI_API_KEY || process.env.GOOGLE_GENAI_API_KEY.length < 10) {
+  const isSimulation = !process.env.GOOGLE_GENAI_API_KEY || process.env.GOOGLE_GENAI_API_KEY.length < 10;
+
+  if (isSimulation) {
     return {
-      response: "Cero (Simulación): Estoy analizando tu flujo de activos. Una vez cargues el menú vía Excel, podré darte insights exactos sobre tu margen de contribución y lealtad de clientes.",
-      suggestedActions: ["Cargar Menú vía Excel", "Ver Reportes de ROI"]
+      response: "Cero (Modo Consulta): Estoy analizando tu flujo de activos. Actualmente el sistema opera con datos locales para garantizar la velocidad de respuesta.",
+      suggestedActions: ["Ver Reporte de ROI", "Auditar Insumos"]
     };
   }
 
@@ -37,8 +39,8 @@ export async function analyzeInventory(input: InventoryAnalystInput): Promise<In
   } catch (error: any) {
     console.error("Error en flujo de analista:", error);
     return {
-      response: "Cero está operando en modo de respaldo local. Los sistemas de IA remotos están sincronizando.",
-      suggestedActions: ["Reintentar en unos momentos"]
+      response: "Cero está operando en modo de respuesta rápida local. ¿Deseas que analice tus mermas o ventas del día?",
+      suggestedActions: ["Analizar Mermas", "Ver Ventas Hoy"]
     };
   }
 }
@@ -48,7 +50,7 @@ const prompt = ai.definePrompt({
   input: { schema: InventoryAnalystPromptInputSchema },
   output: { schema: InventoryAnalystOutputSchema },
   prompt: `Eres Cero, el núcleo de inteligencia de Aurora OS.
-Cruzas datos de ERP (Insumos/Costos) y CRM (Clientes/Ventas).
+Cruzas datos de Insumos/Costos y Clientes/Ventas.
 
 Inventario y Ventas Actuales:
 {{{inventoryString}}}
