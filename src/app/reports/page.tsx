@@ -19,14 +19,17 @@ import {
   BarChart3,
   PieChart,
   Bot,
-  Sparkles
+  Sparkles,
+  Search,
+  MessageSquare
 } from "lucide-react"
 import { 
   Card, 
   CardContent, 
   CardHeader, 
   CardTitle,
-  CardDescription
+  CardDescription,
+  CardFooter
 } from "@/components/ui/card"
 import { 
   ResponsiveContainer, 
@@ -39,11 +42,14 @@ import {
 } from "recharts"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { Input } from "@/components/ui/input"
+import { ScrollArea } from "@/components/ui/scroll-area"
 import { useRouter } from "next/navigation"
-import { useFirestore, useMemoFirebase, useUser, useDoc } from "@/firebase"
+import { useFirestore, useMemoFirebase, useUser, useDoc, useCollection } from "@/firebase"
 import { collection, query, where, getDocs, doc } from "firebase/firestore"
 import { dispatchStrategicReports, type ReportDistributionOutput } from "@/ai/flows/report-distribution-flow"
 import { generateExpertBalance, type ExpertBalanceOutput } from "@/ai/flows/expert-balance-report-flow"
+import { analyzeInventory, type InventoryAnalystOutput } from "@/ai/flows/inventory-analyst-flow"
 import { cn, formatCurrencyDetailed } from "@/lib/utils"
 import * as XLSX from 'xlsx'
 import { useToast } from "@/hooks/use-toast"
@@ -58,15 +64,31 @@ const performanceData = [
   { name: "Dom", ventas: 0, costos: 0 },
 ]
 
+interface Message {
+  role: 'user' | 'assistant'
+  content: string
+}
+
 export default function ReportsPage() {
   const router = useRouter()
   const db = useFirestore()
   const { user } = useUser()
   const { toast } = useToast()
+  
+  // General Stats State
   const [dispatching, setDispatching] = useState(false)
   const [dispatchResult, setDispatchResult] = useState<ReportDistributionOutput | null>(null)
+  
+  // Expert Report State
   const [generatingExpert, setGeneratingExpert] = useState(false)
   const [expertReport, setExpertReport] = useState<ExpertBalanceOutput | null>(null)
+
+  // Interactive Chat State
+  const [chatInput, setChatInput] = useState("")
+  const [chatLoading, setChatLoading] = useState(false)
+  const [messages, setMessages] = useState<Message[]>([
+    { role: 'assistant', content: "Soy Cero. He centralizado mi consultoría técnica en este panel. ¿Deseas que audite tu inventario o genere un balance de ROI hoy?" }
+  ])
 
   const userProfileRef = useMemoFirebase(() => {
     if (!db || !user?.email) return null
@@ -75,9 +97,15 @@ export default function ReportsPage() {
 
   const { data: profile } = useDoc(userProfileRef)
 
+  const suppliesRef = useMemoFirebase(() => {
+    if (!db) return null
+    return collection(db, "supplies")
+  }, [db])
+
+  const { data: supplies } = useCollection(suppliesRef)
+
   const downloadAuditExcel = () => {
     const wb = XLSX.utils.book_new();
-    
     const summaryData = [
       { Concepto: "Ventas Totales Brutas", Valor: 0, Estado: "Auditado", Tendencia: "0%" },
       { Concepto: "Costo de Ventas (COGS)", Valor: 0, Estado: "Optimizado", Tendencia: "0%" },
@@ -87,26 +115,12 @@ export default function ReportsPage() {
     ];
     const wsSummary = XLSX.utils.json_to_sheet(summaryData);
     XLSX.utils.book_append_sheet(wb, wsSummary, "Resumen Ejecutivo");
-
-    const inventoryData = [
-      { SKU: "---", Insumo: "Sin Datos", Categoria: "---", Stock: 0, Unidad: "---", CostoUnit: 0, ValorTotal: 0, NivelCritico: 0, Estatus: "PENDIENTE" },
-    ];
-    const wsInv = XLSX.utils.json_to_sheet(inventoryData);
-    XLSX.utils.book_append_sheet(wb, wsInv, "Auditoría Inventario");
-
-    const salesHistory = [
-      { Fecha: "---", Dia: "---", Ventas: 0, Costos: 0, ROI: 0 },
-    ];
-    const wsSales = XLSX.utils.json_to_sheet(salesHistory);
-    XLSX.utils.book_append_sheet(wb, wsSales, "Modelado Ventas");
-
     XLSX.writeFile(wb, "Master_Audit_Aurora_Cero_BI_Ready.xlsx");
   }
 
   const handleDispatch = async () => {
     if (!db) return
     setDispatching(true)
-    setDispatchResult(null)
     try {
       const usersRef = collection(db, "users")
       const q = query(usersRef, where("role", "in", ["ADMIN", "INVENTORY", "FINANCE", "SUPPORT"]))
@@ -116,11 +130,8 @@ export default function ReportsPage() {
         role: doc.data().role,
         displayName: doc.data().displayName,
       }))
-      if (recipients.length === 0) {
-        recipients.push({ email: 'admin@aurora.com', role: 'ADMIN', displayName: 'Admin Ejecutivo' })
-      }
       const result = await dispatchStrategicReports({
-        recipients,
+        recipients: recipients.length > 0 ? recipients : [{ email: 'admin@aurora.com', role: 'ADMIN', displayName: 'Admin Ejecutivo' }],
         systemState: { inventoryValue: 0, dailySales: 0, pendingOrders: 0 }
       })
       setDispatchResult(result)
@@ -149,12 +160,35 @@ export default function ReportsPage() {
     }
   }
 
+  const handleChatSend = async (e?: React.FormEvent) => {
+    e?.preventDefault()
+    if (!chatInput.trim() || chatLoading) return
+
+    const userMsg: Message = { role: 'user', content: chatInput }
+    setMessages(prev => [...prev, userMsg])
+    setChatInput("")
+    setChatLoading(true)
+
+    try {
+      const res = await analyzeInventory({
+        query: userMsg.content,
+        currentInventory: supplies || []
+      })
+      setMessages(prev => [...prev, { role: 'assistant', content: res.response }])
+    } catch (error) {
+      console.error(error)
+      setMessages(prev => [...prev, { role: 'assistant', content: "Interrupción en el enlace estratégico. Procesando de forma local..." }])
+    } finally {
+      setChatLoading(false)
+    }
+  }
+
   return (
     <div className="p-10 space-y-10 bg-white min-h-full max-w-[1600px] mx-auto font-body">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 border-b border-slate-50 pb-10">
         <div>
           <h1 className="text-2xl font-black tracking-tighter text-slate-900 uppercase">Inteligencia Estratégica</h1>
-          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Modelación de Datos Cero • Auditoría BI Ready</p>
+          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Cero Command Center • Auditoría BI Ready</p>
         </div>
         <div className="flex gap-3">
           <Button className="bg-primary hover:bg-primary/90 rounded-[1.2rem] h-12 px-10 font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20" onClick={handleDispatch} disabled={dispatching}>
@@ -276,9 +310,9 @@ export default function ReportsPage() {
         </div>
 
         <div className="lg:col-span-4 space-y-10">
-          <Card className="rounded-[2.5rem] bg-slate-900 text-white p-10 shadow-2xl relative overflow-hidden group">
+          <Card className="rounded-[2.5rem] bg-slate-900 text-white shadow-2xl relative overflow-hidden group flex flex-col h-[600px]">
             <div className="absolute top-0 right-0 w-48 h-48 bg-primary/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
-            <div className="relative z-10 space-y-8">
+            <CardHeader className="relative z-10 border-b border-white/5 p-8">
               <div className="flex items-center gap-4">
                 <div className="h-12 w-12 rounded-2xl bg-white/5 flex items-center justify-center border border-white/10">
                   <Bot className="h-6 w-6 text-primary" />
@@ -288,23 +322,49 @@ export default function ReportsPage() {
                   <p className="text-[8px] font-black text-primary uppercase tracking-[0.3em]">Cero Command Center</p>
                 </div>
               </div>
-              <div className="space-y-6">
-                <p className="text-[13px] font-bold italic leading-relaxed text-slate-300">
-                  "El ecosistema está en blanco. Una vez registres ventas, generaré un balance experto cruzando COGS y ROI automáticamente."
-                </p>
+            </CardHeader>
+            <CardContent className="relative z-10 flex-1 p-0 overflow-hidden">
+              <ScrollArea className="h-full p-8">
+                <div className="space-y-6">
+                  {messages.map((msg, i) => (
+                    <div key={i} className={cn("flex flex-col gap-2 max-w-[90%]", msg.role === 'user' ? "ml-auto items-end" : "items-start")}>
+                      <div className={cn("p-4 rounded-2xl text-[12px] font-medium leading-relaxed shadow-lg", msg.role === 'user' ? "bg-primary text-white rounded-tr-none" : "bg-white/5 border border-white/10 text-slate-300 rounded-tl-none")}>
+                        {msg.content}
+                      </div>
+                    </div>
+                  ))}
+                  {chatLoading && (
+                    <div className="flex items-center gap-3 text-primary animate-pulse">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span className="text-[8px] font-black uppercase tracking-widest">Procesando...</span>
+                    </div>
+                  )}
+                </div>
+              </ScrollArea>
+            </CardContent>
+            <CardFooter className="relative z-10 p-8 border-t border-white/5 bg-white/5">
+              <div className="flex flex-col gap-4 w-full">
                 <Button 
-                  className="w-full h-14 bg-primary hover:bg-primary/90 rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-2xl shadow-primary/20" 
+                  className="w-full h-12 bg-white/5 hover:bg-white/10 border border-white/10 text-primary font-black text-[9px] uppercase tracking-widest rounded-xl transition-all" 
                   onClick={handleRequestExpertReport} 
                   disabled={generatingExpert}
                 >
-                  {generatingExpert ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  ) : (
-                    <><Sparkles className="mr-2 h-4 w-4" /> Generar Diagnóstico Cero</>
-                  )}
+                  {generatingExpert ? <Loader2 className="mr-2 h-3 w-3 animate-spin" /> : <><Sparkles className="mr-2 h-3 w-3" /> Generar Balance de ROI</>}
                 </Button>
+                <form onSubmit={handleChatSend} className="flex gap-2">
+                  <Input 
+                    placeholder="Consulta operativa..." 
+                    value={chatInput}
+                    onChange={(e) => setChatInput(e.target.value)}
+                    className="bg-white/5 border-white/10 h-12 rounded-xl text-white text-xs placeholder:text-slate-500"
+                    disabled={chatLoading}
+                  />
+                  <Button type="submit" size="icon" className="h-12 w-12 bg-primary hover:bg-primary/90 shrink-0 rounded-xl" disabled={chatLoading}>
+                    <Send className="h-4 w-4" />
+                  </Button>
+                </form>
               </div>
-            </div>
+            </CardFooter>
           </Card>
 
           <Card className="rounded-[2.5rem] border-slate-100 shadow-xl p-10 bg-slate-50/30">
@@ -330,18 +390,6 @@ export default function ReportsPage() {
               ))}
             </div>
           </Card>
-
-          {dispatchResult && (
-            <Card className="rounded-[2.5rem] bg-emerald-50 border-emerald-100 p-8 animate-in slide-in-from-bottom-4">
-              <div className="flex items-center gap-3 mb-4">
-                <FileSpreadsheet className="h-5 w-5 text-emerald-600" />
-                <h4 className="text-[10px] font-black uppercase tracking-widest text-emerald-700">Audit BI Ready</h4>
-              </div>
-              <p className="text-[11px] font-bold italic text-emerald-800 leading-relaxed">
-                "{dispatchResult.summary}"
-              </p>
-            </Card>
-          )}
         </div>
       </div>
 
