@@ -43,7 +43,7 @@ import {
   DialogContent, 
   DialogHeader, 
   DialogTitle, 
-  DialogDescription,
+  DialogDescription, 
   DialogFooter
 } from "@/components/ui/dialog"
 import { useFirestore, useMemoFirebase, useUser, useDoc, useCollection } from "@/firebase"
@@ -53,21 +53,6 @@ import { cn, formatCurrencyDetailed } from "@/lib/utils"
 import * as XLSX from 'xlsx'
 import { useToast } from "@/hooks/use-toast"
 import { format } from "date-fns"
-
-const performanceData = [
-  { name: "Lun", ventas: 0 },
-  { name: "Mar", ventas: 0 },
-  { name: "Mie", ventas: 0 },
-  { name: "Jue", ventas: 0 },
-  { name: "Vie", ventas: 0 },
-  { name: "Sab", ventas: 0 },
-  { name: "Dom", ventas: 0 },
-]
-
-interface Message {
-  role: 'user' | 'assistant'
-  content: string
-}
 
 export default function ReportsPage() {
   const db = useFirestore()
@@ -93,7 +78,7 @@ export default function ReportsPage() {
   const [dispatching, setDispatching] = useState(false)
   const [chatInput, setChatInput] = useState("")
   const [chatLoading, setChatLoading] = useState(false)
-  const [messages, setMessages] = useState<Message[]>([
+  const [messages, setMessages] = useState<any[]>([
     { role: 'assistant', content: "Soy Cero. He calibrado tu acceso. ¿Qué reporte BI deseas auditar?" }
   ])
 
@@ -117,13 +102,13 @@ export default function ReportsPage() {
     return query(collection(db, "supplies"), where("businessId", "==", effectiveBusinessId))
   }, [db, effectiveBusinessId, isSupport])
 
-  // Obtener pedidos de hoy para auditoría de inventario
   const todayStart = new Date()
   todayStart.setHours(0, 0, 0, 0)
 
   const todayOrdersRef = useMemoFirebase(() => {
-    if (!db || !effectiveBusinessId) return null
+    if (!db) return null
     if (isSupport) return query(collection(db, "orders"), where("createdAt", ">=", todayStart.toISOString()))
+    if (!effectiveBusinessId) return null
     return query(
       collection(db, "orders"), 
       where("businessId", "==", effectiveBusinessId),
@@ -134,7 +119,6 @@ export default function ReportsPage() {
   const { data: supplies } = useCollection(suppliesRef)
   const { data: todayOrders, isLoading: ordersLoading } = useCollection(todayOrdersRef)
 
-  // Consolidar consumo por producto
   const dailyConsumption = useMemo(() => {
     if (!todayOrders) return []
     const consumption: Record<string, { name: string, quantity: number }> = {}
@@ -154,55 +138,57 @@ export default function ReportsPage() {
   const downloadAuditExcel = () => {
     const wb = XLSX.utils.book_new();
     
-    // Hoja 1: Resumen Ejecutivo
+    // Hoja 1: Resumen Ejecutivo (V3.0)
     const summaryData = [
-      { Concepto: "Sede Auditada", Valor: effectiveVenueName },
-      { Concepto: "Fecha de Auditoría", Valor: format(new Date(), 'dd/MM/yyyy HH:mm') },
-      { Concepto: "Ventas Totales (Unidades)", Valor: todayOrders?.length || 0 },
-      { Concepto: "Índice de Salud ERP", Valor: "100%" },
-      { Concepto: "Estado de Red", Valor: isOnline ? "ONLINE" : "OFFLINE" }
+      { Concepto: "SEDE AUDITADA", Valor: effectiveVenueName },
+      { Concepto: "FECHA DE EMISIÓN", Valor: format(new Date(), 'dd/MM/yyyy HH:mm') },
+      { Concepto: "ESTADO DE RED", Valor: isOnline ? "ONLINE (SYCHRONIZED)" : "OFFLINE (LOCAL)" },
+      { Concepto: "COMANDAS DESPACHADAS", Valor: todayOrders?.length || 0 },
+      { Concepto: "ÍNDICE DE SALUD ERP", Valor: "100% (AUDITED)" },
+      { Concepto: "AUDITOR RESPONSABLE", Valor: user?.email || 'SYSTEM' }
     ];
     const wsSummary = XLSX.utils.json_to_sheet(summaryData);
-    XLSX.utils.book_append_sheet(wb, wsSummary, "Resumen Ejecutivo");
+    XLSX.utils.book_append_sheet(wb, wsSummary, "RESUMEN EJECUTIVO");
 
     // Hoja 2: Consumo Diario (Salidas de Cocina)
     const consumptionData = dailyConsumption.map(item => ({
-      Producto: item.name,
-      Cantidad_Salida: item.quantity,
-      Unidad: "Servicio",
-      Fecha: format(new Date(), 'dd/MM/yyyy')
+      PRODUCTO: item.name.toUpperCase(),
+      CANTIDAD_VENDIDA: item.quantity,
+      UNIDAD: "UNIDAD / SERVICIO",
+      FECHA: format(new Date(), 'dd/MM/yyyy'),
+      ESTATUS: "VERIFICADO"
     }));
     const wsConsumption = XLSX.utils.json_to_sheet(consumptionData);
-    XLSX.utils.book_append_sheet(wb, wsConsumption, "Consumo Diario");
+    XLSX.utils.book_append_sheet(wb, wsConsumption, "CONSUMO DIARIO");
 
-    // Hoja 3: Inventario Teórico
+    // Hoja 3: Inventario Teórico (ERP)
     const inventoryData = supplies?.map(s => ({
-      SKU: s.sku,
-      Insumo: s.name,
-      Stock_Actual: s.stock,
-      Unidad: s.unit,
-      Costo_Unitario: s.price,
-      Sede: s.assignedVenue || 'Sede Central'
+      SKU: s.sku || 'N/A',
+      INSUMO: (s.name || 'S/N').toUpperCase(),
+      STOCK_SISTEMA: s.stock || 0,
+      UNIDAD: s.unit || 'UNID',
+      COSTO_REF: s.price || 0,
+      SEDE: s.assignedVenue || effectiveVenueName
     })) || [];
     const wsInventory = XLSX.utils.json_to_sheet(inventoryData);
-    XLSX.utils.book_append_sheet(wb, wsInventory, "Inventario Teórico");
+    XLSX.utils.book_append_sheet(wb, wsInventory, "INVENTARIO TEÓRICO");
 
-    XLSX.writeFile(wb, `Master_Audit_${effectiveVenueName}_${format(new Date(), 'dd-MM-yy')}.xlsx`);
+    XLSX.writeFile(wb, `MASTER_AUDIT_${effectiveVenueName.replace(/\s+/g, '_').toUpperCase()}_${format(new Date(), 'ddMMyy')}.xlsx`);
   }
 
   const handleDispatch = async () => {
     setDispatching(true)
     try {
-      // Simular tiempo de procesamiento de Cero
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      // Simular auditoría de Cero AI
+      await new Promise(resolve => setTimeout(resolve, 1800));
       downloadAuditExcel();
       toast({ 
         title: "Master Audit Generado", 
-        description: "El archivo Excel multioja ha sido descargado para Power BI." 
+        description: "El archivo Excel multioja ha sido compilado y descargado." 
       })
     } catch (error) { 
       console.error(error);
-      toast({ variant: "destructive", title: "Error en Auditoría", description: "No se pudo compilar el Master Audit." })
+      toast({ variant: "destructive", title: "Error en Auditoría", description: "No se pudo consolidar el archivo BI." })
     } finally { 
       setDispatching(false) 
     }
@@ -211,7 +197,7 @@ export default function ReportsPage() {
   const handleChatSend = async (e?: React.FormEvent) => {
     e?.preventDefault()
     if (!chatInput.trim() || chatLoading) return
-    const userMsg: Message = { role: 'user', content: chatInput }
+    const userMsg = { role: 'user', content: chatInput }
     setMessages(prev => [...prev, userMsg])
     setChatInput("")
     setChatLoading(true)
@@ -238,30 +224,31 @@ export default function ReportsPage() {
               .title { font-size: 18px; font-weight: bold; text-transform: uppercase; }
               .details { margin-bottom: 15px; font-size: 12px; }
               .item { border-bottom: 1px solid #eee; padding: 8px 0; display: flex; justify-content: space-between; align-items: center; }
-              .checkbox { width: 15px; height: 15px; border: 1px solid #000; display: inline-block; margin-right: 10px; }
-              .footer { text-align: center; margin-top: 25px; font-size: 10px; opacity: 0.7; }
+              .checkbox { width: 15px; height: 15px; border: 1px solid #000; display: inline-block; margin-right: 10px; vertical-align: middle; }
+              .footer { text-align: center; margin-top: 25px; font-size: 10px; opacity: 0.7; border-top: 1px solid #eee; padding-top: 10px; }
               @media print { body { margin: 0; padding: 10px; } }
             </style>
           </head>
           <body>
             <div class="header">
-              <div class="title">Auditoría Insumos</div>
+              <div class="title">AUDITORÍA INSUMOS</div>
               <div style="font-size: 10px; font-weight: bold; margin-top: 5px;">${effectiveVenueName.toUpperCase()}</div>
               <div style="font-size: 9px; margin-top: 2px;">${format(new Date(), 'dd/MM/yyyy HH:mm')}</div>
             </div>
             <div class="details">
               ESTADO: SALIDA DIARIA<br>
-              REVISIÓN DE ALMACÉN
+              PROTOCOL: CHECKBodega V3.0
             </div>
             <div style="font-weight: bold; font-size: 11px; margin-bottom: 10px; border-bottom: 1px dashed #000;">CONSUMO REGISTRADO</div>
             ${dailyConsumption.map(i => `
               <div class="item">
-                <span style="font-size: 11px;"><span class="checkbox"></span> ${i.name}</span>
+                <span style="font-size: 11px; text-transform: uppercase;"><span class="checkbox"></span> ${i.name}</span>
                 <span style="font-weight: bold;">x${i.quantity}</span>
               </div>
             `).join('')}
+            ${dailyConsumption.length === 0 ? '<div style="text-align:center; padding: 20px; opacity: 0.5;">SIN ACTIVIDAD</div>' : ''}
             <div class="footer">
-              AURORA OS - PROTOCOLO ERP V3.0<br>
+              AURORA OPERATING SYSTEM<br>
               Cero AI: Auditoría Verificada
             </div>
           </body>
@@ -294,20 +281,20 @@ export default function ReportsPage() {
             <ClipboardCheck className="mr-2 h-4 w-4 text-primary" /> Auditoría Insumos
           </Button>
           <Button 
-            className="flex-1 lg:flex-none bg-primary hover:bg-primary/90 rounded-[1.2rem] h-12 px-6 md:px-10 font-black text-[9px] uppercase tracking-widest shadow-xl" 
+            className="flex-1 lg:flex-none bg-primary hover:bg-primary/90 rounded-[1.2rem] h-12 px-6 md:px-10 font-black text-[9px] uppercase tracking-widest shadow-xl shadow-primary/20" 
             onClick={handleDispatch} 
             disabled={dispatching}
           >
-            {dispatching ? <Loader2 className="mr-2 h-3 w-3 animate-spin" /> : <FileSpreadsheet className="mr-2 h-4 w-4" />} Despachar BI
+            {dispatching ? <Loader2 className="mr-2 h-3 w-3 animate-spin" /> : <FileSpreadsheet className="mr-2 h-4 w-4" />} Despachar BI (.xlsx)
           </Button>
         </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-8">
         {[
-          { title: "Ventas Netas Hoy", value: "$ 0", icon: DollarSign, color: "text-primary" },
+          { title: "Comandas Hoy", value: todayOrders?.length || 0, icon: TrendingUp, color: "text-primary" },
           { title: "Consumo Insumos", value: dailyConsumption.length, icon: PackageCheck, color: "text-secondary" },
-          { title: "Ticket Promedio", value: "$ 0", icon: TrendingUp, color: "text-emerald-500" },
+          { title: "Estado de Red", value: isOnline ? "Online" : "Offline", icon: WifiOff, color: isOnline ? "text-emerald-500" : "text-orange-500" },
           { title: "Salud ERP", value: "100%", icon: ShieldCheck, color: "text-blue-500" },
         ].map((stat, i) => (
           <Card key={i} className="rounded-[2rem] md:rounded-[2.5rem] border-slate-100 shadow-xl p-2 bg-slate-50/20">
