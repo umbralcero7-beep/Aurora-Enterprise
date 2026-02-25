@@ -12,11 +12,10 @@ import {
 import { doc, getDoc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { AlertCircle, Mail, Lock, UserPlus, ArrowLeft, Loader2, User } from 'lucide-react';
+import { AlertCircle, Lock, Loader2, User } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
 import { useToast } from "@/hooks/use-toast";
-import { cn } from '@/lib/utils';
 
 export default function LoginPage() {
   const auth = useAuth();
@@ -98,29 +97,27 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-[#0a1a0f] relative overflow-hidden font-body">
-      {/* Abstract Background Elements - Forest Green Themed */}
+    <div className="min-h-screen w-full flex items-center justify-center bg-[#050f08] relative overflow-hidden font-body">
+      {/* Background Orbs - Forest Green Style */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-1/4 -right-1/4 w-[80%] h-[80%] bg-gradient-to-br from-[#1a3321]/30 to-transparent rounded-full blur-[120px]" />
-        <div className="absolute -bottom-1/4 -left-1/4 w-[70%] h-[70%] bg-gradient-to-tr from-[#0d2114]/50 to-transparent rounded-full blur-[100px]" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full bg-[radial-gradient(circle_at_center,rgba(34,197,94,0.03)_0%,transparent_70%)]" />
+        <div className="absolute top-[-10%] right-[-5%] w-[600px] h-[600px] bg-emerald-900/20 rounded-full blur-[120px]" />
+        <div className="absolute bottom-[-10%] left-[-5%] w-[500px] h-[500px] bg-green-950/30 rounded-full blur-[100px]" />
       </div>
 
-      {/* Glass Card */}
-      <div className="w-full max-w-[440px] p-12 mx-4 rounded-[40px] bg-white/[0.03] backdrop-blur-2xl border border-white/10 shadow-[0_25px_50px_-12px_rgba(0,0,0,0.6)] relative z-10 animate-in fade-in zoom-in-95 duration-700">
+      <div className="w-full max-w-[420px] p-10 mx-4 rounded-[32px] bg-white/[0.02] backdrop-blur-2xl border border-white/10 shadow-2xl relative z-10 animate-in fade-in zoom-in-95 duration-700">
         
-        {/* Header Section */}
-        <div className="text-center mb-10">
-          <p className="text-[#a1b8a8] font-bold text-[11px] uppercase tracking-[0.4em] mb-2 opacity-80">
+        {/* Branding */}
+        <div className="text-center mb-12">
+          <p className="text-emerald-400/50 font-bold text-[10px] uppercase tracking-[0.4em] mb-3">
             UMBRAL CERO
           </p>
-          <h1 className="text-6xl font-black tracking-tighter text-white uppercase italic">
+          <h1 className="text-5xl font-michroma tracking-widest text-white uppercase italic">
             AURORA
           </h1>
         </div>
 
         {error && (
-          <Alert variant="destructive" className="bg-red-500/10 border-red-500/20 text-red-200 mb-6 rounded-2xl">
+          <Alert variant="destructive" className="bg-red-500/10 border-red-500/20 text-red-200 mb-6 rounded-xl">
             <AlertCircle className="h-4 w-4" />
             <AlertDescription className="text-xs font-medium">{error}</AlertDescription>
           </Alert>
@@ -130,22 +127,22 @@ export default function LoginPage() {
           <form onSubmit={handleEmailLogin} className="space-y-6">
             <div className="space-y-4">
               <div className="relative group">
-                <User className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-[#a1b8a8]/60 group-focus-within:text-[#22c55e] transition-colors" />
+                <User className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-emerald-400/30 group-focus-within:text-emerald-400 transition-colors" />
                 <Input 
                   type="email" 
-                  placeholder="Identidad" 
-                  className="pl-12 h-14 bg-black/20 border-white/5 text-white placeholder:text-[#a1b8a8]/40 rounded-2xl focus:border-[#22c55e]/50 focus:ring-0 transition-all"
+                  placeholder="Usuario / Identidad" 
+                  className="pl-12 h-14 bg-black/40 border-white/5 text-white placeholder:text-white/20 rounded-2xl focus:border-emerald-500/50 focus:ring-0 transition-all"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
                 />
               </div>
               <div className="relative group">
-                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-[#a1b8a8]/60 group-focus-within:text-[#22c55e] transition-colors" />
+                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-emerald-400/30 group-focus-within:text-emerald-400 transition-colors" />
                 <Input 
                   type="password" 
-                  placeholder="Clave de acceso" 
-                  className="pl-12 h-14 bg-black/20 border-white/5 text-white placeholder:text-[#a1b8a8]/40 rounded-2xl focus:border-[#22c55e]/50 focus:ring-0 transition-all"
+                  placeholder="Contraseña" 
+                  className="pl-12 h-14 bg-black/40 border-white/5 text-white placeholder:text-white/20 rounded-2xl focus:border-emerald-500/50 focus:ring-0 transition-all"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
@@ -155,43 +152,36 @@ export default function LoginPage() {
 
             <Button 
               type="submit" 
-              className="w-full h-14 bg-gradient-to-r from-[#166534] to-[#22c55e] text-white hover:opacity-90 rounded-2xl font-black text-lg shadow-lg shadow-emerald-900/20 transition-all active:scale-[0.98]" 
+              className="w-full h-14 bg-gradient-to-r from-emerald-800 to-emerald-600 text-white hover:opacity-90 rounded-2xl font-bold text-base shadow-lg shadow-emerald-950/50 transition-all" 
               disabled={loading}
             >
-              {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : "Cruzar el Umbral"}
+              {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : "CRUZAR EL UMBRAL"}
             </Button>
 
             <div className="flex justify-between items-center px-2">
               <button 
                 type="button" 
                 onClick={handleForgotPassword}
-                className="text-[11px] font-bold uppercase tracking-wider text-[#a1b8a8]/60 hover:text-white transition-colors"
+                className="text-[10px] font-bold uppercase tracking-wider text-white/30 hover:text-white transition-colors"
               >
-                ¿Olvidaste el acceso?
+                ¿Olvidó su clave?
               </button>
               <button 
                 type="button" 
                 onClick={() => setShowRegister(true)}
-                className="text-[11px] font-bold uppercase tracking-wider text-[#a1b8a8]/60 hover:text-white transition-colors"
+                className="text-[10px] font-bold uppercase tracking-wider text-white/30 hover:text-white transition-colors"
               >
                 Registrarse
               </button>
             </div>
           </form>
         ) : (
-          <form onSubmit={handleRegister} className="space-y-6 animate-in slide-in-from-right-4 duration-300">
-            <div className="flex items-center gap-2 mb-2">
-              <Button variant="ghost" size="icon" onClick={() => setShowRegister(false)} className="rounded-full text-[#a1b8a8] hover:text-white hover:bg-white/5">
-                <ArrowLeft className="h-5 w-5" />
-              </Button>
-              <h3 className="font-bold uppercase tracking-widest text-xs text-[#a1b8a8]">Registro de Personal</h3>
-            </div>
-            
+          <form onSubmit={handleRegister} className="space-y-6">
             <div className="space-y-4">
               <Input 
                 type="email" 
                 placeholder="Correo corporativo" 
-                className="h-14 bg-black/20 border-white/5 text-white placeholder:text-[#a1b8a8]/40 rounded-2xl"
+                className="h-14 bg-black/40 border-white/5 text-white rounded-2xl"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -199,7 +189,7 @@ export default function LoginPage() {
               <Input 
                 type="password" 
                 placeholder="Nueva clave" 
-                className="h-14 bg-black/20 border-white/5 text-white placeholder:text-[#a1b8a8]/40 rounded-2xl"
+                className="h-14 bg-black/40 border-white/5 text-white rounded-2xl"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
@@ -207,13 +197,27 @@ export default function LoginPage() {
             </div>
             <Button 
               type="submit" 
-              className="w-full h-14 bg-gradient-to-r from-[#166534] to-[#22c55e] text-white rounded-2xl font-black text-lg shadow-xl" 
+              className="w-full h-14 bg-gradient-to-r from-emerald-800 to-emerald-600 text-white rounded-2xl font-bold text-base shadow-xl" 
               disabled={loading}
             >
-              {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : "Activar Acceso"}
+              {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : "CREAR CUENTA"}
             </Button>
+            <button 
+              type="button" 
+              onClick={() => setShowRegister(false)}
+              className="w-full text-center text-[10px] font-bold uppercase tracking-widest text-white/30"
+            >
+              Volver al inicio
+            </button>
           </form>
         )}
+      </div>
+
+      {/* Branding Footer */}
+      <div className="absolute bottom-10 w-full text-center">
+        <p className="text-[9px] font-black uppercase tracking-[0.5em] text-emerald-400/20">
+          AURORA OS • UMBRAL CERO
+        </p>
       </div>
     </div>
   );
