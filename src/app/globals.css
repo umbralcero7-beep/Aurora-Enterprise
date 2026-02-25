@@ -5,15 +5,15 @@
 
 @layer base {
   :root {
-    --background: 210 20% 96%; /* #F5F5F5 approx */
+    --background: 210 20% 96%;
     --foreground: 222.2 84% 4.9%;
     --card: 0 0% 100%;
     --card-foreground: 222.2 84% 4.9%;
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
-    --primary: 235 66% 30%; /* #1A237E */
+    --primary: 235 66% 30%;
     --primary-foreground: 210 40% 98%;
-    --secondary: 180 100% 25%; /* #008080 - Teal */
+    --secondary: 180 100% 25%;
     --secondary-foreground: 210 40% 98%;
     --muted: 210 40% 96.1%;
     --muted-foreground: 215.4 16.3% 46.9%;
@@ -57,4 +57,11 @@
   body {
     @apply bg-background text-foreground font-body;
   }
+}
+
+/* Glassmorphism helper if needed */
+.glass {
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
