@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from "react"
@@ -51,6 +50,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
+import { useLanguage } from "@/context/language-context"
+import { format } from "date-fns"
 
 interface CartItem {
   id: string
@@ -145,6 +146,64 @@ export default function POSPage() {
     })
   }
 
+  const handlePrintInvoice = (invoice: any) => {
+    const windowPrint = window.open('', '', 'width=600,height=600');
+    if (windowPrint) {
+      windowPrint.document.write(`
+        <html>
+          <head>
+            <title>Factura Aurora</title>
+            <style>
+              body { font-family: 'Courier New', Courier, monospace; padding: 20px; color: #000; width: 300px; margin: 0 auto; }
+              .header { text-align: center; border-bottom: 1px dashed #000; padding-bottom: 10px; margin-bottom: 10px; }
+              .title { font-size: 18px; font-weight: bold; }
+              .details { margin-bottom: 15px; font-size: 13px; line-height: 1.4; }
+              .items { width: 100%; border-collapse: collapse; margin-bottom: 15px; }
+              .items td { padding: 5px 0; font-size: 12px; vertical-align: top; }
+              .total { text-align: right; font-size: 18px; font-weight: bold; border-top: 1px dashed #000; padding-top: 10px; }
+              .footer { text-align: center; margin-top: 25px; font-size: 10px; opacity: 0.7; border-top: 1px solid #eee; padding-top: 10px; }
+              @media print { body { margin: 0; padding: 10px; } }
+            </style>
+          </head>
+          <body>
+            <div class="header">
+              <div class="title">FACTURA DE VENTA</div>
+              <div style="text-transform: uppercase; font-weight: bold; margin-top: 5px;">${invoice.assignedVenue || effectiveVenueName}</div>
+              <div style="font-size: 10px; margin-top: 2px;">${format(new Date(), 'dd/MM/yyyy HH:mm')}</div>
+            </div>
+            <div class="details">
+              <strong>CLIENTE:</strong> ${invoice.customerName}<br>
+              <strong>MESA:</strong> ${invoice.tableNumber}<br>
+              <strong>PAGO:</strong> ${invoice.paymentMethod}<br>
+            </div>
+            <div style="border-bottom: 1px dashed #000; margin-bottom: 5px; font-weight: bold; font-size: 11px;">PRODUCTOS</div>
+            <table class="items">
+              ${invoice.items.map((i: any) => `
+                <tr>
+                  <td>${i.quantity}x ${i.name}</td>
+                  <td align="right">$${(i.price * i.quantity).toLocaleString()}</td>
+                </tr>
+              `).join('')}
+            </table>
+            <div class="total">
+              TOTAL: $${invoice.total.toLocaleString()}
+            </div>
+            <div class="footer">
+              AURORA OS - PROTOCOLO FISCAL<br>
+              Gracias por su visita
+            </div>
+          </body>
+        </html>
+      `);
+      windowPrint.document.close();
+      windowPrint.focus();
+      setTimeout(() => {
+        windowPrint.print();
+        windowPrint.close();
+      }, 500);
+    }
+  }
+
   const handleSendToKitchen = async () => {
     if (!db || cart.length === 0 || !selectedTable || !effectiveBusinessId) {
       toast({ variant: "destructive", title: "Acción Requerida", description: "Selecciona una mesa y platos." })
@@ -191,7 +250,11 @@ export default function POSPage() {
         cashierEmail: user?.email
       }
 
-      await addDoc(collection(db, "invoices"), invoiceData)
+      const docRef = await addDoc(collection(db, "invoices"), invoiceData)
+      
+      // Auto-impresión de factura
+      handlePrintInvoice({ id: docRef.id, ...invoiceData });
+
       if (selectedOrderForBilling?.id) {
         await updateDoc(doc(db, "orders", selectedOrderForBilling.id), { status: "Closed" })
       }
@@ -454,11 +517,3 @@ export default function POSPage() {
     </div>
   )
 }
-
-function useLanguage() {
-  const context = React.useContext(LanguageContext);
-  if (!context) throw new Error("useLanguage error");
-  return context;
-}
-import { LanguageContext } from "@/context/language-context"
-import React from "react"
