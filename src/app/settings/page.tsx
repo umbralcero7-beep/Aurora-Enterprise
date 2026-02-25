@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useRef, useEffect } from 'react';
-import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { useFirestore, useDoc, useMemoFirebase, useUser } from '@/firebase';
 import { doc, setDoc, collection, addDoc } from 'firebase/firestore';
 import { useLanguage } from '@/context/language-context';
 import { Button } from '@/components/ui/button';
@@ -53,6 +53,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 export default function SettingsPage() {
   const { t } = useLanguage();
   const db = useFirestore();
+  const { user } = useUser();
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
   const [aiStatus, setAiStatus] = useState<'active' | 'local'>('local');
@@ -74,7 +75,19 @@ export default function SettingsPage() {
     if (!db) return null;
     return doc(db, "config", "general")
   }, [db]);
+  
+  const userProfileRef = useMemoFirebase(() => {
+    if (!db || !user?.email) return null;
+    return doc(db, "users", user.email.toLowerCase());
+  }, [db, user?.email]);
+
+  const { data: profile } = useDoc(userProfileRef);
   const { data: config, isLoading } = useDoc(configRef);
+
+  const emailLower = user?.email?.toLowerCase();
+  const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
+  const effectiveBusinessId = profile?.businessId || (isSuperUser ? 'matu' : null);
+  const effectiveVenueName = profile?.assignedVenue || (isSuperUser ? 'Matu' : 'Sede Central');
 
   const [formData, setFormData] = useState({
     businessName: '',
@@ -120,10 +133,10 @@ export default function SettingsPage() {
       }
     ];
 
-    const ws = XLSX.utils.json_to_sheet(templateData);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, type === 'menu' ? "Carta Aurora" : "Insumos ERP");
-    XLSX.writeFile(wb, type === 'menu' ? "Plantilla_Carta_Aurora.xlsx" : "Plantilla_Insumos_ERP.xlsx");
+    const ws = XLSX.utils.book_new();
+    const wsSheet = XLSX.utils.json_to_sheet(templateData);
+    XLSX.utils.book_append_sheet(ws, wsSheet, type === 'menu' ? "Carta Aurora" : "Insumos ERP");
+    XLSX.writeFile(ws, type === 'menu' ? "Plantilla_Carta_Aurora.xlsx" : "Plantilla_Insumos_ERP.xlsx");
     
     toast({
       title: "Plantilla Descargada",
@@ -185,7 +198,10 @@ export default function SettingsPage() {
   };
 
   const executeImport = async () => {
-    if (!db || previewData.length === 0) return;
+    if (!db || previewData.length === 0 || !effectiveBusinessId) {
+      toast({ variant: "destructive", title: "Acción Bloqueada", description: "No se detectó una sede autorizada para cargar datos." });
+      return;
+    }
     setImporting(true);
     
     try {
@@ -200,6 +216,9 @@ export default function SettingsPage() {
           category: item.Categoría || item.Categoria || "General",
           available: true,
           imageUrl: item.Imagen || "",
+          businessId: effectiveBusinessId,
+          venueId: effectiveBusinessId,
+          assignedVenue: effectiveVenueName,
           createdAt: new Date().toISOString(),
         } : {
           name: item.Insumo || item.name || "Insumo sin nombre",
@@ -207,6 +226,9 @@ export default function SettingsPage() {
           unit: item.Unidad || item.unit || "Unid",
           price: cleanPrice(item.Costo || item.price || 0),
           stock: parseFloat(item.Stock || item.stock || 0),
+          businessId: effectiveBusinessId,
+          venueId: effectiveBusinessId,
+          assignedVenue: effectiveVenueName,
           createdAt: new Date().toISOString(),
         };
         await addDoc(colRef, dataToSave);
@@ -214,7 +236,7 @@ export default function SettingsPage() {
       
       toast({ 
         title: "Importación Finalizada", 
-        description: `Se han cargado ${previewData.length} registros al motor ${activeImportType === 'menu' ? 'de carta' : 'ERP'}.` 
+        description: `Se han cargado ${previewData.length} registros para ${effectiveVenueName}.` 
       });
       setPreviewData([]);
       setAnalysisResult(null);
@@ -243,9 +265,9 @@ export default function SettingsPage() {
         <div>
           <h1 className="text-2xl font-black text-slate-900 uppercase tracking-tighter flex items-center gap-3">
             <Settings className="h-7 w-7 text-primary" />
-            Configuración de Sistema
+            Configuración • {effectiveVenueName}
           </h1>
-          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Administración Global V3.0</p>
+          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Administración Global V3.0 • Sede Sincronizada</p>
         </div>
         <Button onClick={handleSave} disabled={saving} className="bg-primary hover:bg-primary/90 font-black text-[10px] uppercase tracking-widest h-12 px-10 rounded-2xl shadow-xl shadow-primary/20">
           {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
@@ -297,7 +319,7 @@ export default function SettingsPage() {
         </div>
 
         <div className="lg:col-span-3">
-          <Tabs defaultValue="business" className="w-full space-y-10">
+          <Tabs defaultValue="import" className="w-full space-y-10">
             <TabsList className="bg-slate-100 p-1.5 rounded-[1.5rem] h-14 w-full grid grid-cols-4 border border-slate-100">
               <TabsTrigger value="business" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:shadow-sm">
                 <Store className="mr-2 h-4 w-4" /> Negocio
@@ -317,7 +339,7 @@ export default function SettingsPage() {
               <Card className="rounded-[2.5rem] border-slate-100 shadow-xl p-8">
                 <CardHeader className="p-0 pb-8">
                   <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter">Datos Legales</CardTitle>
-                  <CardDescription className="text-xs font-black text-slate-400 uppercase tracking-widest">Información del establecimiento para facturación fiscal.</CardDescription>
+                  <CardDescription className="text-xs font-black text-slate-400 uppercase tracking-widest">Información del establecimiento para facturación fiscal en {effectiveVenueName}.</CardDescription>
                 </CardHeader>
                 <CardContent className="p-0 space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -360,7 +382,7 @@ export default function SettingsPage() {
                       <TableIcon className="h-6 w-6" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-black uppercase tracking-tighter">Cargar Carta (POS)</h3>
+                      <h3 className="text-sm font-black uppercase tracking-tighter">Cargar Carta para {effectiveVenueName}</h3>
                       <p className="text-[9px] text-slate-400 font-bold uppercase">Platos, precios y categorías</p>
                     </div>
                   </div>
@@ -377,7 +399,7 @@ export default function SettingsPage() {
                       <Package className="h-6 w-6" />
                     </div>
                     <div>
-                      <h3 className="text-sm font-black uppercase tracking-tighter">Cargar Insumos (ERP)</h3>
+                      <h3 className="text-sm font-black uppercase tracking-tighter">Cargar Insumos para {effectiveVenueName}</h3>
                       <p className="text-[9px] text-slate-400 font-bold uppercase">Materia prima y costos</p>
                     </div>
                   </div>
@@ -395,9 +417,9 @@ export default function SettingsPage() {
                     <div>
                       <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter flex items-center gap-3">
                         <FileSpreadsheet className="h-6 w-6 text-primary" />
-                        Vista Previa: {activeImportType === 'menu' ? 'Carta' : 'ERP'}
+                        Vista Previa: {activeImportType === 'menu' ? 'Carta' : 'ERP'} • {effectiveVenueName}
                       </CardTitle>
-                      <CardDescription className="text-xs font-black text-slate-400 mt-1 italic uppercase tracking-widest">Validación de registros detectados por Cero.</CardDescription>
+                      <CardDescription className="text-xs font-black text-slate-400 mt-1 italic uppercase tracking-widest">Validación de registros detectados para esta sede.</CardDescription>
                     </div>
                     <Badge className={cn("py-2 px-6 font-black text-[10px] uppercase rounded-full tracking-widest shadow-lg", activeImportType === 'menu' ? "bg-primary" : "bg-secondary")}>
                       {previewData.length} REGISTROS
@@ -433,7 +455,7 @@ export default function SettingsPage() {
                           <div className="space-y-1">
                             <p className="text-[10px] font-black uppercase tracking-widest opacity-60">Análisis Cero</p>
                             <p className="text-[11px] font-black italic uppercase tracking-tight leading-tight">
-                              "He auditado los campos de {activeImportType === 'menu' ? 'precio y categoría' : 'costo y stock'}. Los datos están listos para la inyección híbrida."
+                              "He auditado los campos para {effectiveVenueName}. Los datos están listos para la inyección multi-sede."
                             </p>
                           </div>
                         </div>
@@ -463,7 +485,7 @@ export default function SettingsPage() {
                       disabled={importing}
                     >
                       {importing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}
-                      Inyectar Datos a {activeImportType === 'menu' ? 'Carta' : 'Núcleo ERP'}
+                      Inyectar a {effectiveVenueName}
                     </Button>
                   </CardFooter>
                 </Card>
@@ -473,7 +495,7 @@ export default function SettingsPage() {
             <TabsContent value="billing">
               <Card className="rounded-[2.5rem] border-slate-100 shadow-xl p-8">
                 <CardHeader className="p-0 pb-8">
-                  <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter">Parámetros Operativos</CardTitle>
+                  <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter">Parámetros Operativos • {effectiveVenueName}</CardTitle>
                 </CardHeader>
                 <CardContent className="p-0 space-y-8">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -502,7 +524,7 @@ export default function SettingsPage() {
             <TabsContent value="inventory">
               <Card className="rounded-[2.5rem] border-slate-100 shadow-xl p-8">
                 <CardHeader className="p-0 pb-8">
-                  <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter">Umbrales de Control</CardTitle>
+                  <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter">Umbrales de Control • {effectiveVenueName}</CardTitle>
                 </CardHeader>
                 <CardContent className="p-0 space-y-6">
                   <div className="flex justify-between items-center p-6 bg-slate-50 rounded-2xl">

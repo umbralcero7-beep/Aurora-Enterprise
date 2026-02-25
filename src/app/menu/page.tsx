@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState } from "react"
@@ -24,22 +23,40 @@ import {
 } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { useLanguage } from "@/context/language-context"
-import { useCollection, useFirestore, useMemoFirebase } from "@/firebase"
-import { collection, query, orderBy } from "firebase/firestore"
+import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from "@/firebase"
+import { collection, query, orderBy, where, doc } from "firebase/firestore"
 import { formatCurrencyDetailed, cn } from "@/lib/utils"
 
 export default function MenuPage() {
   const { t } = useLanguage()
   const db = useFirestore()
+  const { user } = useUser()
   const [searchTerm, setSearchTerm] = useState("")
   const [activeCategory, setActiveCategory] = useState("Todos")
 
   const categories = ["Todos", "Entradas", "Platos Fuertes", "Bebidas", "Postres", "Otros"]
 
+  const emailLower = user?.email?.toLowerCase();
+  const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
+
+  const userProfileRef = useMemoFirebase(() => {
+    if (!db || !user?.email) return null;
+    return doc(db, "users", user.email.toLowerCase());
+  }, [db, user?.email]);
+
+  const { data: profile } = useDoc(userProfileRef);
+
+  const effectiveBusinessId = profile?.businessId || (isSuperUser ? 'matu' : null);
+  const effectiveVenueName = profile?.assignedVenue || (isSuperUser ? 'Matu' : 'Sede Central');
+
   const menuRef = useMemoFirebase(() => {
-    if (!db) return null
-    return query(collection(db, "menu"), orderBy("name"))
-  }, [db])
+    if (!db || !effectiveBusinessId) return null
+    return query(
+      collection(db, "menu"), 
+      where("businessId", "==", effectiveBusinessId),
+      orderBy("name")
+    )
+  }, [db, effectiveBusinessId])
 
   const { data: menuItems, isLoading } = useCollection(menuRef)
 
@@ -56,7 +73,7 @@ export default function MenuPage() {
         <div>
           <h1 className="text-2xl font-black tracking-tighter text-slate-900 uppercase flex items-center gap-4">
             <UtensilsCrossed className="h-8 w-8 text-primary" />
-            La Carta Aurora
+            La Carta • {effectiveVenueName}
           </h1>
           <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Consulta visual de platos y disponibilidad en tiempo real.</p>
         </div>
@@ -95,7 +112,7 @@ export default function MenuPage() {
           {filteredMenu.length === 0 ? (
             <div className="col-span-full py-40 text-center border-4 border-dashed rounded-[2.5rem] bg-slate-50/50">
               <UtensilsCrossed className="h-16 w-16 mx-auto mb-6 opacity-10 text-slate-400" />
-              <p className="text-slate-300 font-black uppercase text-xs tracking-widest">No se han encontrado platos en esta categoría</p>
+              <p className="text-slate-300 font-black uppercase text-xs tracking-widest">No hay platos registrados para {effectiveVenueName}</p>
             </div>
           ) : (
             filteredMenu.map((item) => (
@@ -144,7 +161,7 @@ export default function MenuPage() {
 
       <div className="pt-20 pb-10 text-center opacity-30">
         <p className="text-[10px] font-black uppercase tracking-[0.5em] text-slate-400">
-          AURORA OS — EL ESTÁNDAR GLOBAL DE PRECISIÓN
+          AURORA OS • PROTOCOLO {effectiveVenueName.toUpperCase()}
         </p>
       </div>
     </div>

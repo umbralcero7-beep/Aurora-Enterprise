@@ -94,9 +94,12 @@ export default function POSPage() {
   const effectiveVenueName = profile?.assignedVenue || (isSuperUser ? 'Matu' : 'Sede Central');
 
   const menuQuery = useMemoFirebase(() => {
-    if (!db) return null
-    return query(collection(db, "menu"))
-  }, [db])
+    if (!db || !effectiveBusinessId) return null
+    return query(
+      collection(db, "menu"),
+      where("businessId", "==", effectiveBusinessId)
+    )
+  }, [db, effectiveBusinessId])
 
   const customersQuery = useMemoFirebase(() => {
     if (!db || !effectiveBusinessId) return null
@@ -111,7 +114,7 @@ export default function POSPage() {
   const { data: customers } = useCollection(customersQuery)
 
   const filteredMenu = menuItems?.filter(item => {
-    const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase())
+    const matchesSearch = item.name?.toLowerCase().includes(searchTerm.toLowerCase())
     const matchesCategory = activeCategory === "Todos" || item.category === activeCategory
     return matchesSearch && matchesCategory
   }) || []
@@ -281,7 +284,7 @@ export default function POSPage() {
           ) : filteredMenu.length === 0 ? (
              <div className="py-20 md:py-40 text-center space-y-6 opacity-30">
                 <UtensilsCrossed className="h-16 w-16 mx-auto text-slate-300" />
-                <p className="text-[10px] font-black uppercase tracking-widest italic">No hay platos disponibles.</p>
+                <p className="text-[10px] font-black uppercase tracking-widest italic">No hay platos disponibles para {effectiveVenueName}.</p>
              </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6 pb-20">
