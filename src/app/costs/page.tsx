@@ -7,9 +7,8 @@ import {
   Layers,
   BarChart3,
   History,
-  TrendingDown,
-  TrendingUp,
-  Scale
+  Scale,
+  BrainCircuit
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { 
@@ -41,7 +40,7 @@ export default function CostsPage() {
             <Scale className="h-8 w-8 text-primary" />
             Control de Costos (ERP)
           </h1>
-          <p className="text-xs text-muted-foreground font-bold italic">Valoración de inventario y optimización de márgenes.</p>
+          <p className="text-xs text-muted-foreground font-bold italic uppercase tracking-widest mt-1">Valoración de inventario y optimización de márgenes.</p>
         </div>
         <div className="flex gap-3">
           <Button variant="outline" className="rounded-xl h-11 border-primary text-primary hover:bg-primary/5 font-bold uppercase text-[10px] tracking-widest px-6">
@@ -87,7 +86,7 @@ export default function CostsPage() {
         <div className="md:col-span-8">
           <Card className="rounded-[2.5rem] border-slate-100 shadow-2xl shadow-slate-200/40 p-8">
             <CardHeader className="p-0 pb-10">
-              <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter">Métodos de Valoración ERP</CardTitle>
+              <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter font-michroma">Métodos de Valoración ERP</CardTitle>
               <CardDescription className="text-xs font-bold text-slate-400">Análisis dinámico de rentabilidad por lotes.</CardDescription>
             </CardHeader>
             <CardContent className="p-0">
@@ -133,9 +132,20 @@ export default function CostsPage() {
         </div>
 
         <div className="md:col-span-4 space-y-10">
+          <div className="bg-slate-900 p-8 rounded-[2.5rem] text-white space-y-6 shadow-2xl group relative overflow-hidden">
+             <div className="absolute top-0 right-0 w-32 h-32 bg-primary/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
+             <div className="flex items-center gap-3 relative z-10">
+               <BrainCircuit className="h-7 w-7 text-primary" />
+               <h4 className="text-[10px] font-black uppercase tracking-[0.3em]">IA Cero Costos</h4>
+             </div>
+             <p className="text-xs font-bold italic text-slate-400 relative z-10 leading-relaxed">
+               "He escaneado los márgenes operativos. Sin datos de entrada vía Excel, no puedo detectar fugas de capital o mermas críticas."
+             </p>
+          </div>
+
           <Card className="rounded-[2.5rem] border-slate-100 shadow-2xl shadow-slate-200/40 p-8">
             <CardHeader className="p-0 pb-6">
-              <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter">Auditoría de Lotes</CardTitle>
+              <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter font-michroma">Auditoría de Lotes</CardTitle>
             </CardHeader>
             <CardContent className="p-0">
               <div className="text-center py-20 text-slate-300 italic text-[10px] font-bold border-2 border-dashed rounded-[2rem]">
@@ -147,10 +157,10 @@ export default function CostsPage() {
             </CardContent>
           </Card>
 
-          <Card className="bg-slate-900 text-white rounded-[2.5rem] shadow-2xl p-8 border-none">
+          <Card className="bg-slate-50 text-slate-900 rounded-[2.5rem] shadow-xl p-8 border-slate-100">
             <CardHeader className="p-0 pb-8">
-              <CardTitle className="text-lg flex items-center gap-3 font-black uppercase tracking-tighter">
-                <BarChart3 className="h-5 w-5 text-secondary" />
+              <CardTitle className="text-lg flex items-center gap-3 font-black uppercase tracking-tighter font-michroma">
+                <BarChart3 className="h-5 w-5 text-primary" />
                 Impacto ERP
               </CardTitle>
             </CardHeader>
@@ -158,15 +168,15 @@ export default function CostsPage() {
               <div className="space-y-4">
                 <div className="flex justify-between text-[10px] font-black uppercase tracking-widest opacity-60">
                   <span>Margen Bruto (Menú)</span>
-                  <span className="text-secondary">0%</span>
+                  <span className="text-primary font-black">0%</span>
                 </div>
-                <div className="h-3 w-full bg-white/10 rounded-full overflow-hidden">
-                  <div className="h-full bg-emerald-500 w-[0%] transition-all duration-1000" />
+                <div className="h-3 w-full bg-slate-200 rounded-full overflow-hidden">
+                  <div className="h-full bg-primary w-[0%] transition-all duration-1000" />
                 </div>
               </div>
-              <div className="p-6 bg-white/5 rounded-2xl border border-white/10 shadow-inner">
-                <p className="text-[11px] text-white/50 italic font-bold leading-relaxed">
-                  "Cero: Tus costos de cocina están balanceados con tu facturación actual. Sigue así."
+              <div className="p-6 bg-white rounded-2xl border border-slate-100 shadow-inner">
+                <p className="text-[11px] text-slate-400 italic font-bold leading-relaxed">
+                  "Sube tu archivo de Excel para calcular el retorno real por cada kilo de insumo procesado."
                 </p>
               </div>
             </CardContent>

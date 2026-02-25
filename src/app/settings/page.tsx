@@ -2,8 +2,8 @@
 "use client"
 
 import { useState, useRef } from 'react';
-import { useFirestore, useDoc, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
-import { doc, setDoc, collection } from 'firebase/firestore';
+import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { doc, setDoc, collection, addDoc } from 'firebase/firestore';
 import { useLanguage } from '@/context/language-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -36,7 +36,6 @@ import {
   FileSpreadsheet,
   BrainCircuit,
   CheckCircle2,
-  AlertTriangle,
   Table as TableIcon
 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
@@ -125,32 +124,39 @@ export default function SettingsPage() {
     reader.readAsBinaryString(file);
   };
 
-  const executeImport = () => {
+  const executeImport = async () => {
     if (!db || previewData.length === 0) return;
     setImporting(true);
     
-    const menuColRef = collection(db, "menu");
-    
-    previewData.forEach((item) => {
-      const dataToSave = {
-        name: item.name || item.Name || item.Nombre || item.Plato || "Plato sin nombre",
-        price: Number(item.price || item.Price || item.Precio || 0),
-        category: item.category || item.Category || item.Categoría || "General",
-        available: true,
-        imageUrl: item.imageUrl || item.Image || "",
-        createdAt: new Date().toISOString(),
-      };
-      addDocumentNonBlocking(menuColRef, dataToSave);
-    });
-    
-    toast({ 
-      title: "Carga Finalizada", 
-      description: `Se han importado ${previewData.length} platos correctamente.` 
-    });
-    setPreviewData([]);
-    setAnalysisResult(null);
-    setImporting(false);
-    if (fileInputRef.current) fileInputRef.current.value = "";
+    try {
+      const menuColRef = collection(db, "menu");
+      
+      for (const item of previewData) {
+        const dataToSave = {
+          name: item.name || item.Name || item.Nombre || item.Plato || "Plato sin nombre",
+          price: Number(item.price || item.Price || item.Precio || 0),
+          category: item.category || item.Category || item.Categoría || "General",
+          available: true,
+          imageUrl: item.imageUrl || item.Image || "",
+          createdAt: new Date().toISOString(),
+        };
+        // Use standard addDoc to wait for it here if needed, or non-blocking is fine too
+        await addDoc(menuColRef, dataToSave);
+      }
+      
+      toast({ 
+        title: "Importación Finalizada", 
+        description: `Se han cargado ${previewData.length} platos a la carta de Aurora.` 
+      });
+      setPreviewData([]);
+      setAnalysisResult(null);
+    } catch (err) {
+      console.error(err);
+      toast({ variant: "destructive", title: "Error", description: "No se pudo completar la importación." });
+    } finally {
+      setImporting(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
   };
 
   if (loading) {
@@ -206,7 +212,7 @@ export default function SettingsPage() {
               <h4 className="text-[10px] font-black uppercase tracking-widest">Seguridad Umbral</h4>
             </div>
             <p className="text-[11px] text-slate-400 font-bold leading-relaxed">
-              Sistema cifrado con autenticación Google Cloud para máxima integridad de datos fiscal.
+              Cero supervisa constantemente la integridad de la base de datos y la facturación fiscal.
             </p>
           </div>
         </div>
@@ -224,14 +230,14 @@ export default function SettingsPage() {
                 <PackageSearch className="mr-2 h-4 w-4" /> Stock
               </TabsTrigger>
               <TabsTrigger value="import" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-primary data-[state=active]:text-white shadow-lg">
-                <Upload className="mr-2 h-4 w-4" /> Importación
+                <Upload className="mr-2 h-4 w-4" /> Importar Carta
               </TabsTrigger>
             </TabsList>
 
             <TabsContent value="business">
               <Card className="rounded-[2.5rem] border-slate-100 shadow-xl p-8">
                 <CardHeader className="p-0 pb-8">
-                  <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter">Datos Legales</CardTitle>
+                  <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter font-michroma">Datos Legales</CardTitle>
                   <CardDescription className="text-xs font-bold text-slate-400">Información del establecimiento para facturación fiscal.</CardDescription>
                 </CardHeader>
                 <CardContent className="p-0 space-y-6">
@@ -272,7 +278,7 @@ export default function SettingsPage() {
                 <CardHeader className="p-8 bg-slate-50 border-b">
                   <div className="flex justify-between items-center">
                     <div>
-                      <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter flex items-center gap-3">
+                      <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter flex items-center gap-3 font-michroma">
                         <FileSpreadsheet className="h-6 w-6 text-primary" />
                         Carga Masiva de Menú
                       </CardTitle>
@@ -323,9 +329,15 @@ export default function SettingsPage() {
                         </div>
                       </div>
                       <div className="w-80 bg-slate-50 p-8 space-y-6">
-                        <h4 className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-primary">
-                          <BrainCircuit className="h-4 w-4 text-secondary" /> Analista Aurora
-                        </h4>
+                        <div className="p-4 bg-primary text-white rounded-3xl flex items-start gap-4 shadow-xl">
+                          <BrainCircuit className="h-6 w-6 shrink-0 mt-1" />
+                          <div className="space-y-1">
+                            <p className="text-[10px] font-black uppercase tracking-widest opacity-60">Análisis Cero</p>
+                            <p className="text-[11px] font-bold italic leading-tight">
+                              "He escaneado los datos. Listos para ser inyectados en el motor híbrido."
+                            </p>
+                          </div>
+                        </div>
                         {analyzing ? (
                           <div className="flex flex-col items-center py-10 gap-4 text-center">
                             <Loader2 className="h-8 w-8 animate-spin text-secondary" />
@@ -338,14 +350,6 @@ export default function SettingsPage() {
                             </Badge>
                             <div className="bg-white p-6 rounded-2xl border border-slate-100 text-[11px] italic font-bold leading-relaxed shadow-sm text-slate-500">
                               "{analysisResult.summary}"
-                            </div>
-                            <div className="space-y-3">
-                              <p className="text-[9px] font-black text-slate-400 uppercase">Sugerencias:</p>
-                              {analysisResult.suggestions.map((s: string, i: number) => (
-                                <div key={i} className="flex gap-2 text-[10px] font-bold text-slate-600">
-                                  <CheckCircle2 className="h-3 w-3 text-emerald-500 shrink-0" /> {s}
-                                </div>
-                              ))}
                             </div>
                           </div>
                         ) : (
@@ -377,7 +381,7 @@ export default function SettingsPage() {
             <TabsContent value="billing">
               <Card className="rounded-[2.5rem] border-slate-100 shadow-xl p-8">
                 <CardHeader className="p-0 pb-8">
-                  <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter">Parámetros ERP</CardTitle>
+                  <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter font-michroma">Parámetros ERP</CardTitle>
                 </CardHeader>
                 <CardContent className="p-0 space-y-8">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -406,7 +410,7 @@ export default function SettingsPage() {
             <TabsContent value="inventory">
               <Card className="rounded-[2.5rem] border-slate-100 shadow-xl p-8">
                 <CardHeader className="p-0 pb-8">
-                  <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter">Umbrales de Control</CardTitle>
+                  <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter font-michroma">Umbrales de Control</CardTitle>
                 </CardHeader>
                 <CardContent className="p-0 space-y-6">
                   <div className="flex justify-between items-center p-6 bg-slate-50 rounded-2xl">

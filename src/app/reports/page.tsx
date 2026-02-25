@@ -8,7 +8,8 @@ import {
   Users, 
   Target,
   Download,
-  Filter
+  Filter,
+  BrainCircuit
 } from "lucide-react"
 import { 
   Card, 
@@ -91,7 +92,7 @@ export default function ReportsPage() {
         <Card className="lg:col-span-8 rounded-[2.5rem] border-slate-100 shadow-2xl shadow-slate-200/40 p-8">
           <CardHeader className="p-0 pb-10 flex flex-row items-center justify-between">
             <div>
-              <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter">Rendimiento Operativo</CardTitle>
+              <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter font-michroma">Rendimiento Operativo</CardTitle>
               <CardDescription className="text-xs font-bold text-slate-400">Ventas vs Costos de Insumos (ERP)</CardDescription>
             </div>
             <div className="flex gap-2">
@@ -126,31 +127,29 @@ export default function ReportsPage() {
 
         <Card className="lg:col-span-4 rounded-[2.5rem] border-slate-100 shadow-2xl shadow-slate-200/40 p-8 bg-slate-50/50">
           <CardHeader className="pt-0 px-0">
-            <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter">Insights de Cero</CardTitle>
-            <p className="text-xs text-muted-foreground font-bold italic">Recomendaciones de IA</p>
+            <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter font-michroma">Cero: Insights</CardTitle>
+            <p className="text-xs text-muted-foreground font-bold italic">Análisis Estratégico de IA</p>
           </CardHeader>
-          <CardContent className="px-0 space-y-8">
-            <div className="p-6 bg-white rounded-3xl border border-slate-200 shadow-sm space-y-4">
+          <CardContent className="px-0 space-y-8 pt-6">
+            <div className="p-6 bg-primary text-white rounded-[2rem] shadow-xl space-y-4">
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-2xl bg-primary/10 flex items-center justify-center">
-                  <BarChart3 className="h-5 w-5 text-primary" />
-                </div>
-                <h4 className="text-xs font-black uppercase tracking-widest text-slate-900">Ingeniería de Menú</h4>
+                <BrainCircuit className="h-6 w-6 text-white" />
+                <h4 className="text-xs font-black uppercase tracking-widest">Motor de ROI</h4>
               </div>
-              <p className="text-[11px] text-slate-500 font-bold leading-relaxed">
-                "Sin datos suficientes para sugerencias. Carga tu menú para identificar tus 'Platos Estrella'."
+              <p className="text-[11px] font-bold italic leading-relaxed">
+                "Sin datos de carta. Por favor, sube tu menú vía Excel en Configuración para activar la Ingeniería de Menú y el análisis CRM."
               </p>
             </div>
 
             <div className="p-6 bg-white rounded-3xl border border-slate-200 shadow-sm space-y-4">
               <div className="flex items-center gap-3">
                 <div className="h-10 w-10 rounded-2xl bg-secondary/10 flex items-center justify-center">
-                  <Users className="h-5 w-5 text-secondary" />
+                  <Target className="h-5 w-5 text-secondary" />
                 </div>
-                <h4 className="text-xs font-black uppercase tracking-widest text-slate-900">Retención CRM</h4>
+                <h4 className="text-xs font-black uppercase tracking-widest text-slate-900">Objetivo CRM</h4>
               </div>
               <p className="text-[11px] text-slate-500 font-bold leading-relaxed">
-                "Tu base de datos de clientes está lista. Registra ventas para calcular el LTV esperado."
+                "Base de datos de fidelización lista para el primer registro de cliente."
               </p>
             </div>
 

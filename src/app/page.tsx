@@ -8,7 +8,8 @@ import {
   Bell,
   Package,
   TrendingUp,
-  Activity
+  Activity,
+  CheckCircle2
 } from "lucide-react"
 import { 
   Card, 
@@ -77,7 +78,7 @@ export default function Dashboard() {
         <div className="lg:col-span-8 space-y-10">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {[
-              { label: "Valor de Activos", value: "$0", sub: "Base ERP", color: "text-primary" },
+              { label: "Valor de Activos", value: "$0.00", sub: "Base ERP", color: "text-primary" },
               { label: "ROI Proyectado", value: "0%", sub: "Análisis Cero", color: "text-secondary" },
               { label: "Retorno Clientes", value: "0%", sub: "Métrica CRM", color: "text-slate-900" },
             ].map((stat, i) => (
@@ -96,7 +97,7 @@ export default function Dashboard() {
           <Card className="shadow-2xl shadow-slate-200/40 border-slate-100 rounded-[3rem] p-10 bg-white">
             <CardHeader className="p-0 pb-10 flex flex-row items-center justify-between">
               <div>
-                <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter">Análisis de Rendimiento</CardTitle>
+                <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter font-michroma">Análisis de Rendimiento</CardTitle>
                 <p className="text-xs text-muted-foreground font-bold italic">Tendencia semanal de eficiencia híbrida</p>
               </div>
               <Badge variant="outline" className="text-[10px] font-black uppercase tracking-[0.2em] border-primary/20 text-primary py-2 px-6 rounded-full">Sistemas Listos</Badge>
@@ -146,18 +147,33 @@ export default function Dashboard() {
         </div>
 
         <div className="lg:col-span-4 space-y-10">
+          <div className="bg-primary p-10 rounded-[3rem] flex items-start gap-6 shadow-[0_30px_60px_-15px_rgba(59,130,246,0.3)] relative overflow-hidden group">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 group-hover:scale-150 transition-transform duration-1000" />
+            <BrainCircuit className="h-10 w-10 text-white shrink-0 mt-1" />
+            <div className="space-y-3 relative z-10">
+              <p className="text-[10px] font-black text-white/50 uppercase tracking-[0.3em]">Cero: IA Estratégica</p>
+              <p className="text-sm text-white leading-relaxed font-bold italic">
+                "Sistemas sincronizados. Esperando la carga de tu carta vía Excel en el módulo de Configuración para iniciar el análisis de ingeniería de menú."
+              </p>
+              <div className="flex items-center gap-2 pt-2">
+                <div className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="text-[9px] font-black uppercase text-white/70 tracking-widest">Motor Híbrido Activo</span>
+              </div>
+            </div>
+          </div>
+
           <Card className="shadow-2xl shadow-slate-200/40 border-slate-100 rounded-[3rem] p-10 bg-white">
             <CardHeader className="pt-0 px-0 pb-8 border-b border-slate-50">
-              <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter">Tareas Pendientes</CardTitle>
+              <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter font-michroma">Tareas Pendientes</CardTitle>
               <p className="text-xs text-muted-foreground font-bold italic">Checklist de Auditoría</p>
             </CardHeader>
             <CardContent className="space-y-6 px-0 pt-8">
               {[
-                "Revisar inventario crítico",
-                "Autorizar cierres de caja",
-                "Auditar facturación electrónica",
-                "Sincronizar proveedores",
-                "Optimizar ingeniería de menú"
+                "Importar carta de platos (Excel)",
+                "Cargar inventario inicial de insumos",
+                "Asignar roles al personal de cocina",
+                "Configurar tasas impositivas locales",
+                "Activar facturación electrónica"
               ].map((task, i) => (
                 <div key={i} className="flex items-center space-x-5 group bg-slate-50/50 p-4 rounded-[1.5rem] hover:bg-white border border-transparent hover:border-slate-100 transition-all cursor-pointer">
                   <Checkbox id={`task-${i}`} className="h-6 w-6 rounded-xl border-slate-200 data-[state=checked]:bg-primary data-[state=checked]:border-primary" />
@@ -174,11 +190,11 @@ export default function Dashboard() {
 
           <Card className="shadow-2xl shadow-slate-200/40 border-slate-100 rounded-[3rem] p-10 bg-white overflow-hidden">
             <CardHeader className="pt-0 px-0 pb-6">
-              <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter">Flujo de Cocina</CardTitle>
+              <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter font-michroma">Flujo de Cocina</CardTitle>
             </CardHeader>
             <CardContent className="p-0">
-              <ScrollArea className="h-[350px]">
-                <div className="flex flex-col items-center justify-center py-24 text-center space-y-6 opacity-30">
+              <ScrollArea className="h-[250px]">
+                <div className="flex flex-col items-center justify-center py-16 text-center space-y-6 opacity-30">
                   <div className="h-20 w-20 rounded-[2rem] bg-slate-100 flex items-center justify-center">
                     <TrendingUp className="h-10 w-10 text-slate-400" />
                   </div>
@@ -187,17 +203,6 @@ export default function Dashboard() {
               </ScrollArea>
             </CardContent>
           </Card>
-
-          <div className="bg-primary p-10 rounded-[3rem] flex items-start gap-6 shadow-[0_30px_60px_-15px_rgba(59,130,246,0.3)] relative overflow-hidden group">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 group-hover:scale-150 transition-transform duration-1000" />
-            <BrainCircuit className="h-10 w-10 text-white shrink-0 mt-1" />
-            <div className="space-y-3 relative z-10">
-              <p className="text-[10px] font-black text-white/50 uppercase tracking-[0.3em]">IA Cero Estratégica</p>
-              <p className="text-sm text-white leading-relaxed font-bold italic">
-                "Sistemas listos. Esperando carga de menú vía Excel para iniciar análisis de ROI."
-              </p>
-            </div>
-          </div>
         </div>
       </div>
 
