@@ -57,9 +57,6 @@
   body {
     @apply bg-background text-foreground font-body;
   }
-  h1, h2, h3, .font-michroma {
-    font-family: 'Michroma', sans-serif;
-  }
 }
 
 .glass {

@@ -49,7 +49,7 @@ export default function Dashboard() {
     <div className="p-10 space-y-10 bg-white min-h-full max-w-[1400px] mx-auto">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-2xl font-black tracking-tighter text-slate-900 uppercase font-michroma">Dashboard</h1>
+          <h1 className="text-2xl font-black tracking-tighter text-slate-900 uppercase">Dashboard</h1>
           <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1">Gestión Híbrida Aurora OS</p>
         </div>
         <div className="flex items-center gap-6">
@@ -70,13 +70,13 @@ export default function Dashboard() {
         <div className="lg:col-span-8 space-y-10">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {[
-              { label: "Valor de Activos", value: "$0.00", sub: "Base ERP", color: "text-primary" },
+              { label: "Valor de Activos", value: "$ 0,00", sub: "Base ERP", color: "text-primary" },
               { label: "ROI Proyectado", value: "0%", sub: "Análisis Cero", color: "text-secondary" },
               { label: "Retorno Clientes", value: "0%", sub: "Métrica CRM", color: "text-slate-900" },
             ].map((stat, i) => (
               <Card key={i} className="shadow-xl shadow-slate-200/40 border-slate-100 rounded-[2rem] p-4 bg-white hover:translate-y-[-4px] transition-all duration-500">
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest font-michroma">{stat.label}</CardTitle>
+                  <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{stat.label}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className={`text-4xl font-black ${stat.color} tracking-tighter`}>{stat.value}</div>
@@ -89,10 +89,10 @@ export default function Dashboard() {
           <Card className="shadow-2xl shadow-slate-200/40 border-slate-100 rounded-[2rem] p-10 bg-white">
             <CardHeader className="p-0 pb-10 flex flex-row items-center justify-between">
               <div>
-                <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter font-michroma">Análisis de Rendimiento</CardTitle>
+                <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter">Análisis de Rendimiento</CardTitle>
                 <p className="text-xs text-muted-foreground font-bold italic">Tendencia semanal de eficiencia operativa</p>
               </div>
-              <Badge variant="outline" className="text-[10px] font-black uppercase tracking-[0.2em] border-primary/20 text-primary py-2 px-6 rounded-full font-michroma">Sistemas Listos</Badge>
+              <Badge variant="outline" className="text-[10px] font-black uppercase tracking-[0.2em] border-primary/20 text-primary py-2 px-6 rounded-full">Sistemas Listos</Badge>
             </CardHeader>
             <CardContent className="h-[350px] w-full p-0">
               <ResponsiveContainer width="100%" height="100%">
@@ -131,7 +131,7 @@ export default function Dashboard() {
                   <div className={`${item.bg} h-20 w-20 rounded-[1.8rem] flex items-center justify-center ${item.hColor} group-hover:text-white transition-all duration-700`}>
                     <item.icon className={`h-10 w-10 ${item.color} group-hover:text-white`} />
                   </div>
-                  <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-900 font-michroma">{item.label}</p>
+                  <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-900">{item.label}</p>
                 </CardContent>
               </Card>
             ))}
@@ -143,7 +143,7 @@ export default function Dashboard() {
             <div className="absolute top-0 right-0 w-32 h-32 bg-primary/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
             <BrainCircuit className="h-10 w-10 text-primary shrink-0 mt-1" />
             <div className="space-y-3 relative z-10">
-              <p className="text-[10px] font-black text-primary uppercase tracking-[0.3em] font-michroma">IA Cero Estratégica</p>
+              <p className="text-[10px] font-black text-primary uppercase tracking-[0.3em]">IA Cero Estratégica</p>
               <p className="text-sm text-slate-300 leading-relaxed font-bold italic">
                 "Sistemas sincronizados. Sube tu carta vía Excel en Configuración para activar el análisis de ingeniería de menú y ROI."
               </p>
@@ -156,7 +156,7 @@ export default function Dashboard() {
 
           <Card className="shadow-2xl shadow-slate-200/40 border-slate-100 rounded-[2rem] p-10 bg-white">
             <CardHeader className="pt-0 px-0 pb-8 border-b border-slate-50">
-              <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter font-michroma">Tareas Pendientes</CardTitle>
+              <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter">Tareas Pendientes</CardTitle>
               <p className="text-xs text-muted-foreground font-bold italic">Checklist de Auditoría</p>
             </CardHeader>
             <CardContent className="space-y-6 px-0 pt-8">
@@ -182,7 +182,7 @@ export default function Dashboard() {
 
           <Card className="shadow-2xl shadow-slate-200/40 border-slate-100 rounded-[2rem] p-10 bg-white overflow-hidden">
             <CardHeader className="pt-0 px-0 pb-6">
-              <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter font-michroma">Flujo de Cocina</CardTitle>
+              <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter">Flujo de Cocina</CardTitle>
             </CardHeader>
             <CardContent className="p-0">
               <ScrollArea className="h-[250px]">
@@ -190,7 +190,7 @@ export default function Dashboard() {
                   <div className="h-20 w-20 rounded-[1.8rem] bg-slate-100 flex items-center justify-center">
                     <TrendingUp className="h-10 w-10 text-slate-400" />
                   </div>
-                  <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400 font-michroma">Sin comandas activas</p>
+                  <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">Sin comandas activas</p>
                 </div>
               </ScrollArea>
             </CardContent>

@@ -115,7 +115,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center bg-slate-50 relative overflow-hidden font-body selection:bg-primary/20">
+    <div className="min-h-screen w-full flex flex-col items-center justify-center bg-slate-50 relative overflow-hidden selection:bg-primary/20">
       {/* Aurora Light Background Effects */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute -top-[20%] -left-[10%] w-[120%] h-[120%] bg-[radial-gradient(circle_at_50%_50%,rgba(59,130,246,0.05)_0%,transparent_50%)]" />
@@ -131,7 +131,7 @@ export default function LoginPage() {
               <path d="M12 2L13.5 8.5L20 10L13.5 11.5L12 18L10.5 11.5L4 10L10.5 8.5L12 2Z" fill="currentColor" />
             </svg>
           </div>
-          <h1 className="text-4xl font-michroma text-slate-900 tracking-[0.1em] uppercase drop-shadow-sm">
+          <h1 className="text-4xl font-bold text-slate-900 tracking-[0.1em] uppercase drop-shadow-sm">
             Aurora
           </h1>
           <p className="text-[9px] font-black tracking-[0.4em] text-slate-300 uppercase mt-2">
@@ -257,7 +257,7 @@ export default function LoginPage() {
           </p>
           <div className="flex flex-col items-center gap-1">
             <span className="text-[7px] font-black uppercase tracking-[0.6em] text-slate-200">Impulsado por</span>
-            <span className="text-[11px] font-michroma text-slate-300 uppercase tracking-[0.2em]">Umbral Cero</span>
+            <span className="text-[11px] font-bold text-slate-300 uppercase tracking-[0.2em]">Umbral Cero</span>
           </div>
         </div>
       </div>

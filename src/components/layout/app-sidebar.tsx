@@ -150,7 +150,7 @@ export function AppSidebar() {
                 >
                   <Link href={item.url} className="flex items-center gap-4 px-4">
                     <item.icon className={pathname === item.url ? "text-primary stroke-[2.5px] h-5 w-5" : "text-slate-400 stroke-[2px] h-5 w-5"} />
-                    <span className="text-xs uppercase tracking-widest font-michroma">{item.title}</span>
+                    <span className="text-xs uppercase tracking-widest font-bold">{item.title}</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -179,7 +179,7 @@ export function AppSidebar() {
                 </AvatarFallback>
               </Avatar>
               <div className="flex flex-col overflow-hidden">
-                <span className="text-xs font-black truncate text-slate-900 uppercase tracking-tighter font-michroma">{user?.displayName || "Usuario"}</span>
+                <span className="text-xs font-bold truncate text-slate-900 uppercase tracking-tighter">{user?.displayName || "Usuario"}</span>
                 <span className="text-[9px] uppercase font-bold text-slate-400">
                   {role}
                 </span>
@@ -191,7 +191,7 @@ export function AppSidebar() {
               <DropdownMenuTrigger asChild>
                 <SidebarMenuButton tooltip="Idioma" className="font-black text-[10px] uppercase tracking-widest text-slate-500 hover:bg-white h-10">
                   <Languages className="h-4 w-4" />
-                  <span className="font-michroma">{language === 'en' ? 'English' : 'Español'}</span>
+                  <span className="font-bold">{language === 'en' ? 'English' : 'Español'}</span>
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-48 rounded-[1.5rem] shadow-2xl border-slate-100 p-2">
@@ -203,7 +203,7 @@ export function AppSidebar() {
           <SidebarMenuItem>
             <SidebarMenuButton tooltip="Salir" onClick={handleLogout} className="text-slate-400 hover:bg-destructive/5 hover:text-destructive font-black text-[10px] uppercase tracking-widest transition-colors h-10">
               <LogOut className="h-4 w-4" />
-              <span className="font-michroma">Cerrar Sesión</span>
+              <span className="font-bold">Cerrar Sesión</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

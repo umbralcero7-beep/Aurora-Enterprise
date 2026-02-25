@@ -1,3 +1,4 @@
+
 import React from "react"
 import { cn } from "@/lib/utils"
 
@@ -23,7 +24,7 @@ export function Logo({ className, iconOnly = false }: LogoProps) {
       </div>
       {!iconOnly && (
         <div className="flex flex-col leading-none">
-          <span className="text-2xl font-michroma tracking-tight text-slate-900 uppercase">
+          <span className="text-2xl font-bold tracking-tight text-slate-900 uppercase">
             Aurora
           </span>
           <span className="text-[8px] font-black tracking-[0.4em] text-slate-300 uppercase mt-0.5">

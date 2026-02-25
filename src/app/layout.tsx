@@ -66,7 +66,7 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
           <div className="absolute inset-0 rounded-full border-t-4 border-primary animate-spin" />
         </div>
         <div className="text-center space-y-2">
-          <span className="font-michroma text-xl font-black text-slate-900 tracking-tighter uppercase">Aurora OS</span>
+          <span className="text-xl font-bold text-slate-900 tracking-tighter uppercase">Aurora OS</span>
           <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em] animate-pulse">Sincronizando Autoridad...</p>
         </div>
       </div>
@@ -98,7 +98,7 @@ export default function RootLayout({
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Michroma&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@100;300;400;500;700;900&display=swap" rel="stylesheet" />
       </head>
       <body className="font-body antialiased bg-background text-foreground">
         <FirebaseClientProvider>
