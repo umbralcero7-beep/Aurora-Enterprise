@@ -33,8 +33,8 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { useLanguage } from "@/context/language-context"
-import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase"
-import { collection, query, where, orderBy, addDoc } from "firebase/firestore"
+import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from "@/firebase"
+import { collection, query, where, orderBy, addDoc, doc } from "firebase/firestore"
 import { useToast } from "@/hooks/use-toast"
 import { cn, formatCurrencyDetailed } from "@/lib/utils"
 import {
@@ -81,15 +81,28 @@ export default function POSPage() {
 
   const categories = ["Todos", "Entradas", "Platos Fuertes", "Bebidas", "Postres"]
 
+  // Obtener perfil para multi-sede
+  const userProfileRef = useMemoFirebase(() => {
+    if (!db || !user?.email) return null;
+    return doc(db, "users", user.email.toLowerCase());
+  }, [db, user?.email]);
+
+  const { data: profile } = useDoc(userProfileRef);
+
+  // Filtrar menú e invitados por sede
   const menuQuery = useMemoFirebase(() => {
     if (!db) return null
-    return query(collection(db, "menu"))
+    return query(collection(db, "menu")) // En MVP todos comparten menú, o filtrar por businessId si existe
   }, [db])
 
   const customersQuery = useMemoFirebase(() => {
-    if (!db) return null
-    return query(collection(db, "customers"), orderBy("name"))
-  }, [db])
+    if (!db || !profile?.businessId) return null
+    return query(
+      collection(db, "customers"), 
+      where("businessId", "==", profile.businessId),
+      orderBy("name")
+    )
+  }, [db, profile?.businessId])
 
   const { data: menuItems, loading } = useCollection(menuQuery)
   const { data: customers } = useCollection(customersQuery)
@@ -139,8 +152,8 @@ export default function POSPage() {
   const total = subtotal + tax
 
   const handleSendToKitchen = async () => {
-    if (!db || cart.length === 0 || !selectedTable) {
-      toast({ variant: "destructive", title: "Mesa Requerida", description: "Selecciona una mesa para enviar la comanda." })
+    if (!db || cart.length === 0 || !selectedTable || !profile?.businessId) {
+      toast({ variant: "destructive", title: "Acción Requerida", description: "Selecciona una mesa y verifica tu conexión." })
       return
     }
     setIsFinishing(true)
@@ -151,13 +164,15 @@ export default function POSPage() {
         total: total,
         status: "Open",
         createdAt: new Date().toISOString(),
-        venueId: "central",
+        businessId: profile.businessId,
+        venueId: profile.businessId,
+        assignedVenue: profile.assignedVenue || "Sede Central",
         waiterName: user?.displayName || user?.email?.split('@')[0] || 'Sistema'
       })
 
       toast({
         title: "Enviado a Cocina",
-        description: `Comanda Mesa ${selectedTable} en proceso.`,
+        description: `Comanda Mesa ${selectedTable} en ${profile.assignedVenue}.`,
       })
       setIsKitchenPreviewOpen(true)
     } catch (error) {
@@ -194,7 +209,7 @@ export default function POSPage() {
           <div className="flex justify-between items-center">
             <h1 className="text-2xl font-black tracking-tighter text-slate-900 uppercase flex items-center gap-3">
               <ClipboardList className="h-7 w-7 text-primary" />
-              Gestión de Comandas
+              Comandas • {profile?.assignedVenue || "..."}
             </h1>
             <Badge variant="outline" className="rounded-full border-slate-100 text-[8px] font-black uppercase px-3 py-1 tracking-widest hidden md:block">Validación de Stock Activa</Badge>
           </div>
@@ -220,7 +235,7 @@ export default function POSPage() {
           <div className="flex flex-wrap items-center gap-4">
             <div className="flex items-center gap-2">
               <LayoutGrid className="h-4 w-4 text-primary" />
-              <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Seleccionar Mesa</span>
+              <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Mesa</span>
             </div>
             <div className="flex flex-wrap gap-2">
               {["1", "2", "3", "4", "5", "Bar"].map(table => (
@@ -235,18 +250,21 @@ export default function POSPage() {
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" className="w-full md:w-auto rounded-xl h-11 border-slate-200 font-black text-[10px] uppercase tracking-widest px-6 bg-white">
                   <User className="mr-2 h-4 w-4 text-primary" />
-                  {selectedCustomer ? selectedCustomer.name : "Vincular Cliente"}
+                  {selectedCustomer ? selectedCustomer.name : "Vincular Invitado"}
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent className="w-64 rounded-2xl shadow-2xl p-2 bg-white">
                 <div className="p-3 border-b border-slate-50 mb-2">
-                  <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Base de Datos CRM</p>
+                  <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">CRM {profile?.assignedVenue}</p>
                 </div>
                 {customers?.map(c => (
                   <DropdownMenuItem key={c.id} onClick={() => setSelectedCustomer(c)} className="rounded-xl py-3 font-bold text-xs uppercase px-4 cursor-pointer">
                     {c.name} {c.tier === 'VIP' && <Badge className="ml-2 bg-secondary text-[8px] px-2">VIP</Badge>}
                   </DropdownMenuItem>
                 ))}
+                {customers?.length === 0 && (
+                  <div className="p-4 text-center text-[10px] font-black uppercase text-slate-300">Sin invitados registrados</div>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -261,7 +279,7 @@ export default function POSPage() {
           ) : filteredMenu.length === 0 ? (
              <div className="py-20 md:py-40 text-center space-y-6 opacity-30">
                 <UtensilsCrossed className="h-16 w-16 mx-auto text-slate-300" />
-                <p className="text-[10px] font-black uppercase tracking-widest italic">No hay platos disponibles en esta categoría.</p>
+                <p className="text-[10px] font-black uppercase tracking-widest italic">No hay platos disponibles.</p>
              </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6 pb-20">
@@ -281,7 +299,7 @@ export default function POSPage() {
                         <Badge className="bg-white text-primary font-black px-4 py-1.5 shadow-xl border-none rounded-full text-xs">{formatCurrencyDetailed(item.price)}</Badge>
                       ) : (
                         <Badge className="bg-destructive text-white font-black px-4 py-1.5 shadow-xl border-none rounded-full text-[8px] uppercase flex items-center gap-1">
-                          <AlertCircle className="h-3 w-3" /> Sin Existencias
+                          <AlertCircle className="h-3 w-3" /> Agotado
                         </Badge>
                       )}
                     </div>
@@ -316,11 +334,11 @@ export default function POSPage() {
         <CardContent className="flex-1 p-0 min-h-[300px] lg:min-h-0">
           <ScrollArea className="h-full">
             <div className="p-6 md:p-8 bg-slate-900 mx-4 md:mx-8 mt-6 md:mt-8 rounded-[1.8rem] text-white space-y-4 relative overflow-hidden">
-               <div className="flex items-center gap-3 relative z-10"><BrainCircuit className="h-5 w-5 text-primary" /><span className="text-[9px] font-black uppercase tracking-widest text-primary">Auditor de Cocina</span></div>
+               <div className="flex items-center gap-3 relative z-10"><BrainCircuit className="h-5 w-5 text-primary" /><span className="text-[9px] font-black uppercase tracking-widest text-primary">Auditor de Sede</span></div>
                <div className="text-[10px] md:text-[11px] font-bold italic text-slate-300 relative z-10">
                  {selectedCustomer 
-                   ? `"Huésped ${selectedCustomer.name}: Recomendación de upselling enviada a tu terminal."` 
-                   : `"Asigna una mesa y añade platos. La IA verifica insumos automáticamente."`}
+                   ? `"Huésped ${selectedCustomer.name} vinculado a ${profile?.assignedVenue}."` 
+                   : `"Asigna una mesa y añade platos. Auditoría V3.0 activa para ${profile?.assignedVenue}."`}
                </div>
             </div>
             {cart.length === 0 ? (
@@ -371,8 +389,8 @@ export default function POSPage() {
             <div className="flex justify-between text-3xl md:text-5xl font-black text-primary pt-6 border-t-4 border-primary/10 tracking-tighter"><span className="text-sm md:text-xl mt-1 md:mt-2 uppercase">Total</span><span>{formatCurrencyDetailed(total)}</span></div>
           </div>
           <div className="w-full">
-            <Button className="w-full h-16 md:h-20 bg-primary hover:bg-primary/90 rounded-2xl font-black uppercase text-xs md:text-sm tracking-[0.2em] shadow-2xl shadow-primary/20" disabled={cart.length === 0 || !selectedTable} onClick={handleSendToKitchen}>
-              <ChefHat className="mr-3 h-6 w-6" /> Enviar a Cocina
+            <Button className="w-full h-16 md:h-20 bg-primary hover:bg-primary/90 rounded-2xl font-black uppercase text-xs md:text-sm tracking-[0.2em] shadow-2xl shadow-primary/20" disabled={cart.length === 0 || !selectedTable || isFinishing} onClick={handleSendToKitchen}>
+              {isFinishing ? <Loader2 className="animate-spin h-6 w-6" /> : <><ChefHat className="mr-3 h-6 w-6" /> Enviar a Cocina</>}
             </Button>
           </div>
         </CardFooter>
@@ -418,7 +436,7 @@ export default function POSPage() {
             <div className="bg-slate-50 p-8 rounded-3xl border border-slate-100 font-mono text-[11px] space-y-6 shadow-inner">
               <div className="text-center border-b border-slate-200 border-dashed pb-6">
                 <p className="font-black uppercase tracking-[0.3em] text-slate-900">AURORA KITCHEN OS</p>
-                <p className="text-[9px] opacity-60 uppercase mt-1">Comanda Técnica de Producción</p>
+                <p className="text-[9px] opacity-60 uppercase mt-1">{profile?.assignedVenue} • Producción</p>
               </div>
               
               <div className="grid grid-cols-2 gap-4 font-black">
@@ -459,7 +477,7 @@ export default function POSPage() {
               </div>
 
               <div className="text-center pt-8 opacity-30 text-[9px] font-black uppercase tracking-widest">
-                <p>--- PROTOCOLO DE PRODUCCIÓN ---</p>
+                <p>--- PROTOCOLO {profile?.assignedVenue?.toUpperCase()} ---</p>
               </div>
             </div>
           </div>

@@ -8,13 +8,11 @@ import {
   Plus, 
   Heart, 
   Star, 
-  Clock, 
   Loader2,
   BrainCircuit,
   Zap,
   MoreVertical,
   Mail,
-  Phone,
   UserPlus
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -46,8 +44,8 @@ import {
 } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { useLanguage } from "@/context/language-context"
-import { useCollection, useFirestore, useMemoFirebase } from "@/firebase"
-import { collection, query, orderBy, addDoc } from "firebase/firestore"
+import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from "@/firebase"
+import { collection, query, orderBy, addDoc, doc, where } from "firebase/firestore"
 import { cn } from "@/lib/utils"
 import { format } from "date-fns"
 import { useToast } from "@/hooks/use-toast"
@@ -55,22 +53,37 @@ import { useToast } from "@/hooks/use-toast"
 export default function CustomersPage() {
   const { t } = useLanguage()
   const db = useFirestore()
+  const { user } = useUser()
   const { toast } = useToast()
+  
   const [searchTerm, setSearchTerm] = useState("")
   const [isRegisterOpen, setIsRegisterOpen] = useState(false)
   const [newName, setNewName] = useState("")
   const [isSaving, setIsSaving] = useState(false)
 
+  // Obtener perfil del usuario para multi-sede
+  const userProfileRef = useMemoFirebase(() => {
+    if (!db || !user?.email) return null;
+    return doc(db, "users", user.email.toLowerCase());
+  }, [db, user?.email]);
+
+  const { data: profile } = useDoc(userProfileRef);
+
+  // Filtrar clientes por sede del usuario
   const customersRef = useMemoFirebase(() => {
-    if (!db) return null
-    return query(collection(db, "customers"), orderBy("name"))
-  }, [db])
+    if (!db || !profile?.businessId) return null
+    return query(
+      collection(db, "customers"), 
+      where("businessId", "==", profile.businessId),
+      orderBy("name")
+    )
+  }, [db, profile?.businessId])
 
   const { data: customers, isLoading } = useCollection(customersRef)
 
   const handleRegister = async () => {
-    if (!db || !newName.trim()) {
-      toast({ variant: "destructive", title: "Campo Requerido", description: "Por favor ingresa el nombre del comensal." })
+    if (!db || !newName.trim() || !profile?.businessId) {
+      toast({ variant: "destructive", title: "Acción Bloqueada", description: "Verifica tu nombre y autoridad de sede." })
       return
     }
     
@@ -82,24 +95,24 @@ export default function CustomersPage() {
         points: 0,
         lastVisit: new Date().toISOString(),
         createdAt: new Date().toISOString(),
-        venueId: "central",
+        businessId: profile.businessId,
+        assignedVenue: profile.assignedVenue || "Sede Central",
         email: ""
       })
       
-      toast({ title: "Invitado Registrado", description: `${newName} ha sido añadido al CRM.` })
+      toast({ title: "Invitado Registrado", description: `${newName} ha sido añadido al CRM de ${profile.assignedVenue}.` })
       setIsRegisterOpen(false)
       setNewName("")
     } catch (error) {
       console.error(error)
-      toast({ variant: "destructive", title: "Error de Registro", description: "No se pudo conectar con el núcleo CRM." })
+      toast({ variant: "destructive", title: "Error de Registro", description: "No se pudo sincronizar con la nube." })
     } finally {
       setIsSaving(false)
     }
   }
 
   const filteredCustomers = customers?.filter(c => 
-    c.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    c.email?.toLowerCase().includes(searchTerm.toLowerCase())
+    c.name?.toLowerCase().includes(searchTerm.toLowerCase())
   ) || []
 
   return (
@@ -108,18 +121,14 @@ export default function CustomersPage() {
         <div>
           <h1 className="text-2xl font-black tracking-tighter text-slate-900 uppercase flex items-center gap-4">
             <Heart className="h-8 w-8 text-primary" />
-            {t.crm.title}
+            CRM • {profile?.assignedVenue || "Cargando..."}
           </h1>
-          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">{t.crm.subtitle}</p>
+          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Gestión de lealtad multi-sede auditada.</p>
         </div>
         <div className="flex gap-3">
-          <Button variant="outline" className="rounded-xl h-11 border-primary text-primary font-black uppercase text-[10px] tracking-widest px-6">
-            <Search className="mr-2 h-4 w-4" /> Buscar en Base de Datos
-          </Button>
-          
           <Dialog open={isRegisterOpen} onOpenChange={setIsRegisterOpen}>
             <DialogTrigger asChild>
-              <Button className="bg-primary hover:bg-primary/90 rounded-xl h-11 font-black shadow-lg shadow-primary/20 uppercase text-[10px] tracking-widest px-8">
+              <Button className="bg-primary hover:bg-primary/90 rounded-xl h-12 font-black shadow-lg shadow-primary/20 uppercase text-[10px] tracking-widest px-8">
                  <Plus className="mr-2 h-4 w-4" /> Registrar Nuevo Huésped
               </Button>
             </DialogTrigger>
@@ -127,10 +136,10 @@ export default function CustomersPage() {
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-3 text-2xl font-black uppercase tracking-tighter text-slate-900">
                   <UserPlus className="h-6 w-6 text-primary" />
-                  Nuevo Invitado
+                  Nueva Autoridad
                 </DialogTitle>
                 <DialogDescription className="text-xs font-bold text-slate-400 italic">
-                  Ingresa el nombre para iniciar el rastreo de fidelidad.
+                  Ingresa el nombre para iniciar el rastreo en {profile?.assignedVenue}.
                 </DialogDescription>
               </DialogHeader>
               <div className="py-8 space-y-2">
@@ -139,14 +148,14 @@ export default function CustomersPage() {
                   placeholder="Ej: Juan Pérez" 
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
-                  className="h-14 rounded-2xl bg-slate-50 border-none px-6 font-bold text-sm focus:ring-2 focus:ring-primary/20"
+                  className="h-14 rounded-2xl bg-slate-50 border-none px-6 font-bold text-sm focus:ring-2 focus:ring-primary/20 uppercase"
                 />
               </div>
               <DialogFooter>
                 <Button 
                   className="w-full h-14 bg-primary hover:bg-primary/90 rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20"
                   onClick={handleRegister}
-                  disabled={isSaving}
+                  disabled={isSaving || !newName.trim()}
                 >
                   {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Confirmar Registro CRM"}
                 </Button>
@@ -158,9 +167,9 @@ export default function CustomersPage() {
 
       <div className="grid gap-8 md:grid-cols-3">
         {[
-          { label: "Invitados Totales", value: customers?.length || 0, trend: "Sincronizado", icon: Users },
+          { label: "Base de Datos", value: customers?.length || 0, trend: profile?.assignedVenue || "---", icon: Users },
           { label: "VIPs Activos", value: customers?.filter(c => c.tier === "VIP").length || 0, trend: "Fidelidad Alta", icon: Star, color: "text-secondary" },
-          { label: "LTV Promedio", value: "$ 0", trend: "ROI Máximo", icon: Zap, color: "text-emerald-500" },
+          { label: "LTV Sede", value: "$ 0", trend: "ROI Máximo", icon: Zap, color: "text-emerald-500" },
         ].map((item, i) => (
           <Card key={i} className="bg-slate-50 border-slate-100 shadow-xl rounded-[2rem] p-2">
             <CardHeader className="pb-2">
@@ -182,7 +191,7 @@ export default function CustomersPage() {
           <div className="relative mb-8">
             <Search className="absolute left-6 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
             <Input 
-              placeholder="Buscar por nombre o correo corporativo..."
+              placeholder="Buscar en el CRM del restaurante..."
               className="pl-16 h-16 rounded-[1.8rem] bg-slate-50 border-none text-sm font-bold placeholder:text-slate-300"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -193,14 +202,14 @@ export default function CustomersPage() {
             <CardHeader className="bg-slate-50/50 border-b border-slate-100 py-8 px-10">
               <CardTitle className="text-lg flex items-center gap-3 font-black uppercase tracking-tighter text-slate-900">
                 <Users className="h-5 w-5 text-primary" />
-                Base de Datos de Invitados
+                Invitados: {profile?.assignedVenue}
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
               <Table>
                 <TableHeader className="bg-slate-50/30">
                   <TableRow className="border-b border-slate-100">
-                    <TableHead className="font-black text-[10px] uppercase tracking-widest py-6 px-10">Nombre</TableHead>
+                    <TableHead className="font-black text-[10px] uppercase tracking-widest py-6 px-10">Identidad</TableHead>
                     <TableHead className="font-black text-[10px] uppercase tracking-widest">Estatus CRM</TableHead>
                     <TableHead className="text-right font-black text-[10px] uppercase tracking-widest">Puntos</TableHead>
                     <TableHead className="text-right font-black text-[10px] uppercase tracking-widest">Última Visita</TableHead>
@@ -211,7 +220,7 @@ export default function CustomersPage() {
                   {isLoading ? (
                     <TableRow><TableCell colSpan={5} className="text-center py-24"><Loader2 className="h-10 w-10 animate-spin mx-auto text-primary"/></TableCell></TableRow>
                   ) : filteredCustomers.length === 0 ? (
-                    <TableRow><TableCell colSpan={5} className="text-center py-24 text-slate-400 font-bold italic">No hay registros CRM aún.</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={5} className="text-center py-24 text-slate-400 font-bold italic">No hay registros CRM en esta sede.</TableCell></TableRow>
                   ) : (
                     filteredCustomers.map((c) => (
                       <TableRow key={c.id} className="hover:bg-slate-50/50 transition-colors border-b border-slate-50">
@@ -219,7 +228,7 @@ export default function CustomersPage() {
                           <div className="flex flex-col">
                             <span className="font-black text-slate-900 uppercase text-xs">{c.name}</span>
                             <span className="text-[9px] text-slate-400 font-black uppercase tracking-tighter flex items-center gap-1">
-                              <Mail className="h-2 w-2" /> {c.email || "S/N"}
+                              ID: {c.id.substring(0, 8)}
                             </span>
                           </div>
                         </TableCell>
@@ -251,24 +260,21 @@ export default function CustomersPage() {
         <div className="md:col-span-4 space-y-10">
           <div className="bg-slate-900 p-8 rounded-[2.5rem] text-white space-y-6 shadow-2xl relative overflow-hidden">
              <div className="flex items-center gap-3"><BrainCircuit className="h-7 w-7 text-primary" /><h4 className="text-[10px] font-black uppercase tracking-[0.3em]">IA Cero Fidelidad</h4></div>
-             <p className="text-[11px] font-black italic text-slate-400 leading-relaxed uppercase tracking-tight">
-               "El motor de fidelización está activo. Registra a tu primer invitado para comenzar a rastrear su LTV y preferencias tácticas."
+             <p className="text-[11px] font-black italic text-slate-300 leading-relaxed uppercase tracking-tight">
+               "Monitor de sede activo para {profile?.assignedVenue}. Registra a tus invitados para automatizar campañas de retorno táctico."
              </p>
-             <Button className="w-full bg-primary hover:bg-primary/90 h-12 rounded-xl font-black text-[10px] uppercase tracking-widest shadow-lg shadow-primary/20">
-               Ejecutar Campaña Cero
-             </Button>
           </div>
 
           <Card className="rounded-[2.5rem] border-slate-100 shadow-xl p-8 bg-slate-50/30">
             <CardHeader className="p-0 pb-8">
               <CardTitle className="text-lg font-black uppercase tracking-tighter flex items-center gap-3">
                 <Star className="h-5 w-5 text-secondary" />
-                {t.crm.topCustomers}
+                Top Huéspedes {profile?.assignedVenue}
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0 space-y-6">
               <div className="py-10 text-center text-[10px] font-black uppercase text-slate-400 italic">
-                {customers && customers.length > 0 ? "Analizando preferencias..." : "Esperando datos CRM..."}
+                Analizando preferencias en {profile?.assignedVenue}...
               </div>
             </CardContent>
           </Card>
