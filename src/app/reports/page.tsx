@@ -15,7 +15,8 @@ import {
   Printer,
   PackageCheck,
   BrainCircuit,
-  X
+  X,
+  FileSpreadsheet
 } from "lucide-react"
 import { 
   Card, 
@@ -76,7 +77,6 @@ export default function ReportsPage() {
   const [mounted, setMounted] = useState(false)
   const [isOnline, setIsOnline] = useState<boolean | null>(null)
   const [isAuditOpen, setIsAuditOpen] = useState(false)
-  const [generatingAudit, setGeneratingAudit] = useState(false)
   
   useEffect(() => {
     setMounted(true)
@@ -113,8 +113,9 @@ export default function ReportsPage() {
 
   const suppliesRef = useMemoFirebase(() => {
     if (!db) return null
-    return collection(db, "supplies")
-  }, [db])
+    if (isSupport) return query(collection(db, "supplies"))
+    return query(collection(db, "supplies"), where("businessId", "==", effectiveBusinessId))
+  }, [db, effectiveBusinessId, isSupport])
 
   // Obtener pedidos de hoy para auditoría de inventario
   const todayStart = new Date()
@@ -152,18 +153,59 @@ export default function ReportsPage() {
 
   const downloadAuditExcel = () => {
     const wb = XLSX.utils.book_new();
-    const summaryData = [{ Concepto: "Ventas Totales Brutas", Valor: 0, Estado: "Auditado", Tendencia: "0%" }];
+    
+    // Hoja 1: Resumen Ejecutivo
+    const summaryData = [
+      { Concepto: "Sede Auditada", Valor: effectiveVenueName },
+      { Concepto: "Fecha de Auditoría", Valor: format(new Date(), 'dd/MM/yyyy HH:mm') },
+      { Concepto: "Ventas Totales (Unidades)", Valor: todayOrders?.length || 0 },
+      { Concepto: "Índice de Salud ERP", Valor: "100%" },
+      { Concepto: "Estado de Red", Valor: isOnline ? "ONLINE" : "OFFLINE" }
+    ];
     const wsSummary = XLSX.utils.json_to_sheet(summaryData);
     XLSX.utils.book_append_sheet(wb, wsSummary, "Resumen Ejecutivo");
+
+    // Hoja 2: Consumo Diario (Salidas de Cocina)
+    const consumptionData = dailyConsumption.map(item => ({
+      Producto: item.name,
+      Cantidad_Salida: item.quantity,
+      Unidad: "Servicio",
+      Fecha: format(new Date(), 'dd/MM/yyyy')
+    }));
+    const wsConsumption = XLSX.utils.json_to_sheet(consumptionData);
+    XLSX.utils.book_append_sheet(wb, wsConsumption, "Consumo Diario");
+
+    // Hoja 3: Inventario Teórico
+    const inventoryData = supplies?.map(s => ({
+      SKU: s.sku,
+      Insumo: s.name,
+      Stock_Actual: s.stock,
+      Unidad: s.unit,
+      Costo_Unitario: s.price,
+      Sede: s.assignedVenue || 'Sede Central'
+    })) || [];
+    const wsInventory = XLSX.utils.json_to_sheet(inventoryData);
+    XLSX.utils.book_append_sheet(wb, wsInventory, "Inventario Teórico");
+
     XLSX.writeFile(wb, `Master_Audit_${effectiveVenueName}_${format(new Date(), 'dd-MM-yy')}.xlsx`);
   }
 
   const handleDispatch = async () => {
     setDispatching(true)
     try {
+      // Simular tiempo de procesamiento de Cero
+      await new Promise(resolve => setTimeout(resolve, 1500));
       downloadAuditExcel();
-      toast({ title: "Auditoría BI Generada" })
-    } catch (error) { console.error(error) } finally { setDispatching(false) }
+      toast({ 
+        title: "Master Audit Generado", 
+        description: "El archivo Excel multioja ha sido descargado para Power BI." 
+      })
+    } catch (error) { 
+      console.error(error);
+      toast({ variant: "destructive", title: "Error en Auditoría", description: "No se pudo compilar el Master Audit." })
+    } finally { 
+      setDispatching(false) 
+    }
   }
 
   const handleChatSend = async (e?: React.FormEvent) => {
@@ -256,7 +298,7 @@ export default function ReportsPage() {
             onClick={handleDispatch} 
             disabled={dispatching}
           >
-            {dispatching ? <Loader2 className="mr-2 h-3 w-3 animate-spin" /> : <Send className="mr-2 h-3 w-3" />} Despachar BI
+            {dispatching ? <Loader2 className="mr-2 h-3 w-3 animate-spin" /> : <FileSpreadsheet className="mr-2 h-4 w-4" />} Despachar BI
           </Button>
         </div>
       </div>
