@@ -1,129 +1,816 @@
-
 {
   "entities": {
-    "MenuItem": {
-      "title": "MenuItem",
+    "Business": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Business",
       "type": "object",
-      "description": "Plato o bebida del menú.",
+      "description": "Represents a single restaurant or business unit utilizing the Aurora inventory management system. This entity enables multi-tenancy by linking all related data to a specific business.",
       "properties": {
-        "id": { "type": "string" },
-        "venueId": { "type": "string" },
-        "name": { "type": "string" },
-        "description": { "type": "string" },
-        "price": { "type": "number" },
-        "category": { "type": "string" },
-        "imageUrl": { "type": "string" },
-        "available": { "type": "boolean" },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Business entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The official name of the business or restaurant (e.g., 'Matu', 'La Llama al Rojo')."
+        },
+        "description": {
+          "type": "string",
+          "description": "An optional description or summary of the business."
+        },
+        "address": {
+          "type": "string",
+          "description": "The physical address of the business."
+        },
+        "phone": {
+          "type": "string",
+          "description": "The primary contact phone number for the business."
+        },
+        "email": {
+          "type": "string",
+          "description": "The primary contact email address for the business.",
+          "format": "email"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the business record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the business record was last updated.",
+          "format": "date-time"
+        }
       },
-      "required": ["name", "price", "category", "venueId"]
+      "required": [
+        "id",
+        "name",
+        "address",
+        "email",
+        "createdAt"
+      ]
     },
-    "Supply": {
-      "title": "Supply",
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
       "type": "object",
-      "description": "Materia prima o insumos de cocina.",
+      "description": "Represents a user account in the system with specific roles and permissions, linked to a particular business. Authentication data like passwords are managed by an external system.",
       "properties": {
-        "id": { "type": "string" },
-        "venueId": { "type": "string" },
-        "name": { "type": "string" },
-        "sku": { "type": "string" },
-        "price": { "type": "number" },
-        "stock": { "type": "number" },
-        "unit": { "type": "string" },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "businessId": {
+          "type": "string",
+          "description": "Reference to the Business the user is primarily associated with. (Relationship: Business 1:N User)"
+        },
+        "firstName": {
+          "type": "string",
+          "description": "The first name of the user."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "The last name of the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address, used for contact and potentially login username.",
+          "format": "email"
+        },
+        "role": {
+          "type": "string",
+          "description": "The role assigned to the user, defining their access level (e.g., ADMIN, SUPERVISOR, INVENTARIO, AUDITOR, CASHIER)."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Indicates whether the user account is currently active."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the user account was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the user account was last updated.",
+          "format": "date-time"
+        }
       },
-      "required": ["name", "sku", "price", "stock", "venueId"]
+      "required": [
+        "id",
+        "businessId",
+        "firstName",
+        "lastName",
+        "email",
+        "role",
+        "isActive",
+        "createdAt"
+      ]
     },
-    "Expense": {
-      "title": "Expense",
+    "Category": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Category",
       "type": "object",
-      "description": "Registro de gastos, compras de herramientas o reparaciones.",
+      "description": "Defines a classification for products, helping to organize inventory within a specific business.",
       "properties": {
-        "id": { "type": "string" },
-        "venueId": { "type": "string" },
-        "description": { "type": "string" },
-        "amount": { "type": "number" },
-        "category": { "type": "string", "enum": ["Insumos", "Mantenimiento", "Herramientas", "Otros"] },
-        "date": { "type": "string", "format": "date-time" },
-        "registeredBy": { "type": "string" }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Category entity."
+        },
+        "businessId": {
+          "type": "string",
+          "description": "Reference to the Business this category belongs to. (Relationship: Business 1:N Category)"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the product category (e.g., 'Beverages', 'Produce', 'Dairy')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description of the category."
+        }
       },
-      "required": ["description", "amount", "category", "venueId"]
+      "required": [
+        "id",
+        "businessId",
+        "name"
+      ]
     },
-    "Order": {
-      "title": "Order",
+    "Supplier": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Supplier",
       "type": "object",
-      "description": "Registro de pedido en mesa.",
+      "description": "Represents a vendor or supplier from whom a business procures products.",
       "properties": {
-        "id": { "type": "string" },
-        "venueId": { "type": "string" },
-        "tableNumber": { "type": "number" },
-        "customerId": { "type": "string" },
-        "status": { "type": "string", "enum": ["Open", "Pending", "Closed"] },
-        "total": { "type": "number" },
-        "items": { "type": "array" },
-        "paymentMethod": { "type": "string", "enum": ["Efectivo", "Datafono", "Nequi"] },
-        "createdAt": { "type": "string", "format": "date-time" }
-      }
-    },
-    "Customer": {
-      "title": "Customer",
-      "type": "object",
-      "description": "Perfil de cliente para fidelización.",
-      "properties": {
-        "id": { "type": "string" },
-        "name": { "type": "string" },
-        "email": { "type": "string" },
-        "phone": { "type": "string" },
-        "points": { "type": "number" },
-        "tier": { "type": "string", "enum": ["VIP", "Regular", "Nuevo"] },
-        "preferences": { "type": "array" },
-        "lastVisit": { "type": "string", "format": "date-time" }
-      }
-    },
-    "Delivery": {
-      "title": "Delivery",
-      "type": "object",
-      "description": "Registro de pedido a domicilio.",
-      "properties": {
-        "id": { "type": "string" },
-        "customerName": { "type": "string" },
-        "phone": { "type": "string" },
-        "address": { "type": "string" },
-        "status": { "type": "string", "enum": ["Pendiente", "En Camino", "Entregado"] },
-        "total": { "type": "number" },
-        "items": { "type": "array" },
-        "notes": { "type": "string" },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "venueId": { "type": "string" }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Supplier entity."
+        },
+        "businessId": {
+          "type": "string",
+          "description": "Reference to the Business that has this supplier. (Relationship: Business 1:N Supplier)"
+        },
+        "name": {
+          "type": "string",
+          "description": "The official name of the supplier company."
+        },
+        "contactPerson": {
+          "type": "string",
+          "description": "The name of the primary contact person at the supplier."
+        },
+        "phone": {
+          "type": "string",
+          "description": "The primary phone number for the supplier."
+        },
+        "email": {
+          "type": "string",
+          "description": "The primary email address for the supplier.",
+          "format": "email"
+        },
+        "address": {
+          "type": "string",
+          "description": "The physical address of the supplier."
+        }
       },
-      "required": ["customerName", "phone", "address", "venueId"]
+      "required": [
+        "id",
+        "businessId",
+        "name",
+        "email"
+      ]
     },
-    "Invoice": {
-      "title": "Invoice",
+    "Product": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Product",
       "type": "object",
-      "description": "Documento fiscal de venta.",
+      "description": "Represents an individual item managed within the inventory of a specific business.",
       "properties": {
-        "id": { "type": "string" },
-        "orderId": { "type": "string" },
-        "customerName": { "type": "string" },
-        "customerTaxId": { "type": "string" },
-        "total": { "type": "number" },
-        "paymentMethod": { "type": "string", "enum": ["Efectivo", "Datafono", "Nequi"] },
-        "timestamp": { "type": "string", "format": "date-time" },
-        "venueId": { "type": "string" }
-      }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Product entity."
+        },
+        "businessId": {
+          "type": "string",
+          "description": "Reference to the Business that owns this product. (Relationship: Business 1:N Product)"
+        },
+        "categoryId": {
+          "type": "string",
+          "description": "Reference to the Category this product belongs to. (Relationship: Category 1:N Product)"
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the product (e.g., 'Fresh Milk', 'Ground Coffee')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of the product."
+        },
+        "sku": {
+          "type": "string",
+          "description": "Stock Keeping Unit (SKU), a unique identifier for the product within the business."
+        },
+        "unitOfMeasure": {
+          "type": "string",
+          "description": "The unit in which the product is measured (e.g., 'kg', 'liter', 'unit', 'pack')."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Indicates whether the product is currently active and available for inventory operations."
+        }
+      },
+      "required": [
+        "id",
+        "businessId",
+        "categoryId",
+        "name",
+        "sku",
+        "unitOfMeasure",
+        "isActive"
+      ]
+    },
+    "InventoryLevel": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "InventoryLevel",
+      "type": "object",
+      "description": "Tracks the current stock quantity and reorder point for a specific product within a business.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the InventoryLevel entity."
+        },
+        "productId": {
+          "type": "string",
+          "description": "Reference to the Product whose inventory level is being tracked. (Relationship: Product 1:1 InventoryLevel, for a given business)"
+        },
+        "businessId": {
+          "type": "string",
+          "description": "Reference to the Business this inventory level belongs to. (Relationship: Business 1:N InventoryLevel)"
+        },
+        "quantity": {
+          "type": "number",
+          "description": "The current quantity of the product in stock."
+        },
+        "reorderPoint": {
+          "type": "number",
+          "description": "The quantity level at which a reorder alert should be triggered."
+        },
+        "lastUpdated": {
+          "type": "string",
+          "description": "Timestamp indicating the last time this inventory level was updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "productId",
+        "businessId",
+        "quantity",
+        "reorderPoint",
+        "lastUpdated"
+      ]
+    },
+    "InventoryMovement": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "InventoryMovement",
+      "type": "object",
+      "description": "Records individual changes to product stock levels, providing an audit trail for inventory flow.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the InventoryMovement entity."
+        },
+        "businessId": {
+          "type": "string",
+          "description": "Reference to the Business where this movement occurred. (Relationship: Business 1:N InventoryMovement)"
+        },
+        "productId": {
+          "type": "string",
+          "description": "Reference to the Product involved in this movement. (Relationship: Product 1:N InventoryMovement)"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who initiated or recorded this inventory movement. (Relationship: User 1:N InventoryMovement)"
+        },
+        "quantityChanged": {
+          "type": "number",
+          "description": "The absolute quantity of the product that changed. Positive for increase, negative for decrease."
+        },
+        "movementType": {
+          "type": "string",
+          "description": "The type of inventory movement (e.g., 'PURCHASE_IN', 'SALE_OUT', 'ADJUSTMENT_IN', 'ADJUSTMENT_OUT', 'WASTAGE_OUT')."
+        },
+        "movementDate": {
+          "type": "string",
+          "description": "Timestamp indicating when the inventory movement occurred.",
+          "format": "date-time"
+        },
+        "reason": {
+          "type": "string",
+          "description": "A textual description explaining the reason for the inventory movement."
+        },
+        "referenceId": {
+          "type": "string",
+          "description": "Optional reference to another entity (e.g., PurchaseOrder ID, Sale ID) that triggered this movement."
+        }
+      },
+      "required": [
+        "id",
+        "businessId",
+        "productId",
+        "userId",
+        "quantityChanged",
+        "movementType",
+        "movementDate",
+        "reason"
+      ]
+    },
+    "PurchaseOrder": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PurchaseOrder",
+      "type": "object",
+      "description": "Represents an order placed with a supplier to acquire products for a specific business.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the PurchaseOrder entity."
+        },
+        "businessId": {
+          "type": "string",
+          "description": "Reference to the Business that placed this purchase order. (Relationship: Business 1:N PurchaseOrder)"
+        },
+        "supplierId": {
+          "type": "string",
+          "description": "Reference to the Supplier from whom the products are ordered. (Relationship: Supplier 1:N PurchaseOrder)"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who created this purchase order. (Relationship: User 1:N PurchaseOrder)"
+        },
+        "orderDate": {
+          "type": "string",
+          "description": "Timestamp indicating when the purchase order was placed.",
+          "format": "date-time"
+        },
+        "expectedDeliveryDate": {
+          "type": "string",
+          "description": "The anticipated date for the delivery of the ordered products.",
+          "format": "date-time"
+        },
+        "deliveryDate": {
+          "type": "string",
+          "description": "The actual date when the products were delivered. Can be null if not yet delivered.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the purchase order (e.g., 'PENDING', 'RECEIVED', 'CANCELED')."
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "The total monetary amount of the purchase order."
+        }
+      },
+      "required": [
+        "id",
+        "businessId",
+        "supplierId",
+        "userId",
+        "orderDate",
+        "status",
+        "totalAmount"
+      ]
+    },
+    "PurchaseOrderItem": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PurchaseOrderItem",
+      "type": "object",
+      "description": "Details an individual product and its quantity within a specific Purchase Order.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the PurchaseOrderItem entity."
+        },
+        "purchaseOrderId": {
+          "type": "string",
+          "description": "Reference to the PurchaseOrder this item belongs to. (Relationship: PurchaseOrder 1:N PurchaseOrderItem)"
+        },
+        "productId": {
+          "type": "string",
+          "description": "Reference to the Product being ordered. (Relationship: Product 1:N PurchaseOrderItem)"
+        },
+        "quantity": {
+          "type": "number",
+          "description": "The quantity of the product ordered in this item."
+        },
+        "unitCost": {
+          "type": "number",
+          "description": "The cost per unit of the product at the time of purchase."
+        },
+        "totalItemCost": {
+          "type": "number",
+          "description": "The total cost for this specific item (quantity * unitCost)."
+        }
+      },
+      "required": [
+        "id",
+        "purchaseOrderId",
+        "productId",
+        "quantity",
+        "unitCost",
+        "totalItemCost"
+      ]
+    },
+    "Sale": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Sale",
+      "type": "object",
+      "description": "Represents a completed or ongoing customer transaction for products within a specific business.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Sale entity."
+        },
+        "businessId": {
+          "type": "string",
+          "description": "Reference to the Business where this sale occurred. (Relationship: Business 1:N Sale)"
+        },
+        "cashierId": {
+          "type": "string",
+          "description": "Reference to the User (cashier) who processed this sale. (Relationship: User 1:N Sale)"
+        },
+        "saleDate": {
+          "type": "string",
+          "description": "Timestamp indicating the date and time when the sale was made.",
+          "format": "date-time"
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "The total monetary amount of the sale transaction."
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the sale (e.g., 'COMPLETED', 'PENDING', 'CANCELED', 'REFUNDED')."
+        }
+      },
+      "required": [
+        "id",
+        "businessId",
+        "cashierId",
+        "saleDate",
+        "totalAmount",
+        "status"
+      ]
+    },
+    "SaleItem": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "SaleItem",
+      "type": "object",
+      "description": "Details an individual product and its quantity within a specific Sale transaction.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the SaleItem entity."
+        },
+        "saleId": {
+          "type": "string",
+          "description": "Reference to the Sale this item belongs to. (Relationship: Sale 1:N SaleItem)"
+        },
+        "productId": {
+          "type": "string",
+          "description": "Reference to the Product that was sold. (Relationship: Product 1:N SaleItem)"
+        },
+        "quantity": {
+          "type": "number",
+          "description": "The quantity of the product sold in this item."
+        },
+        "unitPrice": {
+          "type": "number",
+          "description": "The selling price per unit of the product at the time of sale."
+        },
+        "totalItemPrice": {
+          "type": "number",
+          "description": "The total selling price for this specific item (quantity * unitPrice)."
+        },
+        "costAtSale": {
+          "type": "number",
+          "description": "The estimated cost of the item at the time of sale, used for profit margin calculation based on chosen inventory costing methods (e.g., FIFO, LIFO, Weighted Average)."
+        }
+      },
+      "required": [
+        "id",
+        "saleId",
+        "productId",
+        "quantity",
+        "unitPrice",
+        "totalItemPrice",
+        "costAtSale"
+      ]
+    },
+    "Notification": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Notification",
+      "type": "object",
+      "description": "Stores system-generated alerts and messages intended for users or a specific business.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Notification entity."
+        },
+        "businessId": {
+          "type": "string",
+          "description": "Reference to the Business this notification is associated with. (Relationship: Business 1:N Notification)"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Optional reference to the User for whom this notification is specifically intended. (Relationship: User 1:N Notification)"
+        },
+        "type": {
+          "type": "string",
+          "description": "The type or category of the notification (e.g., 'LOW_STOCK', 'ANOMALY_DETECTED', 'REPORT_READY', 'SYSTEM_ALERT')."
+        },
+        "message": {
+          "type": "string",
+          "description": "The actual content or text of the notification."
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the notification (e.g., 'PENDING', 'SENT', 'READ', 'ARCHIVED')."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the notification was created.",
+          "format": "date-time"
+        },
+        "sentAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the notification was sent. Can be null if not yet sent.",
+          "format": "date-time"
+        },
+        "priority": {
+          "type": "string",
+          "description": "The urgency level of the notification (e.g., 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL')."
+        }
+      },
+      "required": [
+        "id",
+        "businessId",
+        "type",
+        "message",
+        "status",
+        "createdAt",
+        "priority"
+      ]
     }
   },
   "auth": {
-    "providers": ["password"]
+    "providers": [
+      "password",
+      "anonymous"
+    ]
   },
   "firestore": {
-    "/menu/{itemId}": { "schema": { "$ref": "#/entities/MenuItem" }, "description": "Carta del restaurante." },
-    "/supplies/{supplyId}": { "schema": { "$ref": "#/entities/Supply" }, "description": "Inventario de insumos." },
-    "/expenses/{expenseId}": { "schema": { "$ref": "#/entities/Expense" }, "description": "Gastos y reparaciones." },
-    "/orders/{orderId}": { "schema": { "$ref": "#/entities/Order" }, "description": "Pedidos activos." },
-    "/customers/{customerId}": { "schema": { "$ref": "#/entities/Customer" }, "description": "Base de datos CRM." },
-    "/deliveries/{deliveryId}": { "schema": { "$ref": "#/entities/Delivery" }, "description": "Registro de domicilios." },
-    "/invoices/{invoiceId}": { "schema": { "$ref": "#/entities/Invoice" }, "description": "Historial de facturación." }
+    "structure": [
+      {
+        "path": "/businesses/{businessId}",
+        "definition": {
+          "entityName": "Business",
+          "schema": {
+            "$ref": "#/backend/entities/Business"
+          },
+          "description": "Top-level collection for each distinct business (restaurant). All business-specific data is nested under its corresponding businessId. Includes denormalized 'id' and 'name' for direct access. Critical for multi-tenancy.",
+          "params": [
+            {
+              "name": "businessId",
+              "description": "Unique identifier for the business or restaurant."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profiles, roles, and their associated businessId. This is a root collection as a user's ID is directly tied to Firebase Authentication. Includes denormalized 'businessId' and 'role' for authorization independence across all business-scoped data.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "Unique identifier for the user, corresponding to Firebase Authentication UID."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/businesses/{businessId}/categories/{categoryId}",
+        "definition": {
+          "entityName": "Category",
+          "schema": {
+            "$ref": "#/backend/entities/Category"
+          },
+          "description": "Categories for products specific to a particular business. Includes denormalized 'businessId' for authorization independence.",
+          "params": [
+            {
+              "name": "businessId",
+              "description": "Unique identifier for the parent business."
+            },
+            {
+              "name": "categoryId",
+              "description": "Unique identifier for the product category."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/businesses/{businessId}/suppliers/{supplierId}",
+        "definition": {
+          "entityName": "Supplier",
+          "schema": {
+            "$ref": "#/backend/entities/Supplier"
+          },
+          "description": "Suppliers for a particular business. Includes denormalized 'businessId' for authorization independence.",
+          "params": [
+            {
+              "name": "businessId",
+              "description": "Unique identifier for the parent business."
+            },
+            {
+              "name": "supplierId",
+              "description": "Unique identifier for the supplier."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/businesses/{businessId}/products/{productId}",
+        "definition": {
+          "entityName": "Product",
+          "schema": {
+            "$ref": "#/backend/entities/Product"
+          },
+          "description": "Products managed by a specific business. Includes denormalized 'businessId' and 'categoryId' for authorization and data consistency.",
+          "params": [
+            {
+              "name": "businessId",
+              "description": "Unique identifier for the parent business."
+            },
+            {
+              "name": "productId",
+              "description": "Unique identifier for the product."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/businesses/{businessId}/inventoryLevels/{inventoryLevelId}",
+        "definition": {
+          "entityName": "InventoryLevel",
+          "schema": {
+            "$ref": "#/backend/entities/InventoryLevel"
+          },
+          "description": "Current stock levels for products within a specific business. Includes denormalized 'businessId' and 'productId' for authorization and data consistency.",
+          "params": [
+            {
+              "name": "businessId",
+              "description": "Unique identifier for the parent business."
+            },
+            {
+              "name": "inventoryLevelId",
+              "description": "Unique identifier for the inventory level record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/businesses/{businessId}/inventoryMovements/{inventoryMovementId}",
+        "definition": {
+          "entityName": "InventoryMovement",
+          "schema": {
+            "$ref": "#/backend/entities/InventoryMovement"
+          },
+          "description": "Records of all inventory changes for products within a specific business. Includes denormalized 'businessId', 'productId', and 'userId' for authorization and audit trail.",
+          "params": [
+            {
+              "name": "businessId",
+              "description": "Unique identifier for the parent business."
+            },
+            {
+              "name": "inventoryMovementId",
+              "description": "Unique identifier for the inventory movement record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/businesses/{businessId}/purchaseOrders/{purchaseOrderId}",
+        "definition": {
+          "entityName": "PurchaseOrder",
+          "schema": {
+            "$ref": "#/backend/entities/PurchaseOrder"
+          },
+          "description": "Purchase orders placed by a specific business. Includes denormalized 'businessId', 'supplierId', and 'userId' for authorization and data consistency.",
+          "params": [
+            {
+              "name": "businessId",
+              "description": "Unique identifier for the parent business."
+            },
+            {
+              "name": "purchaseOrderId",
+              "description": "Unique identifier for the purchase order."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/businesses/{businessId}/purchaseOrders/{purchaseOrderId}/items/{purchaseOrderItemId}",
+        "definition": {
+          "entityName": "PurchaseOrderItem",
+          "schema": {
+            "$ref": "#/backend/entities/PurchaseOrderItem"
+          },
+          "description": "Individual items within a specific purchase order. Includes denormalized 'purchaseOrderId' and 'productId' for data consistency. Authorization is inherited from the parent purchase order.",
+          "params": [
+            {
+              "name": "businessId",
+              "description": "Unique identifier for the parent business."
+            },
+            {
+              "name": "purchaseOrderId",
+              "description": "Unique identifier for the parent purchase order."
+            },
+            {
+              "name": "purchaseOrderItemId",
+              "description": "Unique identifier for the purchase order item."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/businesses/{businessId}/sales/{saleId}",
+        "definition": {
+          "entityName": "Sale",
+          "schema": {
+            "$ref": "#/backend/entities/Sale"
+          },
+          "description": "Sales transactions for a specific business. Includes denormalized 'businessId' and 'cashierId' for authorization and data consistency.",
+          "params": [
+            {
+              "name": "businessId",
+              "description": "Unique identifier for the parent business."
+            },
+            {
+              "name": "saleId",
+              "description": "Unique identifier for the sale transaction."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/businesses/{businessId}/sales/{saleId}/items/{saleItemId}",
+        "definition": {
+          "entityName": "SaleItem",
+          "schema": {
+            "$ref": "#/backend/entities/SaleItem"
+          },
+          "description": "Individual items within a specific sale transaction. Includes denormalized 'saleId' and 'productId' for data consistency. Authorization is inherited from the parent sale.",
+          "params": [
+            {
+              "name": "businessId",
+              "description": "Unique identifier for the parent business."
+            },
+            {
+              "name": "saleId",
+              "description": "Unique identifier for the parent sale transaction."
+            },
+            {
+              "name": "saleItemId",
+              "description": "Unique identifier for the sale item."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/businesses/{businessId}/notifications/{notificationId}",
+        "definition": {
+          "entityName": "Notification",
+          "schema": {
+            "$ref": "#/backend/entities/Notification"
+          },
+          "description": "System-generated notifications specific to a business or a user within that business. Includes denormalized 'businessId' and optional 'userId' for targeted delivery and authorization.",
+          "params": [
+            {
+              "name": "businessId",
+              "description": "Unique identifier for the parent business."
+            },
+            {
+              "name": "notificationId",
+              "description": "Unique identifier for the notification."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The recommended Firestore structure is designed to robustly support multi-tenancy, where each 'Business' (restaurant) operates as an independent tenant. The core strategy is based on strict hierarchical segregation of data under a top-level `/businesses/{businessId}` collection, combined with denormalization of authorization context.\n\n**Authorization Independence via Denormalization:**\nEvery entity that belongs to a specific business (e.g., Category, Supplier, Product, etc.) will be stored in a subcollection directly under `/businesses/{businessId}/`. Crucially, each document in these subcollections will explicitly contain its `businessId` field. This denormalization means that Firestore security rules can check `request.resource.data.businessId` (for write operations) or `resource.data.businessId` (for read operations) directly against the `{businessId}` in the path. This eliminates the need for expensive and transaction-breaking `get()` calls to a parent `Business` document for authorization, ensuring atomic operations and simplified rule logic. For example, to create a product, the rule will ensure that the `businessId` in the new product document matches the `{businessId}` in the path segment.\n\n**Support for Queryable Access Patterns (QAPs):**\n1.  **Strict Hierarchical Access:** By nesting all business-specific data under `/businesses/{businessId}/...`, QAPs are inherently supported. A user, once authenticated, will have their `businessId` and `role` determined from their `/users/{userId}` document (where `{userId}` is `request.auth.uid`). Security rules can then enforce that any request to `/businesses/{businessId}/...` must have `{businessId}` matching the user's assigned `businessId` and that the user's `role` permits the operation. This means `list` operations (queries) can only return documents within the scope of the user's authorized business, preventing data leakage across tenants.\n2.  **User Roles:** The `User` entity, stored at `/users/{userId}`, will contain the `businessId` the user belongs to, as well as their `role`. This allows for granular, role-based access control within each business. For instance, an `INVENTARIO` role might have write access to `products` and `inventory_movements` within their `businessId`, while an `AUDITOR` might only have read access across all subcollections within their `businessId`.\n3.  **Global Business Management:** The root `/businesses` collection itself could be managed by a higher-level administrative role (e.g., a 'Platform Admin' role, potentially stored in a separate collection like `/platform_admins/{uid}` or distinguished by a specific role in `/users/{userId}` and lack of a `businessId`). This allows for the creation and management of new `Business` entities without violating the multi-tenancy model for day-to-day operations.\n\nThis structure prioritizes security, scalability, and debuggability by making authorization decisions explicit within each document and path, avoiding complex rule dependencies, and providing clear, queryable data boundaries for each business."
   }
 }
