@@ -18,7 +18,8 @@ import {
   Sparkles,
   ArrowRight,
   CheckCircle2,
-  Puzzle
+  Puzzle,
+  RefreshCw
 } from "lucide-react"
 import { 
   Card, 
