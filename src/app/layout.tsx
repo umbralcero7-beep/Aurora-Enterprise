@@ -2,6 +2,7 @@
 'use client';
 
 import './globals.css';
+import { Roboto } from 'next/font/google';
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { LanguageProvider } from "@/context/language-context";
@@ -10,8 +11,14 @@ import { Toaster } from "@/components/ui/toaster";
 import { useUser, useDoc, useFirestore } from "@/firebase";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { Loader2 } from "lucide-react";
 import { doc } from "firebase/firestore";
+
+const roboto = Roboto({
+  weight: ['100', '300', '400', '500', '700', '900'],
+  subsets: ['latin'],
+  display: 'swap',
+  variable: '--font-roboto',
+});
 
 function AuthWrapper({ children }: { children: React.ReactNode }) {
   const { user, isUserLoading } = useUser();
@@ -94,12 +101,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es" suppressHydrationWarning>
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@100;300;400;500;700;900&display=swap" rel="stylesheet" />
-      </head>
+    <html lang="es" className={roboto.variable} suppressHydrationWarning>
       <body className="font-body antialiased bg-background text-foreground">
         <FirebaseClientProvider>
           <LanguageProvider>

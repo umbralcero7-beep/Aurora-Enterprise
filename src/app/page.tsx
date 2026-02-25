@@ -8,8 +8,7 @@ import {
   Bell,
   Package,
   TrendingUp,
-  Activity,
-  CheckCircle2
+  Activity
 } from "lucide-react"
 import { 
   Card, 
@@ -60,7 +59,7 @@ export default function Dashboard() {
               className="pl-12 bg-slate-50 border-slate-100 h-14 rounded-[1.5rem] shadow-none font-medium" 
             />
           </div>
-          <Button variant="ghost" size="icon" className="rounded-2xl bg-slate-50 h-14 w-14 border border-slate-100">
+          <Button variant="ghost" size="icon" className="rounded-[1.5rem] bg-slate-50 h-14 w-14 border border-slate-100">
             <Bell className="h-6 w-6 text-slate-500" />
           </Button>
         </div>
@@ -168,7 +167,7 @@ export default function Dashboard() {
                 "Activar facturación electrónica"
               ].map((task, i) => (
                 <div key={i} className="flex items-center space-x-5 group bg-slate-50/50 p-4 rounded-[1.2rem] hover:bg-white border border-transparent hover:border-slate-100 transition-all cursor-pointer">
-                  <Checkbox id={`task-${i}`} className="h-6 w-6 rounded-xl border-slate-200 data-[state=checked]:bg-primary data-[state=checked]:border-primary" />
+                  <Checkbox id={`task-${i}`} className="h-6 w-6 rounded-[0.8rem] border-slate-200 data-[state=checked]:bg-primary data-[state=checked]:border-primary" />
                   <label 
                     htmlFor={`task-${i}`} 
                     className="text-xs font-bold text-slate-600 cursor-pointer group-hover:text-slate-900 transition-colors uppercase tracking-tight"
