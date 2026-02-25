@@ -47,13 +47,13 @@ import * as XLSX from 'xlsx'
 import { useToast } from "@/hooks/use-toast"
 
 const performanceData = [
-  { name: "Lun", ventas: 1200, costos: 400 },
-  { name: "Mar", ventas: 1500, costos: 450 },
-  { name: "Mie", ventas: 1100, costos: 380 },
-  { name: "Jue", ventas: 1800, costos: 500 },
-  { name: "Vie", ventas: 2500, costos: 700 },
-  { name: "Sab", ventas: 4500, costos: 1200 },
-  { name: "Dom", ventas: 3800, costos: 950 },
+  { name: "Lun", ventas: 0, costos: 0 },
+  { name: "Mar", ventas: 0, costos: 0 },
+  { name: "Mie", ventas: 0, costos: 0 },
+  { name: "Jue", ventas: 0, costos: 0 },
+  { name: "Vie", ventas: 0, costos: 0 },
+  { name: "Sab", ventas: 0, costos: 0 },
+  { name: "Dom", ventas: 0, costos: 0 },
 ]
 
 export default function ReportsPage() {
@@ -77,26 +77,23 @@ export default function ReportsPage() {
     const wb = XLSX.utils.book_new();
     
     const summaryData = [
-      { Concepto: "Ventas Totales Brutas", Valor: 4500000, Estado: "Auditado", Tendencia: "+12%" },
-      { Concepto: "Costo de Ventas (COGS)", Valor: 1200000, Estado: "Optimizado", Tendencia: "-4%" },
-      { Concepto: "Margen de Contribución", Valor: "73%", Estado: "Saludable", Tendencia: "+2%" },
-      { Concepto: "Mermas Detectadas", Valor: "2.1%", Estado: "Bajo Control", Tendencia: "-0.5%" },
-      { Concepto: "Ticket Promedio", Valor: 42000, Estado: "En Meta", Tendencia: "+5%" },
+      { Concepto: "Ventas Totales Brutas", Valor: 0, Estado: "Auditado", Tendencia: "0%" },
+      { Concepto: "Costo de Ventas (COGS)", Valor: 0, Estado: "Optimizado", Tendencia: "0%" },
+      { Concepto: "Margen de Contribución", Valor: "0%", Estado: "Saludable", Tendencia: "0%" },
+      { Concepto: "Mermas Detectadas", Valor: "0%", Estado: "Bajo Control", Tendencia: "0%" },
+      { Concepto: "Ticket Promedio", Valor: 0, Estado: "En Meta", Tendencia: "0%" },
     ];
     const wsSummary = XLSX.utils.json_to_sheet(summaryData);
     XLSX.utils.book_append_sheet(wb, wsSummary, "Resumen Ejecutivo");
 
     const inventoryData = [
-      { SKU: "PRO-001", Insumo: "Lomo de Res", Categoria: "Proteínas", Stock: 45, Unidad: "Kg", CostoUnit: 25000, ValorTotal: 1125000, NivelCritico: 10, Estatus: "OK" },
-      { SKU: "VEG-012", Insumo: "Tomate Chonto", Categoria: "Vegetales", Stock: 8, Unidad: "Kg", CostoUnit: 3500, ValorTotal: 28000, NivelCritico: 15, Estatus: "CRÍTICO" },
-      { SKU: "BEB-099", Insumo: "Cerveza Premium", Categoria: "Bebidas", Stock: 120, Unidad: "Und", CostoUnit: 4500, ValorTotal: 540000, NivelCritico: 24, Estatus: "OK" },
+      { SKU: "---", Insumo: "Sin Datos", Categoria: "---", Stock: 0, Unidad: "---", CostoUnit: 0, ValorTotal: 0, NivelCritico: 0, Estatus: "PENDIENTE" },
     ];
     const wsInv = XLSX.utils.json_to_sheet(inventoryData);
     XLSX.utils.book_append_sheet(wb, wsInv, "Auditoría Inventario");
 
     const salesHistory = [
-      { Fecha: "2024-05-01", Dia: "Lun", Ventas: 1200000, Costos: 400000, ROI: 3.0 },
-      { Fecha: "2024-05-02", Dia: "Mar", Ventas: 1500000, Costos: 450000, ROI: 3.3 },
+      { Fecha: "---", Dia: "---", Ventas: 0, Costos: 0, ROI: 0 },
     ];
     const wsSales = XLSX.utils.json_to_sheet(salesHistory);
     XLSX.utils.book_append_sheet(wb, wsSales, "Modelado Ventas");
@@ -122,7 +119,7 @@ export default function ReportsPage() {
       }
       const result = await dispatchStrategicReports({
         recipients,
-        systemState: { inventoryValue: 4850000, dailySales: 4500000, pendingOrders: 12 }
+        systemState: { inventoryValue: 0, dailySales: 0, pendingOrders: 0 }
       })
       setDispatchResult(result)
       downloadAuditExcel();
@@ -169,10 +166,10 @@ export default function ReportsPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
         {[
-          { title: "Ventas Netas", value: "$ 4.5M", icon: DollarSign, color: "text-primary", trend: "Auditado por Cero" },
-          { title: "ROI Proyectado", value: "73%", icon: Target, color: "text-secondary", trend: "Meta: 80%" },
-          { title: "Ticket Promedio", value: "$ 42k", icon: TrendingUp, color: "text-emerald-500", trend: "Crecimiento: 5%" },
-          { title: "Retorno CRM", value: "92%", icon: Users, color: "text-blue-500", trend: "LTV Score: Máximo" },
+          { title: "Ventas Netas", value: "$ 0", icon: DollarSign, color: "text-primary", trend: "Sin actividad" },
+          { title: "ROI Proyectado", value: "0%", icon: Target, color: "text-secondary", trend: "Meta: 80%" },
+          { title: "Ticket Promedio", value: "$ 0", icon: TrendingUp, color: "text-emerald-500", trend: "Sin tickets" },
+          { title: "Retorno CRM", value: "0%", icon: Users, color: "text-blue-500", trend: "LTV Score: ---" },
         ].map((stat, i) => (
           <Card key={i} className="rounded-[2.5rem] border-slate-100 shadow-xl p-2 bg-slate-50/20">
             <CardHeader className="pb-2">
@@ -288,7 +285,7 @@ export default function ReportsPage() {
               </div>
               <div className="space-y-6">
                 <p className="text-sm font-bold italic leading-relaxed text-slate-300">
-                  "He analizado miles de turnos pico. Mi balance experto desglosa la variabilidad de tu ROI para que tomes decisiones de compra proactivas."
+                  "El ecosistema está sincronizado. Una vez detecte transacciones, mi balance experto desglosará la variabilidad de tu ROI automáticamente."
                 </p>
                 <Button className="w-full h-14 bg-primary hover:bg-primary/90 rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-2xl shadow-primary/20" onClick={handleRequestExpertReport} disabled={generatingExpert}>
                   {generatingExpert ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <TrendingUp className="mr-2 h-4 w-4" />}
@@ -305,9 +302,9 @@ export default function ReportsPage() {
             </div>
             <div className="space-y-8">
               {[
-                { label: "Eficiencia de Stock", val: 88, color: "bg-primary" },
-                { label: "Precisión de Auditoría", val: 100, color: "bg-emerald-500" },
-                { label: "Mermas (Meta < 3%)", val: 2.1, color: "bg-orange-500" }
+                { label: "Eficiencia de Stock", val: 0, color: "bg-primary" },
+                { label: "Precisión de Auditoría", val: 0, color: "bg-emerald-500" },
+                { label: "Mermas (Meta < 3%)", val: 0, color: "bg-orange-500" }
               ].map((m, idx) => (
                 <div key={idx} className="space-y-3">
                   <div className="flex justify-between items-center text-[9px] font-black uppercase tracking-widest">

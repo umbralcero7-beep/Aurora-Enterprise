@@ -79,9 +79,9 @@ export default function CustomersPage() {
 
       <div className="grid gap-8 md:grid-cols-3">
         {[
-          { label: "Invitados Totales", value: customers?.length || 0, trend: "Crecimiento: +5%", icon: Users },
+          { label: "Invitados Totales", value: customers?.length || 0, trend: "Sin registros", icon: Users },
           { label: "VIPs Activos", value: customers?.filter(c => c.tier === "VIP").length || 0, trend: "Fidelidad Alta", icon: Star, color: "text-secondary" },
-          { label: "LTV Promedio", value: "$ 145k", trend: "ROI Máximo", icon: Zap, color: "text-emerald-500" },
+          { label: "LTV Promedio", value: "$ 0", trend: "ROI Máximo", icon: Zap, color: "text-emerald-500" },
         ].map((item, i) => (
           <Card key={i} className="bg-slate-50 border-slate-100 shadow-xl rounded-[2rem] p-2">
             <CardHeader className="pb-2">
@@ -173,7 +173,7 @@ export default function CustomersPage() {
           <div className="bg-slate-900 p-8 rounded-[2.5rem] text-white space-y-6 shadow-2xl relative overflow-hidden">
              <div className="flex items-center gap-3"><BrainCircuit className="h-7 w-7 text-primary" /><h4 className="text-[10px] font-black uppercase tracking-[0.3em]">IA Cero Fidelidad</h4></div>
              <p className="text-[11px] font-black italic text-slate-400 leading-relaxed uppercase tracking-tight">
-               "He identificado a 3 clientes con alta probabilidad de deserción. Sugiero enviar un Security Memo con beneficio de upselling para recuperar su LTV."
+               "El motor de fidelización está activo. Registra a tu primer invitado para comenzar a rastrear su LTV y preferencias tácticas."
              </p>
              <Button className="w-full bg-primary hover:bg-primary/90 h-12 rounded-xl font-black text-[10px] uppercase tracking-widest shadow-lg shadow-primary/20">
                Ejecutar Campaña Cero
@@ -188,19 +188,9 @@ export default function CustomersPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0 space-y-6">
-              {[
-                { name: "Andrés Mendoza", tier: "VIP", freq: "4/mes" },
-                { name: "Lucía Torres", tier: "Regular", freq: "2/mes" },
-                { name: "Empresa Umbral", tier: "VIP", freq: "Corporativo" }
-              ].map((guest, idx) => (
-                <div key={idx} className="flex items-center justify-between p-4 bg-white rounded-2xl shadow-sm border border-slate-100">
-                  <div className="space-y-1">
-                    <p className="text-xs font-black uppercase text-slate-900">{guest.name}</p>
-                    <p className="text-[9px] font-black uppercase text-slate-400 tracking-widest">{guest.freq}</p>
-                  </div>
-                  <Badge variant="outline" className="border-secondary text-secondary font-black text-[8px] uppercase">{guest.tier}</Badge>
-                </div>
-              ))}
+              <div className="py-10 text-center text-[10px] font-black uppercase text-slate-400 italic">
+                Esperando datos CRM...
+              </div>
             </CardContent>
           </Card>
         </div>

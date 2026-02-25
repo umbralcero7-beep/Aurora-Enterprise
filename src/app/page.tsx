@@ -37,13 +37,13 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { useLanguage } from "@/context/language-context"
 
 const salesData = [
-  { name: "Lun", value: 450000 },
-  { name: "Mar", value: 520000 },
-  { name: "Mie", value: 480000 },
-  { name: "Jue", value: 610000 },
-  { name: "Vie", value: 890000 },
-  { name: "Sab", value: 1200000 },
-  { name: "Dom", value: 950000 },
+  { name: "Lun", value: 0 },
+  { name: "Mar", value: 0 },
+  { name: "Mie", value: 0 },
+  { name: "Jue", value: 0 },
+  { name: "Vie", value: 0 },
+  { name: "Sab", value: 0 },
+  { name: "Dom", value: 0 },
 ]
 
 export default function Dashboard() {
@@ -82,9 +82,9 @@ export default function Dashboard() {
                 <CardTitle className="text-[10px] font-black text-white/60 uppercase tracking-widest">Ventas del Mes</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-4xl font-black tracking-tighter">$ 5.1M</div>
+                <div className="text-4xl font-black tracking-tighter">$ 0</div>
                 <p className="text-[9px] mt-3 font-bold uppercase tracking-widest opacity-80 flex items-center gap-1">
-                  <TrendingUp className="h-3 w-3" /> +12% vs mes pasado
+                  <TrendingUp className="h-3 w-3" /> Sin actividad registrada
                 </p>
               </CardContent>
             </Card>
@@ -94,7 +94,7 @@ export default function Dashboard() {
                 <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Gastos Auditados</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-4xl font-black text-destructive tracking-tighter">$ 1.2M</div>
+                <div className="text-4xl font-black text-destructive tracking-tighter">$ 0</div>
                 <p className="text-[9px] text-muted-foreground mt-3 font-bold uppercase tracking-widest flex items-center gap-1">
                   <Receipt className="h-3 w-3 text-destructive" /> Compras y Reparaciones
                 </p>
@@ -106,9 +106,9 @@ export default function Dashboard() {
                 <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Meta de ROI</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-4xl font-black text-slate-900 tracking-tighter">78%</div>
+                <div className="text-4xl font-black text-slate-900 tracking-tighter">0%</div>
                 <p className="text-[9px] text-muted-foreground mt-3 font-bold uppercase tracking-widest flex items-center gap-1">
-                  <Target className="h-3 w-3 text-emerald-500" /> Rendimiento en Meta
+                  <Target className="h-3 w-3 text-emerald-500" /> Rendimiento en Espera
                 </p>
               </CardContent>
             </Card>
@@ -170,7 +170,7 @@ export default function Dashboard() {
             </div>
             <div className="space-y-6 relative z-10">
               <p className="text-sm text-slate-300 leading-relaxed font-bold italic">
-                "Auditoría V3.0 activa. He integrado los últimos gastos de mantenimiento al balance. La rentabilidad operativa supera el standard regional."
+                "Auditoría V3.0 activa. Sincroniza tu inventario vía Excel para comenzar el modelado estratégico de rentabilidad."
               </p>
               <Button className="w-full h-12 rounded-xl bg-primary hover:bg-primary/90 font-black text-[10px] uppercase tracking-widest shadow-lg shadow-primary/20" onClick={() => router.push('/inventory')}>
                 Registrar Gasto Técnico <ArrowUpRight className="ml-2 h-3 w-3" />
@@ -184,9 +184,9 @@ export default function Dashboard() {
             </CardHeader>
             <CardContent className="space-y-6 px-0 pt-8">
               {[
-                { task: "Forecasting de Stock Semanal", priority: "Crítico" },
-                { task: "Auditoría de Mermas en Cocina", priority: "Alta" },
-                { task: "Revisión de Margen por Plato", priority: "Media" }
+                { task: "Carga de Menú vía Excel", priority: "Crítico" },
+                { task: "Auditoría de Insumos Inicial", priority: "Alta" },
+                { task: "Registro de Personal en White-list", priority: "Media" }
               ].map((item, i) => (
                 <div key={i} className="flex items-center justify-between group bg-slate-50/50 p-4 rounded-[1.2rem] hover:bg-white border border-transparent hover:border-slate-100 transition-all cursor-pointer">
                   <div className="flex items-center gap-4">
