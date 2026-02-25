@@ -12,8 +12,8 @@ import {
 import { doc, getDoc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { LogIn, AlertCircle, Mail, Lock, UserPlus, ArrowLeft, Loader2, User } from 'lucide-react';
-import { Alert, AlertDescription, AlertTitle } from '@/alert';
+import { AlertCircle, Mail, Lock, UserPlus, ArrowLeft, Loader2, User } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
 import { useToast } from "@/hooks/use-toast";
 import { cn } from '@/lib/utils';
