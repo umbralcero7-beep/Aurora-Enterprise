@@ -36,7 +36,7 @@ export const translations = {
     },
     login: {
       title: "Aurora OS",
-      subtitle: "Hybrid ERP + CRM Intelligence powered by Cero. Auth via Google.",
+      subtitle: "Strategic ERP + CRM Intelligence powered by Cero. Auth via Google.",
       button: "Continue with Google",
       error: "Authorization failed. Please contact your administrator.",
       keepSession: "Stay signed in",
@@ -106,7 +106,7 @@ export const translations = {
       english: "English",
       spanish: "Spanish",
       newProduct: "New Sku/Dish",
-      loading: "Syncing Hybrid Core...",
+      loading: "Syncing Aurora Core...",
       stayConnected: "Stay Connected"
     }
   },
@@ -144,7 +144,7 @@ export const translations = {
     },
     login: {
       title: "Aurora OS",
-      subtitle: "Inteligencia Híbrida ERP + CRM impulsada por Cero. Google Auth.",
+      subtitle: "Inteligencia Estratégica ERP + CRM impulsada por Cero. Google Auth.",
       button: "Continuar con Google",
       error: "Acceso denegado. Contacta al administrador.",
       keepSession: "Mantener sesión abierta",
@@ -214,7 +214,7 @@ export const translations = {
       english: "Inglés",
       spanish: "Español",
       newProduct: "Nuevo Sku/Plato",
-      loading: "Sincronizando Núcleo Híbrido...",
+      loading: "Syncing Aurora Core...",
       stayConnected: "Sesión Persistente"
     }
   }

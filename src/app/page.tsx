@@ -51,7 +51,7 @@ export default function Dashboard() {
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-2xl font-black tracking-tighter text-slate-900 uppercase">Aurora Hub</h1>
-          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Inteligencia Híbrida ERP + CRM</p>
+          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Inteligencia Estratégica ERP + CRM</p>
         </div>
         <div className="flex items-center gap-6">
           <div className="relative w-96">
@@ -70,7 +70,7 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
         <div className="lg:col-span-8 space-y-10">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <Card className="shadow-xl shadow-slate-200/40 border-slate-100 rounded-[2rem] p-4 bg-primary text-white overflow-hidden relative group">
+            <Card className="shadow-xl shadow-slate-200/20 border-slate-100 rounded-[2rem] p-4 bg-primary text-white overflow-hidden relative group">
               <div className="absolute top-0 right-0 w-24 h-24 bg-white/10 rounded-full blur-2xl -translate-y-1/2 translate-x-1/2" />
               <CardHeader className="pb-2">
                 <CardTitle className="text-[10px] font-black text-white/60 uppercase tracking-widest">Valor de Activos ERP</CardTitle>
@@ -83,9 +83,9 @@ export default function Dashboard() {
               </CardContent>
             </Card>
 
-            <Card className="shadow-xl shadow-slate-200/40 border-slate-100 rounded-[2rem] p-4 bg-white hover:translate-y-[-4px] transition-all duration-500">
+            <Card className="shadow-xl shadow-slate-200/20 border-slate-100 rounded-[2rem] p-4 bg-white hover:translate-y-[-4px] transition-all duration-500">
               <CardHeader className="pb-2">
-                <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">ROI Híbrido Cero</CardTitle>
+                <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">ROI Estratégico Cero</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="text-4xl font-black text-secondary tracking-tighter">0%</div>
@@ -95,7 +95,7 @@ export default function Dashboard() {
               </CardContent>
             </Card>
 
-            <Card className="shadow-xl shadow-slate-200/40 border-slate-100 rounded-[2rem] p-4 bg-white hover:translate-y-[-4px] transition-all duration-500">
+            <Card className="shadow-xl shadow-slate-200/20 border-slate-100 rounded-[2rem] p-4 bg-white hover:translate-y-[-4px] transition-all duration-500">
               <CardHeader className="pb-2">
                 <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Lealtad CRM (LTV)</CardTitle>
               </CardHeader>
@@ -108,7 +108,7 @@ export default function Dashboard() {
             </Card>
           </div>
 
-          <Card className="shadow-2xl shadow-slate-200/40 border-slate-100 rounded-[2rem] p-10 bg-white relative overflow-hidden">
+          <Card className="shadow-2xl shadow-slate-200/20 border-slate-100 rounded-[2rem] p-10 bg-white relative overflow-hidden">
             <div className="absolute top-10 right-10 flex gap-2">
               <Badge variant="outline" className="text-[10px] font-black uppercase tracking-widest border-primary/20 text-primary py-2 px-6 rounded-full">Operativo</Badge>
               <Badge variant="outline" className="text-[10px] font-black uppercase tracking-widest border-secondary/20 text-secondary py-2 px-6 rounded-full">Estratégico</Badge>
@@ -126,7 +126,7 @@ export default function Dashboard() {
                   <XAxis dataKey="name" hide />
                   <YAxis hide />
                   <Tooltip 
-                    contentStyle={{ borderRadius: '24px', border: 'none', boxShadow: '0 25px 50px -12px rgb(0 0 0 / 0.15)', padding: '20px' }}
+                    contentStyle={{ borderRadius: '24px', border: 'none', boxShadow: '0 25px 50px -12px rgb(0 0 0 / 0.1)', padding: '20px' }}
                   />
                   <Line 
                     type="monotone" 
@@ -143,13 +143,13 @@ export default function Dashboard() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {[
-              { icon: ShoppingCart, label: "Punto de Servicio", path: "/pos", bg: "bg-primary/10", color: "text-primary" },
-              { icon: Package, label: "Insumos ERP", path: "/inventory", bg: "bg-secondary/10", color: "text-secondary" },
-              { icon: Activity, label: "Auditoría Fiscal", path: "/fiscal-control", bg: "bg-slate-100", color: "text-slate-500" },
+              { icon: ShoppingCart, label: "Punto de Servicio", path: "/pos", bg: "bg-primary/5", color: "text-primary" },
+              { icon: Package, label: "Insumos ERP", path: "/inventory", bg: "bg-secondary/5", color: "text-secondary" },
+              { icon: Activity, label: "Auditoría Fiscal", path: "/fiscal-control", bg: "bg-slate-50", color: "text-slate-500" },
             ].map((item, i) => (
               <Card 
                 key={i}
-                className="group cursor-pointer shadow-xl hover:shadow-2xl shadow-slate-200/40 border-slate-100 rounded-[2rem] hover:bg-slate-50 transition-all duration-500 p-8"
+                className="group cursor-pointer shadow-xl hover:shadow-2xl shadow-slate-200/20 border-slate-100 rounded-[2rem] hover:bg-slate-50 transition-all duration-500 p-8"
                 onClick={() => router.push(item.path)}
               >
                 <CardContent className="p-0 flex flex-col items-center gap-6 text-center">
@@ -180,13 +180,13 @@ export default function Dashboard() {
                 </Button>
                 <div className="flex items-center gap-2 px-2 pt-2">
                   <div className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                  <span className="text-[9px] font-black uppercase text-slate-500 tracking-widest">IA Híbrida Sincronizada</span>
+                  <span className="text-[9px] font-black uppercase text-slate-500 tracking-widest">IA Sincronizada</span>
                 </div>
               </div>
             </div>
           </div>
 
-          <Card className="shadow-2xl shadow-slate-200/40 border-slate-100 rounded-[2rem] p-10 bg-white">
+          <Card className="shadow-2xl shadow-slate-200/20 border-slate-100 rounded-[2rem] p-10 bg-white">
             <CardHeader className="pt-0 px-0 pb-8 border-b border-slate-50">
               <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter">Prioridades de Cero</CardTitle>
               <p className="text-xs text-muted-foreground font-bold italic">Checklist Estratégico</p>
@@ -209,7 +209,7 @@ export default function Dashboard() {
             </CardContent>
           </Card>
 
-          <Card className="shadow-2xl shadow-slate-200/40 border-slate-100 rounded-[2rem] p-10 bg-slate-50 border-none overflow-hidden text-center">
+          <Card className="shadow-2xl shadow-slate-200/20 border-slate-100 rounded-[2rem] p-10 bg-slate-50/50 border-none overflow-hidden text-center">
             <CardContent className="p-0 space-y-6 opacity-40">
               <TrendingUp className="h-16 w-16 mx-auto text-slate-300" />
               <div className="space-y-2">
