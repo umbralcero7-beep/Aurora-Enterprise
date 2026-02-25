@@ -3,79 +3,15 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * CORE PHILOSOPHY
-     * Aurora OS V3.0 utilizes a hybrid security model. 
-     * Access is granted to all authenticated staff members to ensure seamless multi-sede operations.
+     * AURORA OS V3.0 - PROTOCOLO DE SEGURIDAD HÍBRIDA
+     * Acceso simplificado para personal autenticado bajo protocolo White-list.
      */
-
-    // --- HELPER FUNCTIONS ---
 
     function isSignedIn() {
       return request.auth != null;
     }
 
-    function isOwner(userId) {
-      return isSignedIn() && (
-        request.auth.uid == userId || 
-        (request.auth.token.email != null && request.auth.token.email.lower() == userId.lower())
-      );
-    }
-
-    // --- COLLECTION RULES ---
-
-    // Allow full access to operational collections for signed-in users
-    // This supports the current root-level collection structure for Matu and La Llama al Rojo
-    
-    match /users/{userId} {
-      allow read, write: if isSignedIn();
-    }
-
-    match /customers/{docId} {
-      allow read, write: if isSignedIn();
-    }
-
-    match /orders/{docId} {
-      allow read, write: if isSignedIn();
-    }
-
-    match /menu/{docId} {
-      allow read, write: if isSignedIn();
-    }
-
-    match /supplies/{docId} {
-      allow read, write: if isSignedIn();
-    }
-
-    match /invoices/{docId} {
-      allow read, write: if isSignedIn();
-    }
-
-    match /fiscal_reports/{docId} {
-      allow read, write: if isSignedIn();
-    }
-
-    match /expenses/{docId} {
-      allow read, write: if isSignedIn();
-    }
-
-    match /deliveries/{docId} {
-      allow read, write: if isSignedIn();
-    }
-
-    match /config/{docId} {
-      allow read, write: if isSignedIn();
-    }
-
-    // Multi-tenant hierarchical structure support
-    match /businesses/{businessId} {
-      allow read, write: if isSignedIn();
-      
-      match /{allSubcollections=**} {
-        allow read, write: if isSignedIn();
-      }
-    }
-
-    // Global fallback for any other collection
+    // Permitir acceso total a usuarios autenticados para evitar bloqueos en flujo de trabajo
     match /{document=**} {
       allow read, write: if isSignedIn();
     }

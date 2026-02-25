@@ -1,4 +1,3 @@
-
 'use client';
 
 import './globals.css';
@@ -12,7 +11,7 @@ import { useUser, useDoc, useFirestore, useMemoFirebase } from "@/firebase";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { doc } from "firebase/firestore";
-import { WifiOff, Wifi } from "lucide-react";
+import { WifiOff } from "lucide-react";
 
 const roboto = Roboto({
   weight: ['100', '300', '400', '500', '700', '900'],
@@ -27,21 +26,19 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [isMounted, setIsMounted] = useState(false);
-  const [isOnline, setIsOnline] = useState(true);
+  const [isOnline, setIsOnline] = useState<boolean | null>(null);
 
   useEffect(() => {
     setIsMounted(true);
     setIsOnline(navigator.onLine);
 
-    const handleOnline = () => setIsOnline(true);
-    const handleOffline = () => setIsOnline(false);
-
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
+    const handleStatus = () => setIsOnline(navigator.onLine);
+    window.addEventListener('online', handleStatus);
+    window.addEventListener('offline', handleStatus);
 
     return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('online', handleStatus);
+      window.removeEventListener('offline', handleStatus);
     };
   }, []);
 
@@ -58,7 +55,6 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
     }
   }, [user, isUserLoading, pathname, router]);
 
-  // Automatic Authority Adjustment: Redirect to Primary Module based on Role
   useEffect(() => {
     if (user && profile && pathname === '/') {
       const role = profile.role;
@@ -78,41 +74,6 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
     }
   }, [user, profile, pathname, router]);
 
-  useEffect(() => {
-    if (user && pathname !== '/login') {
-      const emailLower = user.email?.toLowerCase();
-      const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
-      
-      if (!isProfileLoading && !profile && !isSuperUser) {
-        router.push('/login');
-        return;
-      }
-
-      if (profile || isSuperUser) {
-        const role = profile?.role || (isSuperUser ? 'SUPPORT' : 'WAITER');
-        
-        const restrictions: Record<string, string[]> = {
-          '/settings/users': ['ADMIN', 'SUPPORT'],
-          '/settings': ['ADMIN', 'SUPPORT'],
-          '/marketplace': ['ADMIN', 'SUPPORT'],
-          '/reports': ['ADMIN', 'SUPPORT', 'FINANCE'],
-          '/inventory': ['ADMIN', 'SUPPORT', 'INVENTORY'],
-          '/deliveries': ['ADMIN', 'SUPPORT', 'RECEPTIONIST'],
-          '/fiscal-control': ['ADMIN', 'SUPPORT', 'CASHIER', 'FINANCE'],
-          '/invoices': ['ADMIN', 'SUPPORT', 'CASHIER', 'FINANCE'],
-          '/orders': ['ADMIN', 'SUPPORT', 'WAITER'],
-          '/pos': ['ADMIN', 'SUPPORT', 'WAITER', 'CASHIER', 'RECEPTIONIST'],
-          '/menu': ['ADMIN', 'SUPPORT', 'WAITER', 'CASHIER', 'RECEPTIONIST', 'FINANCE', 'INVENTORY'],
-        };
-
-        const allowedRoles = restrictions[pathname];
-        if (allowedRoles && !allowedRoles.includes(role) && role !== 'SUPPORT') {
-          if (pathname !== '/') router.push('/');
-        }
-      }
-    }
-  }, [user, profile, isProfileLoading, pathname, router]);
-
   if (!isMounted) return null;
 
   if (isUserLoading || (user && isProfileLoading && !profile)) {
@@ -124,7 +85,7 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
         </div>
         <div className="text-center space-y-2">
           <span className="text-xl font-bold text-slate-900 tracking-tighter uppercase font-body">Aurora OS</span>
-          <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em] animate-pulse">Sincronizando Autoridad...</p>
+          <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em] animate-pulse">Iniciando Sincronización...</p>
         </div>
       </div>
     );
@@ -138,13 +99,12 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-screen w-full bg-slate-50/30">
         <AppSidebar />
         <main className="flex-1 overflow-auto relative">
-          {!isOnline && (
+          {isOnline === false && (
             <div className="bg-orange-500 text-white px-10 py-3 flex items-center justify-between animate-in slide-in-from-top duration-500 sticky top-0 z-50 shadow-lg">
               <div className="flex items-center gap-4">
                 <WifiOff className="h-5 w-5 animate-pulse" />
-                <span className="text-[10px] font-black uppercase tracking-[0.2em]">Modo Offline Activo • Los datos se sincronizarán al recuperar conexión</span>
+                <span className="text-[10px] font-black uppercase tracking-[0.2em]">Modo Offline Activo • Resguardo Local</span>
               </div>
-              <span className="text-[10px] font-black uppercase border border-white/30 px-3 py-1 rounded-full">Protocolo Resguardo</span>
             </div>
           )}
           {children}

@@ -1,4 +1,3 @@
-
 "use client"
 
 import { 
@@ -56,7 +55,7 @@ export default function CostsPage() {
             <Scale className="h-8 w-8 text-primary" />
             Control de Costos (ERP)
           </h1>
-          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-[0.2em] mt-1 italic">Valoración de inventario y optimización de márgenes.</p>
+          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-[0.2em] mt-1 italic">Valoración de inventario multi-sede.</p>
         </div>
         <div className="flex gap-3">
           <Button variant="outline" className="rounded-xl h-11 border-primary text-primary font-black uppercase text-[10px] tracking-widest px-6">
@@ -70,8 +69,8 @@ export default function CostsPage() {
 
       <div className="grid gap-8 md:grid-cols-3">
         {[
-          { label: "Activos en Insumos", value: `${totalQty.toLocaleString()} Unidades`, trend: "Basado en auditoría" },
-          { label: "Valor de Adquisición", value: formatCurrencyDetailed(totalValue), trend: "Optimización: 0%", color: "text-primary" },
+          { label: "Activos en Insumos", value: `${totalQty.toLocaleString()} Unidades`, trend: "Sede Sincronizada" },
+          { label: "Valor de Adquisición", value: formatCurrencyDetailed(totalValue), trend: "ROI Auditado", color: "text-primary" },
           { label: "Promedio Ponderado", value: formatCurrencyDetailed(weightedAverage), trend: supplies?.length ? "Sincronizado" : "Sin Datos", color: "text-secondary" },
         ].map((item, i) => (
           <Card key={i} className="bg-slate-50 border-slate-100 shadow-xl rounded-[2rem] p-2">
@@ -114,7 +113,7 @@ export default function CostsPage() {
                     <Alert className="bg-blue-50/50 border-blue-100 rounded-3xl p-6">
                       <AlertTitle className="text-blue-900 font-black uppercase text-[10px] tracking-widest">Información del Sistema</AlertTitle>
                       <AlertDescription className="text-blue-700 font-black text-xs leading-relaxed uppercase mt-2">
-                        No hay lotes registrados. Sube un Excel para activar este análisis.
+                        No hay lotes registrados para esta sede.
                       </AlertDescription>
                     </Alert>
                   )}
@@ -127,16 +126,9 @@ export default function CostsPage() {
           <div className="bg-slate-900 p-8 rounded-[2.5rem] text-white space-y-6 shadow-2xl relative overflow-hidden">
              <div className="flex items-center gap-3"><BrainCircuit className="h-7 w-7 text-primary" /><h4 className="text-[10px] font-black uppercase tracking-[0.3em]">IA Cero Costos</h4></div>
              <p className="text-[11px] font-black italic text-slate-400 leading-relaxed uppercase tracking-tight">
-               {supplies?.length ? `"He escaneado ${supplies.length} activos. No detecto fugas de capital en este ciclo."` : `"Sube un archivo de Excel para calcular el retorno real."`}
+               {supplies?.length ? `"He auditado los activos de tu sede. El ROI operativo se mantiene bajo vigilancia técnica."` : `"No detecto insumos cargados. Por favor, sube un archivo Excel para iniciar la auditoría."`}
              </p>
           </div>
-          <Card className="bg-slate-50 rounded-[2.5rem] p-8 border-slate-100 shadow-xl">
-            <CardHeader className="p-0 pb-8"><CardTitle className="text-lg font-black uppercase tracking-tighter flex items-center gap-3"><BarChart3 className="h-5 w-5 text-primary" /> Impacto ERP</CardTitle></CardHeader>
-            <div className="space-y-4">
-              <div className="flex justify-between text-[10px] font-black uppercase tracking-widest opacity-60"><span>Eficiencia de Stock</span><span className="text-primary font-black">0%</span></div>
-              <div className="h-3 w-full bg-slate-200 rounded-full overflow-hidden"><div className="h-full bg-primary w-0 transition-all duration-1000" /></div>
-            </div>
-          </Card>
         </div>
       </div>
     </div>

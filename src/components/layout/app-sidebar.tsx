@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -58,7 +57,7 @@ export function AppSidebar() {
   const db = useFirestore()
   const { user } = useUser()
   const { language, setLanguage, t } = useLanguage()
-  const [isOnline, setIsOnline] = React.useState(true)
+  const [isOnline, setIsOnline] = React.useState<boolean | null>(null)
 
   React.useEffect(() => {
     setIsOnline(navigator.onLine)
@@ -81,7 +80,7 @@ export function AppSidebar() {
   const emailLower = user?.email?.toLowerCase();
   const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
   const role = profile?.role || (isSuperUser ? 'SUPPORT' : 'WAITER');
-  const venue = profile?.assignedVenue || "Sede Central";
+  const venue = profile?.assignedVenue || "Aurora Sede Central";
 
   const handleLogout = async () => {
     if (auth) {
@@ -213,13 +212,13 @@ export function AppSidebar() {
         <div className="flex flex-col gap-4 group-data-[collapsible=icon]:hidden">
           <div className="flex items-center justify-between px-2">
             <div className="flex items-center gap-2">
-              <RefreshCw className={cn("h-4 w-4", isOnline ? "text-emerald-500 animate-spin-slow" : "text-orange-500")} />
+              <RefreshCw className={cn("h-4 w-4", isOnline !== false ? "text-emerald-500 animate-spin-slow" : "text-orange-500")} />
               <span className="text-[9px] font-black uppercase tracking-widest text-slate-500">
-                {isOnline ? "Cloud Sync" : "Modo Offline"}
+                {isOnline !== false ? "Cloud Sync" : "Modo Offline"}
               </span>
             </div>
             <div className="flex items-center gap-2">
-              {isOnline ? <Wifi className="h-3 w-3 text-emerald-500" /> : <WifiOff className="h-3 w-3 text-orange-500" />}
+              {isOnline !== false ? <Wifi className="h-3 w-3 text-emerald-500" /> : <WifiOff className="h-3 w-3 text-orange-500" />}
             </div>
           </div>
         </div>
@@ -248,7 +247,7 @@ export function AppSidebar() {
                   <span className="font-bold group-data-[collapsible=icon]:hidden">{language === 'en' ? 'EN' : 'ES'}</span>
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="w-40 rounded-xl shadow-2xl border-slate-100 p-1">
+              <DropdownMenuContent align="start" className="w-40 rounded-xl shadow-2xl border-slate-100 p-1 bg-white">
                 <DropdownMenuItem onClick={() => setLanguage('en')} className="font-bold text-[10px] md:text-xs rounded-lg py-2 cursor-pointer">English</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setLanguage('es')} className="font-bold text-[10px] md:text-xs rounded-lg py-2 cursor-pointer">Español</DropdownMenuItem>
               </DropdownMenuContent>

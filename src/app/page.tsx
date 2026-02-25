@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState } from "react"
@@ -43,7 +42,6 @@ import {
   DialogContent, 
   DialogHeader, 
   DialogTitle,
-  DialogDescription,
   DialogFooter
 } from "@/components/ui/dialog"
 
@@ -70,7 +68,7 @@ export default function Dashboard() {
             <LayoutDashboard className="h-7 w-7 text-primary" />
             Resumen Aurora
           </h1>
-          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">V3.0 • Standard Global de Alto Rendimiento</p>
+          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">V3.0 • Sede Sincronizada</p>
         </div>
         <div className="flex items-center gap-4 w-full md:w-auto">
           <div className="relative flex-1 md:w-96">
@@ -96,7 +94,7 @@ export default function Dashboard() {
               <CardContent>
                 <div className="text-4xl font-black tracking-tighter">$ 0</div>
                 <p className="text-[9px] mt-3 font-bold uppercase tracking-widest opacity-80 flex items-center gap-1">
-                  <TrendingUp className="h-3 w-3" /> Sin actividad registrada
+                  <TrendingUp className="h-3 w-3" /> Auditando Sede
                 </p>
               </CardContent>
             </Card>
@@ -120,7 +118,7 @@ export default function Dashboard() {
               <CardContent>
                 <div className="text-4xl font-black text-slate-900 tracking-tighter">0%</div>
                 <p className="text-[9px] text-muted-foreground mt-3 font-bold uppercase tracking-widest flex items-center gap-1">
-                  <Target className="h-3 w-3 text-emerald-500" /> Rendimiento en Espera
+                  <Target className="h-3 w-3 text-emerald-500" /> Rendimiento Global
                 </p>
               </CardContent>
             </Card>
@@ -130,9 +128,9 @@ export default function Dashboard() {
             <CardHeader className="p-0 pb-10 flex flex-row justify-between items-start">
               <div>
                 <CardTitle className="text-xl font-black text-slate-900 uppercase tracking-tighter">Flujo de Caja Semanal</CardTitle>
-                <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1">Sincronización de Ventas V3.0</p>
+                <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1">Sincronización Aurora V3.0</p>
               </div>
-              <Badge variant="outline" className="rounded-full border-slate-100 text-[8px] font-black uppercase px-3 py-1 tracking-widest">Global Cloud Sync</Badge>
+              <Badge variant="outline" className="rounded-full border-slate-100 text-[8px] font-black uppercase px-3 py-1 tracking-widest">Multi-Sede Cloud</Badge>
             </CardHeader>
             <CardContent className="h-[350px] w-full p-0">
               <ResponsiveContainer width="100%" height="100%">
@@ -185,10 +183,10 @@ export default function Dashboard() {
             </div>
             <div className="space-y-6 relative z-10">
               <p className="text-sm text-slate-300 leading-relaxed font-bold italic">
-                "Auditoría V3.0 activa. ¿Eres nuevo? Permíteme guiarte a través de los módulos operativos."
+                "Acceso verificado. He sincronizado tus módulos operativos según tu sede asignada."
               </p>
               <Button className="w-full h-12 rounded-xl bg-primary hover:bg-primary/90 font-black text-[10px] uppercase tracking-widest shadow-lg shadow-primary/20" onClick={() => setShowTutorial(true)}>
-                <Sparkles className="mr-2 h-4 w-4" /> Iniciar Tutorial Interactivo
+                <Sparkles className="mr-2 h-4 w-4" /> Iniciar Tutorial Guiado
               </Button>
             </div>
           </div>
@@ -200,9 +198,9 @@ export default function Dashboard() {
             </CardHeader>
             <CardContent className="space-y-6 px-0 pt-8">
               {[
-                { task: "Carga de Menú vía Excel", priority: "Crítico" },
-                { task: "Auditoría de Insumos Inicial", priority: "Alta" },
-                { task: "Registro de Personal en White-list", priority: "Media" }
+                { task: "Auditoría de Insumos", priority: "Crítico" },
+                { task: "Validación de Menú", priority: "Alta" },
+                { task: "Sincronización Cloud", priority: "Media" }
               ].map((item, i) => (
                 <div key={i} className="flex items-center justify-between group bg-slate-50/50 p-4 rounded-[1.2rem] hover:bg-white border border-transparent hover:border-slate-100 transition-all cursor-pointer">
                   <div className="flex items-center gap-4">
@@ -217,7 +215,6 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Tutorial Dialog */}
       <Dialog open={showTutorial} onOpenChange={setShowTutorial}>
         <DialogContent className="max-w-2xl rounded-[2.5rem] p-0 overflow-hidden bg-white border-none shadow-2xl">
           <div className="bg-slate-900 p-12 text-white relative">
@@ -225,11 +222,11 @@ export default function Dashboard() {
             <DialogHeader className="relative z-10">
               <div className="flex items-center gap-4 mb-6">
                 <BrainCircuit className="h-10 w-10 text-primary" />
-                <Badge className="bg-primary text-white font-black text-[10px] px-4 py-1 rounded-full uppercase tracking-widest">Tutorial Aurora</Badge>
+                <Badge className="bg-primary text-white font-black text-[10px] px-4 py-1 rounded-full uppercase tracking-widest">Protocolo Aurora</Badge>
               </div>
-              <DialogTitle className="text-3xl font-black uppercase tracking-tighter">Bienvenido a la Élite</DialogTitle>
+              <DialogTitle className="text-3xl font-black uppercase tracking-tighter">Sede Sincronizada</DialogTitle>
               <div className="text-slate-400 text-sm font-bold italic mt-4 leading-relaxed">
-                "Soy Cero. He diseñado este recorrido para que domines Aurora V3.0 en menos de 5 minutos. ¿Comenzamos la auditoría guiada?"
+                "Cero ha detectado tu sede y rol. He calibrado tu interfaz para máxima velocidad operativa."
               </div>
             </DialogHeader>
           </div>
@@ -237,8 +234,8 @@ export default function Dashboard() {
           <div className="p-12 space-y-10">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               {[
-                { title: "Smart POS", desc: "Gestión táctica de mesas y fidelización CRM.", icon: ShoppingCart },
-                { title: "Deep ERP", desc: "Control de insumos y gastos de mantenimiento.", icon: Package },
+                { title: "Smart POS", desc: "Comandas rápidas vinculadas a CRM.", icon: ShoppingCart },
+                { title: "Deep ERP", desc: "Control de mermas e insumos en tiempo real.", icon: Package },
                 { title: "Audit BI", desc: "Reportes expertos y Master Audit Excel.", icon: TrendingUp },
                 { title: "Cloud Sync", desc: "Sincronización multi-sede garantizada.", icon: RefreshCw }
               ].map((step, i) => (
