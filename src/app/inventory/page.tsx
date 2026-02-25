@@ -34,8 +34,8 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs"
-import { useCollection, useFirestore, useMemoFirebase } from "@/firebase"
-import { collection, query, orderBy, addDoc, serverTimestamp } from "firebase/firestore"
+import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking } from "@/firebase"
+import { collection, query, orderBy, serverTimestamp } from "firebase/firestore"
 import { useLanguage } from "@/context/language-context"
 import * as XLSX from 'xlsx'
 import { useToast } from "@/hooks/use-toast"
@@ -66,7 +66,6 @@ export default function InventoryPage() {
   const [importTarget, setImportTarget] = useState<'supplies' | 'menu'>('supplies')
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  // Form states for new menu item
   const [menuItem, setMenuItem] = useState({
     name: "",
     price: "",
@@ -74,7 +73,6 @@ export default function InventoryPage() {
     imageUrl: ""
   })
 
-  // Queries
   const suppliesRef = useMemoFirebase(() => {
     if (!db) return null
     return query(collection(db, "supplies"), orderBy("name"))
@@ -111,13 +109,11 @@ export default function InventoryPage() {
         const ws = wb.Sheets[wsname]
         const data = XLSX.utils.sheet_to_json(ws)
         
-        // Sanitizar datos para asegurar que sean objetos planos serializables por Next.js Server Actions
         const sanitizedData = JSON.parse(JSON.stringify(data))
         
         setPreviewData(sanitizedData)
         setIsImportOpen(true)
         
-        // AI Analysis
         setAnalyzing(true)
         try {
           const result = await analyzeExcelData({
@@ -135,79 +131,66 @@ export default function InventoryPage() {
         toast({
           variant: "destructive",
           title: "Error de Archivo",
-          description: "No se pudo leer el archivo Excel. Asegúrate de que no esté protegido."
+          description: "No se pudo leer el archivo Excel."
         })
       }
     }
     reader.readAsBinaryString(file)
   }
 
-  const applyImport = async () => {
+  const applyImport = () => {
     if (!db || previewData.length === 0) return
     setImporting(true)
     
     const collectionName = importTarget === 'supplies' ? 'supplies' : 'menu'
+    const colRef = collection(db, collectionName)
     
-    try {
-      for (const item of previewData) {
-        // Construir el objeto de datos evitando valores undefined
-        const dataToSave: any = {
-          name: item.name || item.Name || item.Nombre || "Sin nombre",
-          price: Number(item.price || item.Price || item.Precio || 0),
-          createdAt: serverTimestamp(),
-        }
-
-        // Campos específicos por colección
-        if (importTarget === 'supplies') {
-          dataToSave.sku = item.sku || item.SKU || "S/N";
-          dataToSave.stock = Number(item.stock || item.Stock || 0);
-          dataToSave.unit = item.unit || item.Unit || item.Unidad || "Unidad";
-        } else {
-          dataToSave.category = item.category || item.Category || item.Categoría || "Platos Fuertes";
-          dataToSave.available = true;
-          dataToSave.imageUrl = item.imageUrl || item.Image || "";
-        }
-
-        await addDoc(collection(db, collectionName), dataToSave)
+    previewData.forEach((item) => {
+      const dataToSave: any = {
+        name: item.name || item.Name || item.Nombre || "Sin nombre",
+        price: Number(item.price || item.Price || item.Precio || 0),
+        createdAt: new Date().toISOString(),
       }
-      
-      toast({
-        title: "Importación Exitosa",
-        description: `Cero ha procesado ${previewData.length} ${importTarget === 'supplies' ? 'insumos' : 'platos'} correctamente.`,
-      })
-      setIsImportOpen(false)
-      setPreviewData([])
-      setAnalysisResult(null)
-    } catch (error) {
-      console.error(error)
-      toast({
-        variant: "destructive",
-        title: "Error de Importación",
-        description: "No se pudieron guardar los datos en Firestore."
-      })
-    } finally {
-      setImporting(false)
-    }
+
+      if (importTarget === 'supplies') {
+        dataToSave.sku = item.sku || item.SKU || "S/N";
+        dataToSave.stock = Number(item.stock || item.Stock || 0);
+        dataToSave.unit = item.unit || item.Unit || item.Unidad || "Unidad";
+      } else {
+        dataToSave.category = item.category || item.Category || item.Categoría || "Platos Fuertes";
+        dataToSave.available = true;
+        dataToSave.imageUrl = item.imageUrl || item.Image || "";
+      }
+
+      addDocumentNonBlocking(colRef, dataToSave);
+    });
+    
+    toast({
+      title: "Importación Exitosa",
+      description: `Cero ha procesado ${previewData.length} registros. Se verán reflejados pronto.`,
+    })
+    setIsImportOpen(false)
+    setPreviewData([])
+    setAnalysisResult(null)
+    setImporting(false)
   }
 
-  const handleSaveMenuItem = async () => {
+  const handleSaveMenuItem = () => {
     if (!db || !menuItem.name || !menuItem.price) return
-    try {
-      await addDoc(collection(db, "menu"), {
-        ...menuItem,
-        price: Number(menuItem.price),
-        available: true,
-        createdAt: serverTimestamp()
-      })
-      toast({
-        title: "Plato Agregado",
-        description: `${menuItem.name} ya está disponible en el POS.`,
-      })
-      setIsNewMenuOpen(false)
-      setMenuItem({ name: "", price: "", category: "Platos Fuertes", imageUrl: "" })
-    } catch (error) {
-      console.error(error)
+    const colRef = collection(db, "menu")
+    const data = {
+      ...menuItem,
+      price: Number(menuItem.price),
+      available: true,
+      createdAt: new Date().toISOString()
     }
+    addDocumentNonBlocking(colRef, data)
+    toast({
+      title: "Plato Agregado",
+      description: `${menuItem.name} ya está disponible en el POS.`,
+    })
+    setIsNewMenuOpen(false)
+    setMenuItem({ name: "", price: "", category: "Platos Fuertes", imageUrl: "" })
   }
 
   const getStatusBadge = (stock: number) => {
@@ -364,7 +347,6 @@ export default function InventoryPage() {
         </TabsContent>
       </Tabs>
 
-      {/* New Menu Item Dialog */}
       <Dialog open={isNewMenuOpen} onOpenChange={setIsNewMenuOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
@@ -406,7 +388,6 @@ export default function InventoryPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Import Preview Dialog */}
       <Dialog open={isImportOpen} onOpenChange={setIsImportOpen}>
         <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col p-0 overflow-hidden">
           <DialogHeader className="p-6 bg-slate-50 border-b">
