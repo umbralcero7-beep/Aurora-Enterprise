@@ -17,7 +17,9 @@ import {
   TrendingDown,
   Scale,
   BarChart3,
-  PieChart
+  PieChart,
+  Bot,
+  Sparkles
 } from "lucide-react"
 import { 
   Card, 
@@ -155,9 +157,6 @@ export default function ReportsPage() {
           <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Modelación de Datos Cero • Auditoría BI Ready</p>
         </div>
         <div className="flex gap-3">
-          <Button variant="outline" className="rounded-[1.2rem] h-12 border-primary text-primary hover:bg-primary/5 font-black text-[10px] uppercase tracking-widest px-8" onClick={handleRequestExpertReport} disabled={generatingExpert}>
-            {generatingExpert ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <BrainCircuit className="mr-2 h-5 w-5" />} Balance Experto Cero
-          </Button>
           <Button className="bg-primary hover:bg-primary/90 rounded-[1.2rem] h-12 px-10 font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20" onClick={handleDispatch} disabled={dispatching}>
             {dispatching ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />} Despachar Master Audit
           </Button>
@@ -190,12 +189,13 @@ export default function ReportsPage() {
         <div className="lg:col-span-8 space-y-10">
           {expertReport ? (
             <Card className="rounded-[3rem] border-slate-100 shadow-2xl overflow-hidden bg-white animate-in zoom-in-95 duration-700">
-              <div className="bg-slate-900 p-10 text-white flex justify-between items-start">
-                <div className="space-y-4">
+              <div className="bg-slate-900 p-10 text-white flex justify-between items-start relative overflow-hidden">
+                <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
+                <div className="space-y-4 relative z-10">
                   <Badge className="bg-primary text-white font-black text-[10px] px-6 py-2 rounded-full uppercase tracking-widest mb-2">DIAGNÓSTICO SENIOR</Badge>
                   <CardTitle className="text-xl font-black uppercase tracking-tighter">{expertReport.reportTitle}</CardTitle>
                 </div>
-                <Button variant="ghost" onClick={() => setExpertReport(null)} className="text-slate-500 hover:text-white rounded-full h-12 w-12 p-0">
+                <Button variant="ghost" onClick={() => setExpertReport(null)} className="text-slate-500 hover:text-white rounded-full h-12 w-12 p-0 relative z-10">
                   <ArrowRight className="h-6 w-6 rotate-180" />
                 </Button>
               </div>
@@ -277,19 +277,31 @@ export default function ReportsPage() {
 
         <div className="lg:col-span-4 space-y-10">
           <Card className="rounded-[2.5rem] bg-slate-900 text-white p-10 shadow-2xl relative overflow-hidden group">
-            <div className="absolute top-0 right-0 w-40 h-40 bg-primary/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
-            <div className="relative z-10 space-y-10">
+            <div className="absolute top-0 right-0 w-48 h-48 bg-primary/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
+            <div className="relative z-10 space-y-8">
               <div className="flex items-center gap-4">
-                <BrainCircuit className="h-8 w-8 text-primary" />
-                <h3 className="font-black uppercase text-[11px] tracking-[0.3em] text-white">Consultoría Experta Cero</h3>
+                <div className="h-12 w-12 rounded-2xl bg-white/5 flex items-center justify-center border border-white/10">
+                  <Bot className="h-6 w-6 text-primary" />
+                </div>
+                <div>
+                  <h3 className="font-black uppercase text-[11px] tracking-[0.2em] text-white">Consultoría Experta</h3>
+                  <p className="text-[8px] font-black text-primary uppercase tracking-[0.3em]">Cero Command Center</p>
+                </div>
               </div>
               <div className="space-y-6">
-                <p className="text-sm font-bold italic leading-relaxed text-slate-300">
-                  "El ecosistema está sincronizado. Una vez detecte transacciones, mi balance experto desglosará la variabilidad de tu ROI automáticamente."
+                <p className="text-[13px] font-bold italic leading-relaxed text-slate-300">
+                  "El ecosistema está en blanco. Una vez registres ventas, generaré un balance experto cruzando COGS y ROI automáticamente."
                 </p>
-                <Button className="w-full h-14 bg-primary hover:bg-primary/90 rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-2xl shadow-primary/20" onClick={handleRequestExpertReport} disabled={generatingExpert}>
-                  {generatingExpert ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <TrendingUp className="mr-2 h-4 w-4" />}
-                  Generar Balance Experto <ArrowUpRight className="ml-2 h-3 w-3" />
+                <Button 
+                  className="w-full h-14 bg-primary hover:bg-primary/90 rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-2xl shadow-primary/20" 
+                  onClick={handleRequestExpertReport} 
+                  disabled={generatingExpert}
+                >
+                  {generatingExpert ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <><Sparkles className="mr-2 h-4 w-4" /> Generar Diagnóstico Cero</>
+                  )}
                 </Button>
               </div>
             </div>
