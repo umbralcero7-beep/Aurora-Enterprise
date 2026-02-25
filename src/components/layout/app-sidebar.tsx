@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -14,7 +15,6 @@ import {
   ShieldCheck,
   Package,
   TrendingUp,
-  Store
 } from "lucide-react"
 
 import {
@@ -30,7 +30,7 @@ import {
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useLanguage } from "@/context/language-context"
-import { useAuth, useUser, useDoc, useFirestore } from "@/firebase"
+import { useAuth, useUser, useDoc, useFirestore, useMemoFirebase } from "@/firebase"
 import { doc } from "firebase/firestore"
 import {
   DropdownMenu,
@@ -50,14 +50,16 @@ export function AppSidebar() {
   const { user } = useUser()
   const { language, setLanguage, t } = useLanguage()
 
-  const userProfileRef = React.useMemo(() => {
+  const userProfileRef = useMemoFirebase(() => {
     if (!db || !user?.email) return null
     return doc(db, "users", user.email.toLowerCase())
   }, [db, user?.email])
 
   const { data: profile } = useDoc(userProfileRef)
   
-  const role = profile?.role || (user?.email?.toLowerCase() === 'umbralcero7@gmail.com' ? 'SUPPORT' : 'WAITER');
+  const emailLower = user?.email?.toLowerCase();
+  const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
+  const role = profile?.role || (isSuperUser ? 'SUPPORT' : 'WAITER');
 
   const handleLogout = async () => {
     if (auth) {
@@ -123,13 +125,9 @@ export function AppSidebar() {
     },
   ], [t])
 
-  const canAccess = React.useCallback((allowedRoles: string[]) => {
-    return allowedRoles.includes(role) || role === 'SUPPORT';
-  }, [role]);
-
   const filteredNavigation = React.useMemo(() => 
-    navigation.filter(item => canAccess(item.roles)),
-    [navigation, canAccess]
+    navigation.filter(item => item.roles.includes(role) || role === 'SUPPORT'),
+    [navigation, role]
   );
 
   return (

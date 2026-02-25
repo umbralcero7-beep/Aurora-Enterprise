@@ -7,9 +7,9 @@ import { AppSidebar } from "@/components/layout/app-sidebar";
 import { LanguageProvider } from "@/context/language-context";
 import { FirebaseClientProvider } from "@/firebase/client-provider";
 import { Toaster } from "@/components/ui/toaster";
-import { useUser, useDoc, useFirestore } from "@/firebase";
+import { useUser, useDoc, useFirestore, useMemoFirebase } from "@/firebase";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { doc } from "firebase/firestore";
 
 const roboto = Roboto({
@@ -30,7 +30,7 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
     setIsMounted(true);
   }, []);
 
-  const userProfileRef = useMemo(() => {
+  const userProfileRef = useMemoFirebase(() => {
     if (!db || !user?.email) return null;
     return doc(db, "users", user.email.toLowerCase());
   }, [db, user?.email]);
@@ -49,7 +49,6 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
       const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
       
       if (!isProfileLoading && !profile && !isSuperUser) {
-        // Usuario logueado pero no en lista blanca y no es superuser
         router.push('/login');
         return;
       }
@@ -57,7 +56,6 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
       if (profile || isSuperUser) {
         const role = profile?.role || (isSuperUser ? 'SUPPORT' : 'WAITER');
         
-        // Definición estricta de restricciones de ruta por rol
         const restrictions: Record<string, string[]> = {
           '/settings/users': ['ADMIN', 'SUPPORT'],
           '/settings': ['ADMIN', 'SUPPORT'],
@@ -79,7 +77,7 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
 
   if (!isMounted) return null;
 
-  if (isUserLoading || (user && isProfileLoading)) {
+  if (isUserLoading || (user && isProfileLoading && !profile)) {
     return (
       <div className="h-screen w-full flex flex-col items-center justify-center gap-6 bg-white">
         <div className="relative h-20 w-20">

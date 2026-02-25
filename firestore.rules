@@ -28,11 +28,11 @@ service cloud.firestore {
     }
 
     // Role-specific helpers
-    function isAdmin() { return hasRole('roles_admin') || isSuperUser(); }
-    function isInventory() { return hasRole('roles_inventory') || isAdmin(); }
-    function isCashier() { return hasRole('roles_cashier') || isAdmin(); }
-    function isFinance() { return hasRole('roles_finance') || isAdmin(); }
-    function isWaiter() { return hasRole('roles_waiter') || isAdmin(); }
+    function isAdmin() { return isSuperUser() || hasRole('roles_admin'); }
+    function isInventory() { return isSuperUser() || hasRole('roles_inventory') || isAdmin(); }
+    function isCashier() { return isSuperUser() || hasRole('roles_cashier') || isAdmin(); }
+    function isFinance() { return isSuperUser() || hasRole('roles_finance') || isAdmin(); }
+    function isWaiter() { return isSuperUser() || hasRole('roles_waiter') || isAdmin(); }
     function isSupport() { return isSuperUser(); }
 
     // --- COLLECTION RULES ---
