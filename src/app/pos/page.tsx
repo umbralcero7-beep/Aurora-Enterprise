@@ -122,7 +122,6 @@ export default function POSPage() {
     if (!db || !paymentMethod || cart.length === 0) return
     setIsFinishing(true)
     try {
-      // Create Invoice
       await addDoc(collection(db, "invoices"), {
         customerName: selectedCustomer?.name || "Consumidor Final",
         customerTaxId: selectedCustomer?.id || "S/N",
@@ -153,10 +152,11 @@ export default function POSPage() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-64px)] bg-white font-body">
-      <div className="flex-1 p-8 flex flex-col gap-8 overflow-hidden">
-        <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-          <div className="relative flex-1 max-w-md">
+    <div className="flex flex-col lg:flex-row h-full lg:h-[calc(100vh-64px)] bg-white font-body overflow-auto lg:overflow-hidden">
+      {/* Menu Side */}
+      <div className="flex-1 p-4 md:p-8 flex flex-col gap-6 md:gap-8 min-h-[500px]">
+        <div className="flex flex-col gap-4">
+          <div className="relative w-full">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <Input 
               placeholder="Consultar carta..." 
@@ -165,33 +165,35 @@ export default function POSPage() {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-          <div className="flex gap-1.5 bg-slate-50 p-1.5 rounded-[1.5rem] border border-slate-100">
+          <div className="flex gap-1.5 bg-slate-50 p-1.5 rounded-[1.5rem] border border-slate-100 overflow-x-auto no-scrollbar">
             {categories.map(cat => (
-              <Button key={cat} variant={activeCategory === cat ? "default" : "ghost"} size="sm" className="text-[10px] font-black uppercase tracking-widest h-10 px-6 rounded-[1rem]" onClick={() => setActiveCategory(cat)}>
+              <Button key={cat} variant={activeCategory === cat ? "default" : "ghost"} size="sm" className="text-[10px] font-black uppercase tracking-widest h-10 px-6 rounded-[1rem] whitespace-nowrap" onClick={() => setActiveCategory(cat)}>
                 {cat}
               </Button>
             ))}
           </div>
         </div>
 
-        <div className="flex items-center justify-between py-4 px-8 bg-slate-50 rounded-[1.5rem] border border-slate-100 shadow-sm">
-          <div className="flex items-center gap-6">
-            <LayoutGrid className="h-4 w-4 text-primary" />
-            <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">Control de Mesas</span>
-            <div className="flex gap-2">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between py-4 px-6 md:px-8 bg-slate-50 rounded-[1.5rem] border border-slate-100 shadow-sm gap-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="flex items-center gap-2">
+              <LayoutGrid className="h-4 w-4 text-primary" />
+              <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Mesas</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
               {["1", "2", "3", "4", "5", "Bar"].map(table => (
-                <Button key={table} variant={selectedTable === table ? "default" : "outline"} size="sm" className="w-14 h-11 text-xs font-black shadow-none rounded-xl" onClick={() => setSelectedTable(table)}>
+                <Button key={table} variant={selectedTable === table ? "default" : "outline"} size="sm" className="w-12 h-10 text-[10px] font-black shadow-none rounded-xl" onClick={() => setSelectedTable(table)}>
                   {table}
                 </Button>
               ))}
             </div>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="w-full md:w-auto">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="rounded-xl h-11 border-slate-200 font-black text-[10px] uppercase tracking-widest px-6 bg-white">
+                <Button variant="outline" className="w-full md:w-auto rounded-xl h-11 border-slate-200 font-black text-[10px] uppercase tracking-widest px-6 bg-white">
                   <User className="mr-2 h-4 w-4 text-primary" />
-                  {selectedCustomer ? selectedCustomer.name : "Asignar Cliente"}
+                  {selectedCustomer ? selectedCustomer.name : "Cliente"}
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent className="w-64 rounded-2xl shadow-2xl p-2 bg-white">
@@ -203,7 +205,6 @@ export default function POSPage() {
                     {c.name} {c.tier === 'VIP' && <Badge className="ml-2 bg-secondary text-[8px] px-2">VIP</Badge>}
                   </DropdownMenuItem>
                 ))}
-                {(!customers || customers.length === 0) && <p className="p-4 text-[10px] text-slate-400 italic">No hay clientes registrados.</p>}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -216,19 +217,19 @@ export default function POSPage() {
               <p className="font-black text-primary uppercase text-[10px] tracking-widest">Analizando carta...</p>
             </div>
           ) : filteredMenu.length === 0 ? (
-             <div className="py-40 text-center space-y-6 opacity-30">
-                <UtensilsCrossed className="h-20 w-20 mx-auto text-slate-300" />
-                <p className="text-[10px] font-black uppercase tracking-widest">Sube tu carta en Configuración para activar el POS</p>
+             <div className="py-20 md:py-40 text-center space-y-6 opacity-30">
+                <UtensilsCrossed className="h-16 w-16 mx-auto text-slate-300" />
+                <p className="text-[10px] font-black uppercase tracking-widest">Configura tu carta para activar el POS</p>
              </div>
           ) : (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 pb-20">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6 pb-20">
               {filteredMenu.map(item => (
                 <Card key={item.id} className="cursor-pointer group overflow-hidden border-slate-100 rounded-[2rem] shadow-lg hover:shadow-2xl transition-all duration-500" onClick={() => addToCart(item)}>
                   <div className="aspect-[4/3] relative overflow-hidden">
                     <img src={item.imageUrl || `https://picsum.photos/seed/${item.id}/400/300`} alt={item.name} className="object-cover w-full h-full group-hover:scale-110 transition-transform duration-700" />
                     <div className="absolute top-3 right-3"><Badge className="bg-white text-primary font-black px-4 py-1.5 shadow-xl border-none rounded-full text-xs">{formatCurrencyDetailed(item.price)}</Badge></div>
                   </div>
-                  <CardContent className="p-6 bg-white">
+                  <CardContent className="p-4 md:p-6 bg-white">
                     <p className="font-black text-sm text-slate-900 uppercase tracking-tight line-clamp-1">{item.name}</p>
                     <p className="text-[9px] uppercase tracking-widest text-slate-400 font-black mt-2">{item.category}</p>
                   </CardContent>
@@ -239,51 +240,51 @@ export default function POSPage() {
         </ScrollArea>
       </div>
 
-      <Card className="w-[480px] rounded-none border-y-0 border-r-0 flex flex-col shadow-2xl border-l-slate-100 bg-white">
-        <CardHeader className="border-b bg-slate-50/50 py-8 px-10">
+      {/* Cart Side */}
+      <Card className="w-full lg:w-[480px] rounded-none border-y-0 border-x-0 lg:border-l-slate-100 flex flex-col shadow-2xl bg-white lg:h-full">
+        <CardHeader className="border-b bg-slate-50/50 py-6 md:py-8 px-6 md:px-10">
           <div className="flex justify-between items-center">
-            <CardTitle className="flex items-center gap-3 text-2xl font-black text-slate-900 uppercase tracking-tighter">
-              <ShoppingCart className="h-7 w-7 text-primary" /> Comanda
+            <CardTitle className="flex items-center gap-3 text-xl md:text-2xl font-black text-slate-900 uppercase tracking-tighter">
+              <ShoppingCart className="h-6 w-6 md:h-7 md:h-7 text-primary" /> Comanda
             </CardTitle>
             <div className="flex flex-col items-end gap-2">
-              {selectedTable && <Badge className="bg-primary text-white font-black text-[10px] px-5 py-2 rounded-full shadow-lg">MESA {selectedTable}</Badge>}
-              {selectedCustomer && <Badge variant="outline" className="border-secondary text-secondary font-black text-[8px] px-3 rounded-full">{selectedCustomer.tier}</Badge>}
+              {selectedTable && <Badge className="bg-primary text-white font-black text-[9px] px-4 py-1.5 rounded-full shadow-lg">MESA {selectedTable}</Badge>}
             </div>
           </div>
         </CardHeader>
-        <CardContent className="flex-1 p-0">
+        <CardContent className="flex-1 p-0 min-h-[300px] lg:min-h-0">
           <ScrollArea className="h-full">
-            <div className="p-8 bg-slate-900 mx-8 mt-8 rounded-[1.8rem] text-white space-y-4 relative overflow-hidden">
-               <div className="flex items-center gap-3 relative z-10"><BrainCircuit className="h-5 w-5 text-primary" /><span className="text-[9px] font-black uppercase tracking-widest text-primary">Cero CRM Inteligente</span></div>
-               <p className="text-[11px] font-bold italic text-slate-300 relative z-10">
+            <div className="p-6 md:p-8 bg-slate-900 mx-4 md:mx-8 mt-6 md:mt-8 rounded-[1.8rem] text-white space-y-4 relative overflow-hidden">
+               <div className="flex items-center gap-3 relative z-10"><BrainCircuit className="h-5 w-5 text-primary" /><span className="text-[9px] font-black uppercase tracking-widest text-primary">Cero CRM</span></div>
+               <p className="text-[10px] md:text-[11px] font-bold italic text-slate-300 relative z-10">
                  {selectedCustomer 
-                   ? `"El huésped ${selectedCustomer.name} suele pedir vino tinto. Sugiere un Malbec Reserva para elevar el ROI."` 
-                   : `"Asigna un cliente para que Cero personalice la oferta táctica y detecte patrones de lealtad."`}
+                   ? `"Huésped ${selectedCustomer.name}: Sugiere upselling basado en su historial VIP."` 
+                   : `"Asigna un cliente para personalizar la oferta táctica."`}
                </p>
             </div>
             {cart.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-32 opacity-30 text-slate-200">
-                <UtensilsCrossed className="h-20 w-20 mb-6" />
-                <p className="font-black text-[10px] uppercase tracking-widest">Esperando Selección...</p>
+              <div className="flex flex-col items-center justify-center py-20 md:py-32 opacity-30 text-slate-200">
+                <UtensilsCrossed className="h-16 w-16 mb-6" />
+                <p className="font-black text-[10px] uppercase tracking-widest">Carrito Vacío</p>
               </div>
             ) : (
-              <div className="divide-y divide-slate-50 pt-8">
+              <div className="divide-y divide-slate-50 pt-6">
                 {cart.map(item => (
-                  <div key={item.id} className="p-8 hover:bg-slate-50 transition-colors">
+                  <div key={item.id} className="p-6 md:p-8 hover:bg-slate-50 transition-colors">
                     <div className="flex justify-between items-start mb-4">
                       <div className="space-y-1">
-                        <p className="font-black text-sm text-slate-900 uppercase tracking-tight">{item.name}</p>
-                        <p className="text-[10px] text-slate-400 font-bold italic">{formatCurrencyDetailed(item.price)} unit.</p>
+                        <p className="font-black text-xs md:text-sm text-slate-900 uppercase tracking-tight">{item.name}</p>
+                        <p className="text-[9px] md:text-[10px] text-slate-400 font-bold italic">{formatCurrencyDetailed(item.price)} unit.</p>
                       </div>
-                      <Button variant="ghost" size="icon" className="h-9 w-9 text-slate-200 hover:text-destructive" onClick={() => removeFromCart(item.id)}><Trash2 className="h-4 w-4" /></Button>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-200 hover:text-destructive" onClick={() => removeFromCart(item.id)}><Trash2 className="h-4 w-4" /></Button>
                     </div>
                     <div className="flex justify-between items-center">
                       <div className="flex items-center bg-white rounded-2xl border border-slate-100 p-1 shadow-sm">
-                        <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => updateQuantity(item.id, -1)}><Minus className="h-4 w-4" /></Button>
-                        <span className="w-12 text-center text-sm font-black text-primary">{item.quantity}</span>
-                        <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => updateQuantity(item.id, 1)}><Plus className="h-4 w-4" /></Button>
+                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.id, -1)}><Minus className="h-3 w-3" /></Button>
+                        <span className="w-10 text-center text-xs font-black text-primary">{item.quantity}</span>
+                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => updateQuantity(item.id, 1)}><Plus className="h-3 w-3" /></Button>
                       </div>
-                      <p className="font-black text-slate-900 text-xl tracking-tighter">{formatCurrencyDetailed(item.price * item.quantity)}</p>
+                      <p className="font-black text-slate-900 text-lg md:text-xl tracking-tighter">{formatCurrencyDetailed(item.price * item.quantity)}</p>
                     </div>
                   </div>
                 ))}
@@ -291,50 +292,50 @@ export default function POSPage() {
             )}
           </ScrollArea>
         </CardContent>
-        <CardFooter className="border-t p-10 bg-slate-50/50 flex flex-col gap-8">
-          <div className="w-full space-y-4">
-            <div className="flex justify-between text-[10px] text-slate-400 font-black tracking-widest uppercase"><span>Subtotal</span><span>{formatCurrencyDetailed(subtotal)}</span></div>
-            <div className="flex justify-between text-5xl font-black text-primary pt-8 border-t-4 border-primary/10 tracking-tighter"><span className="text-xl mt-2">TOTAL</span><span>{formatCurrencyDetailed(total)}</span></div>
+        <CardFooter className="border-t p-6 md:p-10 bg-slate-50/50 flex flex-col gap-6 md:gap-8">
+          <div className="w-full space-y-3">
+            <div className="flex justify-between text-[9px] text-slate-400 font-black tracking-widest uppercase"><span>Subtotal</span><span>{formatCurrencyDetailed(subtotal)}</span></div>
+            <div className="flex justify-between text-3xl md:text-5xl font-black text-primary pt-6 border-t-4 border-primary/10 tracking-tighter"><span className="text-sm md:text-xl mt-1 md:mt-2">TOTAL</span><span>{formatCurrencyDetailed(total)}</span></div>
           </div>
-          <div className="grid grid-cols-2 gap-4 w-full">
-            <Button variant="outline" className="h-16 border-slate-200 rounded-2xl font-black uppercase text-[10px] tracking-widest" disabled={cart.length === 0}><ChefHat className="mr-3 h-5 w-5" /> Mandar a Cocina</Button>
-            <Button className="h-16 bg-secondary hover:bg-secondary/90 rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-2xl shadow-secondary/20" disabled={cart.length === 0} onClick={() => setIsBillingOpen(true)}><CreditCard className="mr-3 h-5 w-5" /> Finalizar & Cobrar</Button>
+          <div className="grid grid-cols-2 gap-3 md:gap-4 w-full">
+            <Button variant="outline" className="h-14 md:h-16 border-slate-200 rounded-2xl font-black uppercase text-[9px] md:text-[10px] tracking-widest" disabled={cart.length === 0}><ChefHat className="mr-2 md:mr-3 h-4 w-4 md:h-5 md:h-5" /> Cocina</Button>
+            <Button className="h-14 md:h-16 bg-secondary hover:bg-secondary/90 rounded-2xl font-black uppercase text-[9px] md:text-[10px] tracking-widest shadow-2xl shadow-secondary/20" disabled={cart.length === 0} onClick={() => setIsBillingOpen(true)}><CreditCard className="mr-2 md:mr-3 h-4 w-4 md:h-5 md:h-5" /> Cobrar</Button>
           </div>
         </CardFooter>
       </Card>
 
       {/* Checkout Dialog */}
       <Dialog open={isBillingOpen} onOpenChange={setIsBillingOpen}>
-        <DialogContent className="max-w-md rounded-[2.5rem] p-10 bg-white border-none shadow-2xl">
-          <DialogHeader className="mb-8">
-            <DialogTitle className="text-2xl font-black uppercase tracking-tighter text-slate-900">Finalizar Transacción</DialogTitle>
-            <DialogDescription className="text-xs font-bold text-slate-400 italic">Selecciona el método de pago para auditar el ingreso.</DialogDescription>
+        <DialogContent className="max-w-[95vw] md:max-w-md rounded-[2.5rem] p-6 md:p-10 bg-white border-none shadow-2xl">
+          <DialogHeader className="mb-6 md:mb-8">
+            <DialogTitle className="text-xl md:text-2xl font-black uppercase tracking-tighter text-slate-900">Finalizar Venta</DialogTitle>
+            <DialogDescription className="text-[10px] font-bold text-slate-400 italic">Selecciona el método de pago auditado.</DialogDescription>
           </DialogHeader>
           
-          <div className="space-y-10">
-            <div className="text-center py-8 bg-slate-50 rounded-[2rem] border border-slate-100">
-              <p className="text-[10px] font-black uppercase text-slate-400 tracking-[0.3em] mb-2">Total a Cobrar</p>
-              <p className="text-5xl font-black text-primary tracking-tighter">{formatCurrencyDetailed(total)}</p>
+          <div className="space-y-8 md:space-y-10">
+            <div className="text-center py-6 md:py-8 bg-slate-50 rounded-[2rem] border border-slate-100">
+              <p className="text-[9px] font-black uppercase text-slate-400 tracking-[0.3em] mb-1">Total</p>
+              <p className="text-3xl md:text-5xl font-black text-primary tracking-tighter">{formatCurrencyDetailed(total)}</p>
             </div>
 
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-3 gap-3 md:gap-4">
               {[
-                { id: "Efectivo", icon: Banknote, label: "Efectivo", color: "text-emerald-500" },
-                { id: "Datafono", icon: CreditCard, label: "Datáfono", color: "text-blue-500" },
-                { id: "Nequi", icon: Smartphone, label: "Nequi", color: "text-purple-500" }
+                { id: "Efectivo", icon: Banknote, label: "Efectivo" },
+                { id: "Datafono", icon: CreditCard, label: "Data" },
+                { id: "Nequi", icon: Smartphone, label: "Nequi" }
               ].map((method) => (
                 <button
                   key={method.id}
                   onClick={() => setPaymentMethod(method.id)}
                   className={cn(
-                    "flex flex-col items-center justify-center gap-4 p-6 rounded-3xl border-2 transition-all duration-300",
+                    "flex flex-col items-center justify-center gap-3 p-4 md:p-6 rounded-3xl border-2 transition-all duration-300",
                     paymentMethod === method.id 
                       ? "border-primary bg-primary/5 shadow-xl scale-105" 
                       : "border-slate-100 bg-white hover:border-slate-200"
                   )}
                 >
-                  <method.icon className={cn("h-8 w-8", paymentMethod === method.id ? "text-primary" : "text-slate-300")} />
-                  <span className={cn("text-[9px] font-black uppercase tracking-widest", paymentMethod === method.id ? "text-primary" : "text-slate-400")}>
+                  <method.icon className={cn("h-6 w-6 md:h-8 md:w-8", paymentMethod === method.id ? "text-primary" : "text-slate-300")} />
+                  <span className={cn("text-[8px] md:text-[9px] font-black uppercase tracking-widest", paymentMethod === method.id ? "text-primary" : "text-slate-400")}>
                     {method.label}
                   </span>
                 </button>
@@ -342,14 +343,14 @@ export default function POSPage() {
             </div>
           </div>
 
-          <DialogFooter className="mt-10 gap-4">
-            <Button variant="ghost" onClick={() => setIsBillingOpen(false)} className="flex-1 h-14 rounded-2xl font-black text-[10px] uppercase tracking-widest">Cancelar</Button>
+          <DialogFooter className="mt-8 md:mt-10 flex flex-row gap-3">
+            <Button variant="ghost" onClick={() => setIsBillingOpen(false)} className="flex-1 h-12 md:h-14 rounded-2xl font-black text-[9px] uppercase tracking-widest">Salir</Button>
             <Button 
-              className="flex-[2] h-14 bg-primary hover:bg-primary/90 text-white rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20"
+              className="flex-[2] h-12 md:h-14 bg-primary hover:bg-primary/90 text-white rounded-2xl font-black text-[9px] uppercase tracking-widest shadow-xl shadow-primary/20"
               disabled={!paymentMethod || isFinishing}
               onClick={handleFinishSale}
             >
-              {isFinishing ? <Loader2 className="h-5 w-5 animate-spin" /> : <><CheckCircle2 className="mr-3 h-5 w-5" /> Confirmar Pago</>}
+              {isFinishing ? <Loader2 className="h-4 w-4 animate-spin" /> : "Confirmar"}
             </Button>
           </DialogFooter>
         </DialogContent>
