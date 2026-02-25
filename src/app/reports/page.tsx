@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from "react"
@@ -17,7 +18,11 @@ import {
   ShieldCheck,
   Zap,
   Mail,
-  Wrench
+  Wrench,
+  Presentation,
+  PieChart,
+  BarChart,
+  FileText
 } from "lucide-react"
 import { 
   Card, 
@@ -38,11 +43,12 @@ import {
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { useRouter } from "next/navigation"
-import { useCollection, useFirestore, useMemoFirebase } from "@/firebase"
-import { collection, query, where, getDocs } from "firebase/firestore"
+import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from "@/firebase"
+import { collection, query, where, getDocs, doc } from "firebase/firestore"
 import { dispatchStrategicReports, type ReportDistributionOutput } from "@/ai/flows/report-distribution-flow"
+import { generateExpertBalance, type ExpertBalanceOutput } from "@/ai/flows/expert-balance-report-flow"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { cn } from "@/lib/utils"
+import { cn, formatCurrencyDetailed } from "@/lib/utils"
 
 const emptyData = [
   { name: "Lun", ventas: 0, costos: 0 },
@@ -57,21 +63,20 @@ const emptyData = [
 export default function ReportsPage() {
   const router = useRouter()
   const db = useFirestore()
+  const { user } = useUser()
   const [dispatching, setDispatching] = useState(false)
   const [dispatchResult, setDispatchResult] = useState<ReportDistributionOutput | null>(null)
+  
+  // Expert Report State
+  const [generatingExpert, setGeneratingExpert] = useState(false)
+  const [expertReport, setExpertReport] = useState<ExpertBalanceOutput | null>(null)
 
-  const suppliesRef = useMemoFirebase(() => {
-    if (!db) return null
-    return collection(db, "supplies")
-  }, [db])
+  const userProfileRef = useMemoFirebase(() => {
+    if (!db || !user?.email) return null
+    return doc(db, "users", user.email.toLowerCase())
+  }, [db, user?.email])
 
-  const invoicesRef = useMemoFirebase(() => {
-    if (!db) return null
-    return collection(db, "invoices")
-  }, [db])
-
-  const { data: supplies } = useCollection(suppliesRef)
-  const { data: invoices } = useCollection(invoicesRef)
+  const { data: profile } = useDoc(userProfileRef)
 
   const handleDispatch = async () => {
     if (!db) return
@@ -79,7 +84,6 @@ export default function ReportsPage() {
     setDispatchResult(null)
 
     try {
-      // 1. Obtener usuarios clave (Incluyendo SUPPORT)
       const usersRef = collection(db, "users")
       const q = query(usersRef, where("role", "in", ["ADMIN", "INVENTORY", "FINANCE", "SUPPORT"]))
       const snapshot = await getDocs(q)
@@ -91,7 +95,6 @@ export default function ReportsPage() {
       }))
 
       if (recipients.length === 0) {
-        // Fallback para pruebas con el nuevo rol
         recipients.push(
           { email: 'admin@aurora.com', role: 'ADMIN', displayName: 'Admin Ejecutivo' },
           { email: 'stock@aurora.com', role: 'INVENTORY', displayName: 'Jefe de Stock' },
@@ -100,13 +103,12 @@ export default function ReportsPage() {
         )
       }
 
-      // 2. Ejecutar flujo de distribución
       const result = await dispatchStrategicReports({
         recipients,
         systemState: {
-          inventoryValue: supplies?.reduce((acc, s) => acc + (s.price * s.stock), 0) || 0,
-          dailySales: invoices?.reduce((acc, i) => acc + Number(i.total), 0) || 0,
-          pendingOrders: 0, // Simulado
+          inventoryValue: 0,
+          dailySales: 0,
+          pendingOrders: 0,
         }
       })
 
@@ -118,6 +120,22 @@ export default function ReportsPage() {
     }
   }
 
+  const handleRequestExpertReport = async () => {
+    if (!user?.email) return
+    setGeneratingExpert(true)
+    try {
+      const report = await generateExpertBalance({
+        recipientEmail: user.email,
+        recipientRole: profile?.role || 'SUPPORT'
+      })
+      setExpertReport(report)
+    } catch (error) {
+      console.error(error)
+    } finally {
+      setGeneratingExpert(false)
+    }
+  }
+
   return (
     <div className="p-10 space-y-10 bg-white min-h-full max-w-[1400px] mx-auto font-body">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
@@ -125,14 +143,19 @@ export default function ReportsPage() {
           <h1 className="text-2xl font-black tracking-tighter text-slate-900 uppercase">
             Inteligencia Estratégica
           </h1>
-          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1">Auditoría Híbrida ERP + CRM</p>
+          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">
+            Auditoría Híbrida ERP + CRM • Expert Analysis
+          </p>
         </div>
         <div className="flex gap-3">
-          <Button variant="outline" className="rounded-xl h-11 border-slate-200 font-bold text-xs uppercase tracking-widest px-6 hover:bg-slate-50">
-            <Filter className="mr-2 h-4 w-4" /> Filtros
-          </Button>
-          <Button variant="outline" className="rounded-xl h-11 border-slate-200 font-bold text-xs uppercase tracking-widest px-6 hover:bg-slate-50">
-            <Download className="mr-2 h-4 w-4" /> Exportar PDF
+          <Button 
+            variant="outline" 
+            className="rounded-xl h-11 border-secondary text-secondary hover:bg-secondary/5 font-black text-xs uppercase tracking-widest px-6"
+            onClick={handleRequestExpertReport}
+            disabled={generatingExpert}
+          >
+            {generatingExpert ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Presentation className="mr-2 h-4 w-4" />}
+            Balance Experto Cero
           </Button>
           <Button 
             className="bg-primary hover:bg-primary/90 rounded-xl h-11 px-8 font-black text-xs uppercase tracking-widest shadow-lg shadow-primary/20"
@@ -140,7 +163,7 @@ export default function ReportsPage() {
             disabled={dispatching}
           >
             {dispatching ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
-            Despachar Reportes Cero
+            Despachar Reportes
           </Button>
         </div>
       </div>
@@ -163,13 +186,118 @@ export default function ReportsPage() {
             </CardHeader>
             <CardContent>
               <div className="text-3xl font-black text-slate-900 tracking-tighter">{stat.value}</div>
-              <p className="text-[9px] text-muted-foreground mt-2 font-bold uppercase tracking-tight flex items-center gap-1">
-                <TrendingUp className="h-3 w-3" /> Sin datos previos
-              </p>
+              <p className="text-[9px] text-muted-foreground mt-2 font-bold uppercase tracking-tight">Sin datos hoy</p>
             </CardContent>
           </Card>
         ))}
       </div>
+
+      {expertReport && (
+        <Card className="rounded-[2.5rem] border-slate-100 shadow-2xl overflow-hidden bg-slate-50/30 animate-in zoom-in-95 duration-500">
+          <CardHeader className="bg-white border-b p-10 flex flex-row justify-between items-start">
+            <div className="space-y-2">
+              <Badge className="bg-secondary text-white font-black text-[10px] px-4 py-1 rounded-full uppercase tracking-widest mb-4">
+                ANÁLISIS POWER BI STYLE
+              </Badge>
+              <CardTitle className="text-3xl font-black text-slate-900 uppercase tracking-tighter flex items-center gap-4">
+                <BrainCircuit className="h-10 w-10 text-primary" />
+                {expertReport.reportTitle}
+              </CardTitle>
+              <p className="text-sm font-bold text-slate-400 italic">"Análisis comparativo de variabilidad operativa by Cero Expert (10+ Years Experience)"</p>
+            </div>
+            <div className="flex flex-col items-end gap-2">
+               <span className="text-[10px] font-black uppercase text-slate-400">Destinatario:</span>
+               <span className="text-xs font-bold text-primary">{user?.email}</span>
+            </div>
+          </CardHeader>
+          <CardContent className="p-10">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 mb-12">
+              {/* Día Concurrido */}
+              <div className="bg-white p-8 rounded-[2rem] border border-orange-100 shadow-xl space-y-6 relative overflow-hidden group">
+                <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:scale-110 transition-transform">
+                  <Zap className="h-20 w-20 text-orange-500" />
+                </div>
+                <h4 className="text-lg font-black uppercase text-orange-600 flex items-center gap-2">
+                  <TrendingUp className="h-5 w-5" /> Escenario: Día Concurrido
+                </h4>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="p-4 bg-slate-50 rounded-2xl">
+                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Venta Proyectada</p>
+                    <p className="text-2xl font-black text-slate-900">{formatCurrencyDetailed(expertReport.busyDayMetrics.revenue)}</p>
+                  </div>
+                  <div className="p-4 bg-slate-50 rounded-2xl">
+                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Merma (ERP)</p>
+                    <p className="text-2xl font-black text-destructive">{expertReport.busyDayMetrics.wastePercentage}%</p>
+                  </div>
+                </div>
+                <p className="text-xs font-bold text-slate-500 italic leading-relaxed">"{expertReport.busyDayMetrics.highlight}"</p>
+              </div>
+
+              {/* Día Normal */}
+              <div className="bg-white p-8 rounded-[2rem] border border-emerald-100 shadow-xl space-y-6 relative overflow-hidden group">
+                <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:scale-110 transition-transform">
+                  <CheckCircle2 className="h-20 w-20 text-emerald-500" />
+                </div>
+                <h4 className="text-lg font-black uppercase text-emerald-600 flex items-center gap-2">
+                  <PieChart className="h-5 w-5" /> Escenario: Día Normal
+                </h4>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="p-4 bg-slate-50 rounded-2xl">
+                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Venta Proyectada</p>
+                    <p className="text-2xl font-black text-slate-900">{formatCurrencyDetailed(expertReport.normalDayMetrics.revenue)}</p>
+                  </div>
+                  <div className="p-4 bg-slate-50 rounded-2xl">
+                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Merma (ERP)</p>
+                    <p className="text-2xl font-black text-emerald-600">{expertReport.normalDayMetrics.wastePercentage}%</p>
+                  </div>
+                </div>
+                <p className="text-xs font-bold text-slate-500 italic leading-relaxed">"{expertReport.normalDayMetrics.highlight}"</p>
+              </div>
+            </div>
+
+            <div className="space-y-8">
+              <div className="p-8 bg-slate-900 text-white rounded-[2rem] shadow-2xl relative overflow-hidden">
+                <div className="absolute top-0 right-0 w-32 h-32 bg-primary/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
+                <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary mb-4 flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4" /> Comentario del Experto Cero
+                </h4>
+                <p className="text-sm font-bold italic leading-relaxed text-slate-300">
+                  "{expertReport.expertCommentary}"
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="p-6 bg-white rounded-2xl border border-slate-100 shadow-sm space-y-4">
+                  <h5 className="text-[10px] font-black uppercase text-primary tracking-widest flex items-center gap-2">
+                    <Target className="h-4 w-4" /> Acción ROI
+                  </h5>
+                  <p className="text-[11px] font-bold text-slate-600 leading-relaxed">
+                    {expertReport.strategicRecommendation}
+                  </p>
+                </div>
+                <div className="col-span-2 p-6 bg-white rounded-2xl border border-slate-100 shadow-sm">
+                  <h5 className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-4 flex items-center gap-2">
+                    <BarChart className="h-4 w-4" /> Sugerencia de Visualización BI
+                  </h5>
+                  <div className="flex flex-wrap gap-2">
+                    {expertReport.visualHints.map((hint, idx) => (
+                      <Badge key={idx} variant="outline" className="rounded-xl border-primary/20 text-primary font-black text-[9px] uppercase px-4 py-2">
+                        {hint}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+          <CardFooter className="bg-slate-900/5 p-8 flex justify-between items-center border-t">
+            <p className="text-[9px] font-black uppercase tracking-[0.5em] text-slate-400">
+              ESTE REPORTE HA SIDO ENVIADO A TU GMAIL CORPORATIVO
+            </p>
+            <Button variant="ghost" onClick={() => setExpertReport(null)} className="font-black text-[10px] uppercase text-slate-400">Cerrar Preview</Button>
+          </CardFooter>
+        </Card>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <div className="lg:col-span-8 space-y-8">
@@ -244,11 +372,6 @@ export default function ReportsPage() {
                   </div>
                 </ScrollArea>
               </CardContent>
-              <CardFooter className="p-6 bg-slate-50 border-t">
-                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                  {dispatchResult.summary}
-                </p>
-              </CardFooter>
             </Card>
           )}
         </div>
@@ -263,34 +386,26 @@ export default function ReportsPage() {
               <div className="absolute top-0 right-0 w-24 h-24 bg-primary/20 rounded-full blur-2xl -translate-y-1/2 translate-x-1/2" />
               <div className="flex items-center gap-3 relative z-10">
                 <BrainCircuit className="h-6 w-6 text-primary" />
-                <h4 className="text-[10px] font-black uppercase tracking-widest">Estado del Motor ROI</h4>
+                <h4 className="text-[10px] font-black uppercase tracking-widest">Consultoría Experta</h4>
               </div>
               <p className="text-[11px] font-bold italic leading-relaxed text-slate-300 relative z-10">
-                "Sin datos de menú cargados. Sube tu archivo Excel en Configuración para activar el análisis de márgenes y lealtad CRM."
+                "He preparado un análisis comparativo estilo BI. Solicita el 'Balance Experto' para visualizar la variabilidad de tu ROI entre días pico y normales."
               </p>
-              <Button variant="outline" className="w-full h-12 rounded-xl border-white/10 text-white hover:bg-white/5 font-black uppercase text-[9px] tracking-widest" onClick={() => router.push('/settings')}>
-                Ir a Importación <ArrowRight className="ml-2 h-3 w-3" />
+              <Button variant="outline" className="w-full h-12 rounded-xl border-white/10 text-white hover:bg-white/5 font-black uppercase text-[9px] tracking-widest" onClick={handleRequestExpertReport}>
+                Generar Balance Experto <ArrowRight className="ml-2 h-3 w-3" />
               </Button>
             </div>
 
             <div className="p-8 bg-white rounded-[2rem] border border-slate-100 shadow-sm space-y-4">
               <div className="flex items-center gap-3">
                 <div className="h-10 w-10 rounded-2xl bg-secondary/10 flex items-center justify-center">
-                  <Target className="h-5 w-5 text-secondary" />
+                  <PieChart className="h-5 w-5 text-secondary" />
                 </div>
-                <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-900">Métrica CRM</h4>
+                <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-900">Estado de Métricas</h4>
               </div>
               <p className="text-[11px] text-slate-500 font-bold leading-relaxed">
-                "Base de datos de fidelización inicializada. Listo para capturar datos en POS."
+                "Sistemas de comparación listos. Cero procesando 10 años de heurística para tu balance."
               </p>
-            </div>
-
-            <div className="pt-6 border-t border-slate-100">
-              <p className="text-[9px] font-black uppercase tracking-[0.3em] text-primary mb-2">Supervisión Activa</p>
-              <div className="flex items-center gap-2">
-                <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-widest">Sincronización Aurora</span>
-              </div>
             </div>
           </CardContent>
         </Card>
