@@ -1,3 +1,4 @@
+
 "use client"
 
 import { 
@@ -8,8 +9,7 @@ import {
   Package,
   TrendingUp,
   Activity,
-  CheckCircle2,
-  ArrowRight
+  CheckCircle2
 } from "lucide-react"
 import { 
   Card, 
@@ -28,8 +28,6 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { useUser, useDoc, useFirestore, useMemoFirebase } from "@/firebase"
-import { doc } from "firebase/firestore"
 import { useRouter } from "next/navigation"
 import { Checkbox } from "@/components/ui/checkbox"
 import { ScrollArea } from "@/components/ui/scroll-area"
@@ -45,16 +43,7 @@ const salesData = [
 ]
 
 export default function Dashboard() {
-  const { user } = useUser();
-  const db = useFirestore();
   const router = useRouter();
-
-  const userProfileRef = useMemoFirebase(() => {
-    if (!db || !user?.email) return null;
-    return doc(db, "users", user.email.toLowerCase());
-  }, [db, user?.email]);
-
-  const { data: profile } = useDoc(userProfileRef);
 
   return (
     <div className="p-10 space-y-10 bg-white min-h-full max-w-[1400px] mx-auto">
@@ -87,7 +76,7 @@ export default function Dashboard() {
             ].map((stat, i) => (
               <Card key={i} className="shadow-xl shadow-slate-200/40 border-slate-100 rounded-[2rem] p-4 bg-white hover:translate-y-[-4px] transition-all duration-500">
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{stat.label}</CardTitle>
+                  <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest font-michroma">{stat.label}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className={`text-4xl font-black ${stat.color} tracking-tighter`}>{stat.value}</div>
@@ -103,7 +92,7 @@ export default function Dashboard() {
                 <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter font-michroma">Análisis de Rendimiento</CardTitle>
                 <p className="text-xs text-muted-foreground font-bold italic">Tendencia semanal de eficiencia operativa</p>
               </div>
-              <Badge variant="outline" className="text-[10px] font-black uppercase tracking-[0.2em] border-primary/20 text-primary py-2 px-6 rounded-full">Sistemas Listos</Badge>
+              <Badge variant="outline" className="text-[10px] font-black uppercase tracking-[0.2em] border-primary/20 text-primary py-2 px-6 rounded-full font-michroma">Sistemas Listos</Badge>
             </CardHeader>
             <CardContent className="h-[350px] w-full p-0">
               <ResponsiveContainer width="100%" height="100%">
@@ -142,7 +131,7 @@ export default function Dashboard() {
                   <div className={`${item.bg} h-20 w-20 rounded-[1.8rem] flex items-center justify-center ${item.hColor} group-hover:text-white transition-all duration-700`}>
                     <item.icon className={`h-10 w-10 ${item.color} group-hover:text-white`} />
                   </div>
-                  <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-900">{item.label}</p>
+                  <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-900 font-michroma">{item.label}</p>
                 </CardContent>
               </Card>
             ))}
@@ -151,10 +140,10 @@ export default function Dashboard() {
 
         <div className="lg:col-span-4 space-y-10">
           <div className="bg-slate-900 p-10 rounded-[2.5rem] flex items-start gap-6 shadow-2xl relative overflow-hidden group">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-primary/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 group-hover:scale-150 transition-transform duration-1000" />
+            <div className="absolute top-0 right-0 w-32 h-32 bg-primary/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
             <BrainCircuit className="h-10 w-10 text-primary shrink-0 mt-1" />
             <div className="space-y-3 relative z-10">
-              <p className="text-[10px] font-black text-primary uppercase tracking-[0.3em]">IA Cero Estratégica</p>
+              <p className="text-[10px] font-black text-primary uppercase tracking-[0.3em] font-michroma">IA Cero Estratégica</p>
               <p className="text-sm text-slate-300 leading-relaxed font-bold italic">
                 "Sistemas sincronizados. Sube tu carta vía Excel en Configuración para activar el análisis de ingeniería de menú y ROI."
               </p>
@@ -201,7 +190,7 @@ export default function Dashboard() {
                   <div className="h-20 w-20 rounded-[1.8rem] bg-slate-100 flex items-center justify-center">
                     <TrendingUp className="h-10 w-10 text-slate-400" />
                   </div>
-                  <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">Sin comandas activas</p>
+                  <p className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400 font-michroma">Sin comandas activas</p>
                 </div>
               </ScrollArea>
             </CardContent>

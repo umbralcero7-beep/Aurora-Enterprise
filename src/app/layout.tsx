@@ -9,7 +9,7 @@ import { FirebaseClientProvider } from "@/firebase/client-provider";
 import { Toaster } from "@/components/ui/toaster";
 import { useUser, useDoc, useFirestore } from "@/firebase";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { doc } from "firebase/firestore";
 
@@ -18,6 +18,11 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
   const db = useFirestore();
   const pathname = usePathname();
   const router = useRouter();
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   const userProfileRef = useMemo(() => {
     if (!db || !user?.email) return null;
@@ -32,12 +37,9 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
     }
   }, [user, isUserLoading, pathname, router]);
 
-  // Protección de rutas basada en roles (RBAC)
   useEffect(() => {
     if (user && profile && pathname !== '/login') {
       const role = profile.role || 'WAITER';
-      
-      // Mapeo simple de rutas restringidas
       const restrictions: Record<string, string[]> = {
         '/settings/users': ['ADMIN', 'SUPPORT'],
         '/settings': ['ADMIN', 'SUPPORT'],
@@ -49,11 +51,12 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
 
       const allowedRoles = restrictions[pathname];
       if (allowedRoles && !allowedRoles.includes(role)) {
-        // Redirigir al dashboard si no tiene permiso
         if (pathname !== '/') router.push('/');
       }
     }
   }, [user, profile, pathname, router]);
+
+  if (!isMounted) return null;
 
   if (isUserLoading || (user && isProfileLoading)) {
     return (
@@ -70,13 +73,8 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (!user && pathname !== '/login') {
-    return null;
-  }
-
-  if (pathname === '/login') {
-    return <>{children}</>;
-  }
+  if (!user && pathname !== '/login') return null;
+  if (pathname === '/login') return <>{children}</>;
 
   return (
     <SidebarProvider>

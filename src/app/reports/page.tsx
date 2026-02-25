@@ -1,3 +1,4 @@
+
 "use client"
 
 import { 
@@ -28,6 +29,7 @@ import {
 } from "recharts"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { useRouter } from "next/navigation"
 
 const emptyData = [
   { name: "Lun", ventas: 0, costos: 0 },
@@ -40,6 +42,8 @@ const emptyData = [
 ]
 
 export default function ReportsPage() {
+  const router = useRouter()
+
   return (
     <div className="p-10 space-y-10 bg-white min-h-full max-w-[1400px] mx-auto">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
@@ -56,7 +60,7 @@ export default function ReportsPage() {
           <Button variant="outline" className="rounded-xl h-11 border-slate-200 font-bold text-xs uppercase tracking-widest px-6 hover:bg-slate-50">
             <Download className="mr-2 h-4 w-4" /> Exportar PDF
           </Button>
-          <Button className="bg-primary hover:bg-primary/90 rounded-xl h-11 px-8 font-black text-xs uppercase tracking-widest shadow-lg shadow-primary/20">
+          <Button className="bg-primary hover:bg-primary/90 rounded-xl h-11 px-8 font-black text-xs uppercase tracking-widest shadow-lg shadow-primary/20 font-michroma">
             Generar Reporte IA
           </Button>
         </div>
@@ -72,7 +76,7 @@ export default function ReportsPage() {
           <Card key={i} className="rounded-[2rem] border-slate-100 shadow-xl shadow-slate-200/40 p-2 overflow-hidden">
             <CardHeader className="pb-2">
               <div className="flex justify-between items-center">
-                <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{stat.title}</CardTitle>
+                <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest font-michroma">{stat.title}</CardTitle>
                 <div className={`${stat.bg} ${stat.color} p-2 rounded-xl`}>
                   <stat.icon className="h-4 w-4" />
                 </div>
@@ -96,8 +100,8 @@ export default function ReportsPage() {
               <CardDescription className="text-xs font-bold text-slate-400">Ventas vs Costos de Insumos (ERP)</CardDescription>
             </div>
             <div className="flex gap-2">
-              <Badge variant="outline" className="rounded-full border-primary/20 text-primary font-black text-[9px] uppercase px-4 py-1.5">Ventas</Badge>
-              <Badge variant="outline" className="rounded-full border-secondary/20 text-secondary font-black text-[9px] uppercase px-4 py-1.5">Costos</Badge>
+              <Badge variant="outline" className="rounded-full border-primary/20 text-primary font-black text-[9px] uppercase px-4 py-1.5 font-michroma">Ventas</Badge>
+              <Badge variant="outline" className="rounded-full border-secondary/20 text-secondary font-black text-[9px] uppercase px-4 py-1.5 font-michroma">Costos</Badge>
             </div>
           </CardHeader>
           <CardContent className="h-[400px] w-full p-0">
@@ -135,7 +139,7 @@ export default function ReportsPage() {
               <div className="absolute top-0 right-0 w-24 h-24 bg-primary/20 rounded-full blur-2xl -translate-y-1/2 translate-x-1/2" />
               <div className="flex items-center gap-3 relative z-10">
                 <BrainCircuit className="h-6 w-6 text-primary" />
-                <h4 className="text-[10px] font-black uppercase tracking-widest">Estado del Motor ROI</h4>
+                <h4 className="text-[10px] font-black uppercase tracking-widest font-michroma">Estado del Motor ROI</h4>
               </div>
               <p className="text-[11px] font-bold italic leading-relaxed text-slate-300 relative z-10">
                 "Sin datos de menú cargados. Sube tu archivo Excel en Configuración para activar el análisis de márgenes y lealtad CRM."
@@ -150,7 +154,7 @@ export default function ReportsPage() {
                 <div className="h-10 w-10 rounded-2xl bg-secondary/10 flex items-center justify-center">
                   <Target className="h-5 w-5 text-secondary" />
                 </div>
-                <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-900">Métrica CRM</h4>
+                <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-900 font-michroma">Métrica CRM</h4>
               </div>
               <p className="text-[11px] text-slate-500 font-bold leading-relaxed">
                 "Base de datos de fidelización inicializada. Listo para capturar datos en POS."
@@ -158,7 +162,7 @@ export default function ReportsPage() {
             </div>
 
             <div className="pt-6 border-t border-slate-100">
-              <p className="text-[9px] font-black uppercase tracking-[0.3em] text-primary mb-2">Supervisión Activa</p>
+              <p className="text-[9px] font-black uppercase tracking-[0.3em] text-primary mb-2 font-michroma">Supervisión Activa</p>
               <div className="flex items-center gap-2">
                 <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
                 <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-widest">Sincronización Aurora</span>
@@ -166,12 +170,6 @@ export default function ReportsPage() {
             </div>
           </CardContent>
         </Card>
-      </div>
-
-      <div className="text-center pb-8 opacity-20">
-        <p className="text-[9px] font-black uppercase tracking-[0.5em] text-slate-400">
-          SISTEMA DE AUDITORÍA AVANZADA • AURORA OS
-        </p>
       </div>
     </div>
   )

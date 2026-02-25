@@ -4,7 +4,6 @@
 import * as React from "react"
 import {
   LayoutDashboard,
-  Home,
   ShoppingCart,
   Clock,
   Receipt,
@@ -13,7 +12,6 @@ import {
   Settings,
   LogOut,
   Languages,
-  Wrench,
   ShieldCheck,
   Package,
   TrendingUp
@@ -52,8 +50,6 @@ export function AppSidebar() {
   const { user } = useUser()
   const { language, setLanguage, t } = useLanguage()
 
-  const isSuperUser = user?.email?.toLowerCase() === 'umbralcero7@gmail.com';
-
   const userProfileRef = React.useMemo(() => {
     if (!db || !user?.email) return null
     return doc(db, "users", user.email.toLowerCase())
@@ -61,7 +57,7 @@ export function AppSidebar() {
 
   const { data: profile } = useDoc(userProfileRef)
   
-  const role = profile?.role || (isSuperUser ? 'SUPPORT' : 'WAITER');
+  const role = profile?.role || (user?.email?.toLowerCase() === 'umbralcero7@gmail.com' ? 'SUPPORT' : 'WAITER');
 
   const handleLogout = async () => {
     if (auth) {
@@ -70,8 +66,7 @@ export function AppSidebar() {
     }
   }
 
-  // Definición estricta de permisos por módulo
-  const navigation = [
+  const navigation = React.useMemo(() => [
     {
       title: t.nav.reports,
       url: "/reports",
@@ -97,7 +92,7 @@ export function AppSidebar() {
       roles: ['ADMIN', 'WAITER', 'SUPPORT']
     },
     {
-      title: t.nav.products, // Insumos ERP
+      title: t.nav.products,
       url: "/inventory",
       icon: Package,
       roles: ['ADMIN', 'SUPPORT', 'INVENTORY']
@@ -126,10 +121,16 @@ export function AppSidebar() {
       icon: Settings,
       roles: ['ADMIN', 'SUPPORT']
     },
-  ]
+  ], [t])
 
-  const canAccess = (allowedRoles: string[]) => allowedRoles.includes(role) || role === 'SUPPORT';
-  const filteredNavigation = navigation.filter(item => canAccess(item.roles))
+  const canAccess = React.useCallback((allowedRoles: string[]) => {
+    return allowedRoles.includes(role) || role === 'SUPPORT';
+  }, [role]);
+
+  const filteredNavigation = React.useMemo(() => 
+    navigation.filter(item => canAccess(item.roles)),
+    [navigation, canAccess]
+  );
 
   return (
     <Sidebar collapsible="icon" className="border-r border-slate-100 bg-white">
@@ -138,9 +139,9 @@ export function AppSidebar() {
       </SidebarHeader>
       <SidebarContent className="px-2 pt-6">
         <SidebarGroup>
-          <SidebarMenu className="gap-2">
+          <SidebarMenu key={role} className="gap-2">
             {filteredNavigation.map((item) => (
-              <SidebarMenuItem key={item.title}>
+              <SidebarMenuItem key={item.url}>
                 <SidebarMenuButton 
                   asChild 
                   tooltip={item.title}
@@ -149,7 +150,7 @@ export function AppSidebar() {
                 >
                   <Link href={item.url} className="flex items-center gap-4 px-4">
                     <item.icon className={pathname === item.url ? "text-primary stroke-[2.5px] h-5 w-5" : "text-slate-400 stroke-[2px] h-5 w-5"} />
-                    <span className="text-xs uppercase tracking-widest">{item.title}</span>
+                    <span className="text-xs uppercase tracking-widest font-michroma">{item.title}</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -178,7 +179,7 @@ export function AppSidebar() {
                 </AvatarFallback>
               </Avatar>
               <div className="flex flex-col overflow-hidden">
-                <span className="text-xs font-black truncate text-slate-900 uppercase tracking-tighter">{user?.displayName || "Usuario"}</span>
+                <span className="text-xs font-black truncate text-slate-900 uppercase tracking-tighter font-michroma">{user?.displayName || "Usuario"}</span>
                 <span className="text-[9px] uppercase font-bold text-slate-400">
                   {role}
                 </span>
@@ -188,9 +189,9 @@ export function AppSidebar() {
           <SidebarMenuItem className="mt-4">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <SidebarMenuButton tooltip="Idioma" className="font-black text-[10px] uppercase tracking-widest text-slate-500 hover:bg-white">
+                <SidebarMenuButton tooltip="Idioma" className="font-black text-[10px] uppercase tracking-widest text-slate-500 hover:bg-white h-10">
                   <Languages className="h-4 w-4" />
-                  <span>{language === 'en' ? 'English' : 'Español'}</span>
+                  <span className="font-michroma">{language === 'en' ? 'English' : 'Español'}</span>
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-48 rounded-[1.5rem] shadow-2xl border-slate-100 p-2">
@@ -200,9 +201,9 @@ export function AppSidebar() {
             </DropdownMenu>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <SidebarMenuButton tooltip="Salir" onClick={handleLogout} className="text-slate-400 hover:bg-destructive/5 hover:text-destructive font-black text-[10px] uppercase tracking-widest transition-colors">
+            <SidebarMenuButton tooltip="Salir" onClick={handleLogout} className="text-slate-400 hover:bg-destructive/5 hover:text-destructive font-black text-[10px] uppercase tracking-widest transition-colors h-10">
               <LogOut className="h-4 w-4" />
-              <span>Cerrar Sesión</span>
+              <span className="font-michroma">Cerrar Sesión</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
