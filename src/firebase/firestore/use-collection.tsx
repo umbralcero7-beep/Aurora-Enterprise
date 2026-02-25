@@ -66,7 +66,7 @@ export function useCollection<T = any>(
         const path: string =
           memoizedTargetRefOrQuery.type === 'collection'
             ? (memoizedTargetRefOrQuery as CollectionReference).path
-            : (memoizedTargetRefOrQuery as unknown as InternalQuery)._query?.path?.canonicalString() || 'query'
+            : (memoizedTargetRefOrQuery as any)._query?.path?.canonicalString() || 'query'
 
         const contextualError = new FirestorePermissionError({
           operation: 'list',
@@ -83,8 +83,13 @@ export function useCollection<T = any>(
     return () => unsubscribe();
   }, [memoizedTargetRefOrQuery]);
 
-  if(memoizedTargetRefOrQuery && !isMemoized(memoizedTargetRefOrQuery)) {
-    throw new Error('Firestore reference or query was not properly memoized using useMemoFirebase');
+  // Validation check during render
+  if (memoizedTargetRefOrQuery && !isMemoized(memoizedTargetRefOrQuery)) {
+    // Only throw in dev to avoid published app crashing
+    if (process.env.NODE_ENV === 'development') {
+      throw new Error('Firestore reference or query was not properly memoized using useMemoFirebase');
+    }
   }
+
   return { data, isLoading, error };
 }

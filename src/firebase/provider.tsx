@@ -131,7 +131,7 @@ export const useFirebaseApp = (): FirebaseApp => {
   return firebaseApp;
 };
 
-// Use a WeakSet to track memoized objects without mutating them
+// Singleton WeakSet to track memoized objects without mutating them
 const memoizedObjects = new WeakSet<object>();
 
 export function useMemoFirebase<T>(factory: () => T, deps: DependencyList): T {
@@ -143,7 +143,8 @@ export function useMemoFirebase<T>(factory: () => T, deps: DependencyList): T {
 }
 
 export function isMemoized(obj: any): boolean {
-  return typeof obj === 'object' && obj !== null && memoizedObjects.has(obj);
+  if (typeof obj !== 'object' || obj === null) return true;
+  return memoizedObjects.has(obj);
 }
 
 export const useUser = (): UserHookResult => {

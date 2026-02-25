@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, doc, setDoc, serverTimestamp, query, orderBy, deleteDoc } from 'firebase/firestore';
+import { collection, doc, setDoc, serverTimestamp, query, deleteDoc } from 'firebase/firestore';
 import { useLanguage } from '@/context/language-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -70,16 +70,20 @@ export default function UserManagementPage() {
 
   const usersRef = useMemoFirebase(() => {
     if (!db) return null;
-    return query(collection(db, "users"), orderBy("email"));
+    return collection(db, "users");
   }, [db]);
 
   const venuesRef = useMemoFirebase(() => {
     if (!db) return null;
-    return query(collection(db, "businesses"), orderBy("name"));
+    return collection(db, "businesses");
   }, [db]);
 
-  const { data: users, isLoading: usersLoading } = useCollection(usersRef);
-  const { data: venues } = useCollection(venuesRef);
+  const { data: rawUsers, isLoading: usersLoading } = useCollection(usersRef);
+  const { data: rawVenues } = useCollection(venuesRef);
+
+  // Sort in JS to avoid composite index requirements
+  const users = rawUsers ? [...rawUsers].sort((a, b) => (a.email || "").localeCompare(b.email || "")) : [];
+  const venues = rawVenues ? [...rawVenues].sort((a, b) => (a.name || "").localeCompare(b.name || "")) : [];
 
   const handleSaveUser = async () => {
     if (!db || !emailInput || !businessId) {

@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState } from "react"
@@ -45,7 +44,7 @@ import {
 import { Label } from "@/components/ui/label"
 import { useLanguage } from "@/context/language-context"
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from "@/firebase"
-import { collection, query, orderBy, addDoc, doc, where } from "firebase/firestore"
+import { collection, query, addDoc, doc, where } from "firebase/firestore"
 import { cn } from "@/lib/utils"
 import { format } from "date-fns"
 import { useToast } from "@/hooks/use-toast"
@@ -61,11 +60,9 @@ export default function CustomersPage() {
   const [newName, setNewName] = useState("")
   const [isSaving, setIsSaving] = useState(false)
 
-  // Identificar Super-Usuario para protocolo de respaldo
   const emailLower = user?.email?.toLowerCase();
   const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
 
-  // Obtener perfil del usuario para multi-sede
   const userProfileRef = useMemoFirebase(() => {
     if (!db || !user?.email) return null;
     return doc(db, "users", user.email.toLowerCase());
@@ -73,21 +70,21 @@ export default function CustomersPage() {
 
   const { data: profile } = useDoc(userProfileRef);
 
-  // Autoridad de sede efectiva (prioriza perfil, cae a 'matu' si es super-usuario)
   const effectiveBusinessId = profile?.businessId || (isSuperUser ? 'matu' : null);
   const effectiveVenueName = profile?.assignedVenue || (isSuperUser ? 'Matu' : 'Sede Central');
 
-  // Filtrar clientes por sede del usuario
   const customersRef = useMemoFirebase(() => {
     if (!db || !effectiveBusinessId) return null
     return query(
       collection(db, "customers"), 
-      where("businessId", "==", effectiveBusinessId),
-      orderBy("name")
+      where("businessId", "==", effectiveBusinessId)
     )
   }, [db, effectiveBusinessId])
 
-  const { data: customers, isLoading } = useCollection(customersRef)
+  const { data: rawCustomers, isLoading } = useCollection(customersRef)
+
+  // Sort in memory to avoid missing index errors in Firestore
+  const customers = rawCustomers ? [...rawCustomers].sort((a, b) => (a.name || "").localeCompare(b.name || "")) : [];
 
   const handleRegister = async () => {
     if (!db || !newName.trim() || !effectiveBusinessId) {
