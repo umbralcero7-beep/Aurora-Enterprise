@@ -55,7 +55,6 @@ export default function LoginPage() {
     setError(null);
 
     try {
-      // Establecer persistencia según la elección del usuario
       await setPersistence(
         auth, 
         keepSession ? browserLocalPersistence : browserSessionPersistence
@@ -116,65 +115,66 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center bg-[#050b1a] relative overflow-hidden font-body selection:bg-emerald-500/30">
-      {/* Aurora Boreal Background */}
+    <div className="min-h-screen w-full flex flex-col items-center justify-center bg-slate-50 relative overflow-hidden font-body selection:bg-primary/20">
+      {/* Aurora Light Background Effects */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute inset-0 bg-[#020617]" />
-        <div className="absolute -top-[20%] -left-[10%] w-[120%] h-[120%] bg-[radial-gradient(circle_at_50%_50%,rgba(16,185,129,0.12)_0%,transparent_50%)] animate-pulse" />
-        <div className="absolute top-[10%] left-[-20%] w-[140%] h-[140%] bg-[conic-gradient(from_230deg_at_50%_50%,transparent_0%,rgba(139,92,246,0.08)_20%,transparent_40%)] blur-[120px]" />
-        <div className="absolute bottom-[-20%] right-[-10%] w-[100%] h-[100%] bg-[radial-gradient(circle_at_70%_70%,rgba(16,185,129,0.08)_0%,transparent_60%)]" />
-        <div className="absolute inset-0 opacity-[0.03] pointer-events-none bg-[url('https://grainy-gradients.vercel.app/noise.svg')]" />
+        <div className="absolute -top-[20%] -left-[10%] w-[120%] h-[120%] bg-[radial-gradient(circle_at_50%_50%,rgba(59,130,246,0.05)_0%,transparent_50%)]" />
+        <div className="absolute top-[10%] left-[-20%] w-[140%] h-[140%] bg-[conic-gradient(from_230deg_at_50%_50%,transparent_0%,rgba(139,92,246,0.03)_20%,transparent_40%)] blur-[100px]" />
+        <div className="absolute inset-0 opacity-[0.015] pointer-events-none bg-[url('https://grainy-gradients.vercel.app/noise.svg')]" />
       </div>
 
-      <div className="relative z-10 w-full max-w-[420px] px-6 flex flex-col items-center">
+      <div className="relative z-10 w-full max-w-[440px] px-6 flex flex-col items-center">
         {/* Logo Section */}
-        <div className="flex flex-col items-center mb-10 text-center">
-          <div className="h-24 w-24 bg-white/10 backdrop-blur-2xl rounded-[2.5rem] flex items-center justify-center mb-6 shadow-[0_0_60px_rgba(16,185,129,0.15)] border border-white/20">
-             <svg viewBox="0 0 24 24" fill="none" className="w-14 h-14 text-emerald-400">
+        <div className="flex flex-col items-center mb-12 text-center">
+          <div className="h-24 w-24 bg-white rounded-[2.5rem] flex items-center justify-center mb-6 shadow-2xl shadow-primary/10 border border-slate-100">
+             <svg viewBox="0 0 24 24" fill="none" className="w-14 h-14 text-primary">
               <path d="M12 2L13.5 8.5L20 10L13.5 11.5L12 18L10.5 11.5L4 10L10.5 8.5L12 2Z" fill="currentColor" />
             </svg>
           </div>
-          <h1 className="text-5xl font-michroma text-white tracking-[0.2em] uppercase italic drop-shadow-2xl">
+          <h1 className="text-4xl font-michroma text-slate-900 tracking-[0.1em] uppercase drop-shadow-sm">
             Aurora
           </h1>
+          <p className="text-[9px] font-black tracking-[0.4em] text-slate-300 uppercase mt-2">
+            Sistema Operativo
+          </p>
         </div>
 
         {/* Login Card */}
-        <div className="w-full bg-white/[0.02] border border-white/10 rounded-[2.5rem] p-10 shadow-[0_32px_64px_-12px_rgba(0,0,0,0.6)] backdrop-blur-3xl relative overflow-hidden group">
-          <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
+        <div className="w-full bg-white border border-slate-100 rounded-[2.5rem] p-10 shadow-2xl shadow-slate-200/60 relative overflow-hidden group">
+          <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
           
-          <h2 className="text-xl font-black text-white text-center mb-8 tracking-tight relative z-10">
+          <h2 className="text-xl font-black text-slate-900 text-center mb-10 tracking-tight relative z-10">
             {showRegister 
               ? (language === 'es' ? 'Crear Perfil' : 'Create Profile') 
               : (language === 'es' ? 'Iniciar Sesión' : 'Sign In')}
           </h2>
 
           {error && (
-            <Alert variant="destructive" className="bg-red-500/10 border-red-500/20 text-red-200 mb-6 py-3 rounded-2xl relative z-10 animate-in fade-in slide-in-from-top-2">
+            <Alert variant="destructive" className="bg-destructive/5 border-destructive/10 text-destructive mb-8 py-3 rounded-2xl relative z-10 animate-in fade-in slide-in-from-top-2">
               <AlertCircle className="h-4 w-4" />
-              <AlertDescription className="text-xs font-medium leading-relaxed">{error}</AlertDescription>
+              <AlertDescription className="text-xs font-bold leading-relaxed">{error}</AlertDescription>
             </Alert>
           )}
 
-          <form onSubmit={showRegister ? handleRegister : handleEmailLogin} className="space-y-6 relative z-10">
-            <div className="space-y-1.5">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-emerald-400/50 ml-2">Email</Label>
+          <form onSubmit={showRegister ? handleRegister : handleEmailLogin} className="space-y-8 relative z-10">
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Email Corporativo</Label>
               <Input 
                 type="email" 
                 placeholder="usuario@dominio.com" 
-                className="h-12 bg-white/5 border-white/10 text-white placeholder:text-white/20 rounded-xl focus:ring-emerald-500/40 focus:border-emerald-500/40 transition-all px-5"
+                className="h-14 bg-slate-50 border-slate-100 text-slate-900 placeholder:text-slate-300 rounded-2xl focus:ring-primary/20 focus:border-primary/20 transition-all px-6 shadow-none"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
               />
             </div>
             
-            <div className="space-y-1.5">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-emerald-400/50 ml-2">Contraseña</Label>
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Contraseña</Label>
               <Input 
                 type="password" 
                 placeholder="••••••••"
-                className="h-12 bg-white/5 border-white/10 text-white placeholder:text-white/20 rounded-xl focus:ring-emerald-500/40 focus:border-emerald-500/40 transition-all px-5"
+                className="h-14 bg-slate-50 border-slate-100 text-slate-900 placeholder:text-slate-300 rounded-2xl focus:ring-primary/20 focus:border-primary/20 transition-all px-6 shadow-none"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
@@ -186,16 +186,16 @@ export default function LoginPage() {
                 id="keep-session" 
                 checked={keepSession} 
                 onCheckedChange={setKeepSession}
-                className="data-[state=checked]:bg-emerald-500"
+                className="data-[state=checked]:bg-primary"
               />
-              <Label htmlFor="keep-session" className="text-[10px] text-white/50 font-black uppercase tracking-widest cursor-pointer hover:text-white/70 transition-colors">
+              <Label htmlFor="keep-session" className="text-[10px] text-slate-500 font-black uppercase tracking-widest cursor-pointer hover:text-slate-900 transition-colors">
                 {t.login.keepSession}
               </Label>
             </div>
 
             <Button 
               type="submit" 
-              className="w-full h-14 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-black text-xs uppercase tracking-[0.2em] transition-all shadow-xl shadow-emerald-900/10 active:scale-95" 
+              className="w-full h-16 bg-primary hover:bg-primary/90 text-white rounded-2xl font-black text-xs uppercase tracking-[0.2em] transition-all shadow-xl shadow-primary/20 active:scale-[0.98]" 
               disabled={loading}
             >
               {loading ? (
@@ -203,7 +203,7 @@ export default function LoginPage() {
               ) : (
                 showRegister 
                   ? (language === 'es' ? "Registrarse" : "Sign Up") 
-                  : (language === 'es' ? "Cruzar el Umbral" : "Sign In")
+                  : (language === 'es' ? "Cruzar el Umbral" : "Ingresar al Sistema")
               )}
             </Button>
 
@@ -211,53 +211,53 @@ export default function LoginPage() {
               <Button 
                 type="button"
                 variant="outline" 
-                className="w-full h-11 bg-white/5 border-white/5 text-white/50 hover:bg-white/10 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all"
+                className="w-full h-12 bg-white border-slate-100 text-slate-400 hover:bg-slate-50 rounded-2xl text-[9px] font-black uppercase tracking-widest transition-all"
               >
                 {t.login.corporateAccess}
               </Button>
             </div>
 
-            <div className="flex justify-between items-center mt-4 pt-4 border-t border-white/5">
+            <div className="flex justify-between items-center mt-6 pt-6 border-t border-slate-50">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="h-8 px-3 bg-white/5 hover:bg-white/10 text-white/40 text-[9px] border border-white/5 rounded-lg font-black uppercase tracking-widest">
+                  <Button variant="ghost" className="h-8 px-4 bg-slate-50 hover:bg-slate-100 text-slate-400 text-[9px] border border-slate-100 rounded-xl font-black uppercase tracking-widest">
                     <Globe className="mr-2 h-3 w-3" />
                     {language === 'es' ? 'Español' : 'English'}
                     <ChevronDown className="ml-1.5 h-3 w-3" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent className="bg-[#0f172a] border-white/10 text-white rounded-xl shadow-2xl p-1 min-w-[120px]">
-                  <DropdownMenuItem onClick={() => setLanguage('es')} className="rounded-lg font-bold text-xs px-3 py-2 cursor-pointer">Español</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setLanguage('en')} className="rounded-lg font-bold text-xs px-3 py-2 cursor-pointer">English</DropdownMenuItem>
+                <DropdownMenuContent className="bg-white border-slate-100 text-slate-900 rounded-2xl shadow-2xl p-1 min-w-[140px]">
+                  <DropdownMenuItem onClick={() => setLanguage('es')} className="rounded-xl font-bold text-xs px-4 py-3 cursor-pointer">Español</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setLanguage('en')} className="rounded-xl font-bold text-xs px-4 py-3 cursor-pointer">English</DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
 
               <button 
                 type="button" 
                 onClick={() => setShowRegister(!showRegister)}
-                className="text-[9px] font-black text-emerald-400 hover:text-emerald-300 transition-colors uppercase tracking-widest"
+                className="text-[9px] font-black text-primary hover:text-primary/80 transition-colors uppercase tracking-widest"
               >
-                {showRegister ? (language === 'es' ? 'Ya tengo cuenta' : 'Already registered') : (language === 'es' ? 'Crear Perfil' : 'Register')}
+                {showRegister ? (language === 'es' ? 'Ya tengo cuenta' : 'Already registered') : (language === 'es' ? 'Crear Perfil' : 'Registro')}
               </button>
             </div>
           </form>
           
-          <div className="mt-8 flex items-center justify-center gap-2 opacity-20">
-            <ShieldCheck className="h-4 w-4 text-emerald-400" />
-            <span className="text-[7px] font-black uppercase tracking-[0.3em] text-white">Conexión Segura</span>
+          <div className="mt-10 flex items-center justify-center gap-2 opacity-30">
+            <ShieldCheck className="h-4 w-4 text-primary" />
+            <span className="text-[8px] font-black uppercase tracking-[0.3em] text-slate-500">Conexión Auditada por Aurora</span>
           </div>
         </div>
 
         {/* Footer Text */}
-        <div className="mt-12 flex flex-col items-center gap-3 text-center">
-          <p className="text-[9px] text-white/20 font-bold leading-relaxed max-w-[260px] uppercase tracking-widest">
+        <div className="mt-16 flex flex-col items-center gap-4 text-center">
+          <p className="text-[10px] text-slate-300 font-bold leading-relaxed max-w-[280px] uppercase tracking-widest">
             {language === 'es' 
-              ? 'Aurora: transforma tu negocio con claridad y poder' 
-              : 'Aurora: transform your business with clarity and power'}
+              ? 'Aurora OS: Gestión Híbrida de alto rendimiento' 
+              : 'Aurora OS: High-performance Hybrid Management'}
           </p>
-          <div className="flex flex-col items-center gap-0.5">
-            <span className="text-[6px] font-black uppercase tracking-[0.5em] text-emerald-400/30">Propulsado por</span>
-            <span className="text-[10px] font-michroma text-white/40 uppercase tracking-[0.2em]">Umbral Cero</span>
+          <div className="flex flex-col items-center gap-1">
+            <span className="text-[7px] font-black uppercase tracking-[0.6em] text-slate-200">Impulsado por</span>
+            <span className="text-[11px] font-michroma text-slate-300 uppercase tracking-[0.2em]">Umbral Cero</span>
           </div>
         </div>
       </div>
