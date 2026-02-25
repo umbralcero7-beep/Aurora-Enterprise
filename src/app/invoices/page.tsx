@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from "react"
@@ -33,8 +34,8 @@ import {
   CardHeader, 
   CardTitle 
 } from "@/components/ui/card"
-import { useCollection, useFirestore, useMemoFirebase } from "@/firebase"
-import { collection, query, orderBy } from "firebase/firestore"
+import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from "@/firebase"
+import { collection, query, orderBy, where, doc } from "firebase/firestore"
 import { useLanguage } from "@/context/language-context"
 import { format } from "date-fns"
 import { es, enUS } from "date-fns/locale"
@@ -43,12 +44,32 @@ import { cn } from "@/lib/utils"
 export default function InvoicesPage() {
   const { t, language } = useLanguage()
   const db = useFirestore()
+  const { user } = useUser()
   const [searchTerm, setSearchTerm] = useState("")
+
+  const emailLower = user?.email?.toLowerCase();
+  const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
+
+  const userProfileRef = useMemoFirebase(() => {
+    if (!db || !user?.email) return null;
+    return doc(db, "users", user.email.toLowerCase());
+  }, [db, user?.email]);
+
+  const { data: profile } = useDoc(userProfileRef);
+
+  const isSupport = profile?.role === 'SUPPORT' || isSuperUser;
+  const effectiveBusinessId = profile?.businessId || (isSuperUser ? 'matu' : null);
 
   const invoicesRef = useMemoFirebase(() => {
     if (!db) return null
-    return query(collection(db, "invoices"), orderBy("timestamp", "desc"))
-  }, [db])
+    if (isSupport) return query(collection(db, "invoices"), orderBy("timestamp", "desc"))
+    if (!effectiveBusinessId) return null
+    return query(
+      collection(db, "invoices"), 
+      where("businessId", "==", effectiveBusinessId),
+      orderBy("timestamp", "desc")
+    )
+  }, [db, effectiveBusinessId, isSupport])
 
   const { data: invoices, isLoading } = useCollection(invoicesRef)
 
@@ -78,7 +99,9 @@ export default function InvoicesPage() {
             <Receipt className="h-8 w-8 text-primary" />
             {t.nav.invoices}
           </h1>
-          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Registro histórico de transacciones auditadas.</p>
+          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">
+            {isSupport ? 'Soberanía Global: Histórico de todas las sedes.' : 'Registro histórico de transacciones auditadas.'}
+          </p>
         </div>
         <div className="flex gap-3">
           <Button variant="outline" className="rounded-xl h-12 border-slate-200 font-black text-[10px] uppercase tracking-widest px-8">
@@ -93,7 +116,7 @@ export default function InvoicesPage() {
       <div className="grid gap-8 md:grid-cols-3">
         <Card className="bg-slate-50 border-slate-100 shadow-xl rounded-[2rem] p-2">
           <CardHeader className="pb-2">
-            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total Facturado (Ciclo)</CardTitle>
+            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total Facturado ({isSupport ? 'Global' : 'Ciclo'})</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-4xl font-black text-primary tracking-tighter">
@@ -153,7 +176,7 @@ export default function InvoicesPage() {
                 <TableHead className="font-black text-[10px] uppercase tracking-widest">Identidad Cliente</TableHead>
                 <TableHead className="font-black text-[10px] uppercase tracking-widest text-center">Método</TableHead>
                 <TableHead className="text-right font-black text-[10px] uppercase tracking-widest">Monto Total</TableHead>
-                <TableHead className="text-right font-black text-[10px] uppercase tracking-widest px-10">Auditor</TableHead>
+                <TableHead className="text-right font-black text-[10px] uppercase tracking-widest px-10">Sede / Auditor</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -189,13 +212,16 @@ export default function InvoicesPage() {
                       ${Number(invoice.total).toFixed(2)}
                     </TableCell>
                     <TableCell className="text-right px-10">
-                      <div className="flex justify-end gap-2">
-                        <Button variant="ghost" size="icon" className="h-10 w-10 text-slate-200 hover:text-primary rounded-xl">
-                          <Printer className="h-5 w-5" />
-                        </Button>
-                        <Button variant="ghost" size="icon" className="h-10 w-10 text-slate-200 rounded-xl">
-                          <ExternalLink className="h-5 w-5" />
-                        </Button>
+                      <div className="flex flex-col items-end">
+                        <span className="text-[9px] font-black uppercase text-slate-400">{invoice.assignedVenue || 'Global'}</span>
+                        <div className="flex gap-2 mt-2">
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-200 hover:text-primary rounded-xl">
+                            <Printer className="h-4 w-4" />
+                          </Button>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-200 rounded-xl">
+                            <ExternalLink className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </div>
                     </TableCell>
                   </TableRow>

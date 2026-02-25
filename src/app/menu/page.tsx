@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from "react"
@@ -46,17 +47,20 @@ export default function MenuPage() {
 
   const { data: profile } = useDoc(userProfileRef);
 
+  const isSupport = profile?.role === 'SUPPORT' || isSuperUser;
   const effectiveBusinessId = profile?.businessId || (isSuperUser ? 'matu' : null);
-  const effectiveVenueName = profile?.assignedVenue || (isSuperUser ? 'Matu' : 'Sede Central');
+  const effectiveVenueName = isSupport ? 'TODAS LAS SEDES' : (profile?.assignedVenue || 'Sede Central');
 
   const menuRef = useMemoFirebase(() => {
-    if (!db || !effectiveBusinessId) return null
+    if (!db) return null
+    if (isSupport) return query(collection(db, "menu"), orderBy("name"))
+    if (!effectiveBusinessId) return null
     return query(
       collection(db, "menu"), 
       where("businessId", "==", effectiveBusinessId),
       orderBy("name")
     )
-  }, [db, effectiveBusinessId])
+  }, [db, effectiveBusinessId, isSupport])
 
   const { data: menuItems, isLoading } = useCollection(menuRef)
 
@@ -75,7 +79,9 @@ export default function MenuPage() {
             <UtensilsCrossed className="h-8 w-8 text-primary" />
             La Carta • {effectiveVenueName}
           </h1>
-          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Consulta visual de platos y disponibilidad en tiempo real.</p>
+          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">
+            {isSupport ? 'Soberanía Global: Gestión centralizada de platos.' : 'Consulta visual de platos y disponibilidad en tiempo real.'}
+          </p>
         </div>
         <div className="flex gap-1.5 bg-slate-50 p-1.5 rounded-[1.5rem] border border-slate-100 overflow-x-auto max-w-full">
           {categories.map(cat => (
@@ -112,7 +118,7 @@ export default function MenuPage() {
           {filteredMenu.length === 0 ? (
             <div className="col-span-full py-40 text-center border-4 border-dashed rounded-[2.5rem] bg-slate-50/50">
               <UtensilsCrossed className="h-16 w-16 mx-auto mb-6 opacity-10 text-slate-400" />
-              <p className="text-slate-300 font-black uppercase text-xs tracking-widest">No hay platos registrados para {effectiveVenueName}</p>
+              <p className="text-slate-300 font-black uppercase text-xs tracking-widest">No hay platos registrados</p>
             </div>
           ) : (
             filteredMenu.map((item) => (
@@ -125,10 +131,15 @@ export default function MenuPage() {
                       <ImageIcon className="h-12 w-12 text-slate-200" />
                     </div>
                   )}
-                  <div className="absolute top-4 right-4">
+                  <div className="absolute top-4 right-4 flex flex-col gap-2 items-end">
                     <Badge className={cn("px-4 py-1.5 rounded-full font-black text-[10px] uppercase shadow-lg border-none", item.available ? "bg-white text-emerald-600" : "bg-white text-slate-400")}>
                       {item.available ? "Disponible" : "Agotado"}
                     </Badge>
+                    {isSupport && (
+                      <Badge variant="outline" className="bg-slate-900/80 text-white border-none font-black text-[7px] uppercase px-3 py-1">
+                        {item.assignedVenue || 'Sede Central'}
+                      </Badge>
+                    )}
                   </div>
                 </div>
                 <CardHeader className="p-8 pb-4">
@@ -161,7 +172,7 @@ export default function MenuPage() {
 
       <div className="pt-20 pb-10 text-center opacity-30">
         <p className="text-[10px] font-black uppercase tracking-[0.5em] text-slate-400">
-          AURORA OS • PROTOCOLO {effectiveVenueName.toUpperCase()}
+          AURORA OS • PROTOCOLO {isSupport ? 'GLOBAL' : effectiveVenueName.toUpperCase()}
         </p>
       </div>
     </div>

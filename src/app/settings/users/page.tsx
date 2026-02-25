@@ -82,7 +82,6 @@ export default function UserManagementPage() {
   const { data: rawUsers, isLoading: usersLoading } = useCollection(usersRef);
   const { data: venues } = useCollection(venuesRef);
 
-  // Ordenar por email en memoria
   const users = rawUsers ? [...rawUsers].sort((a, b) => (a.email || "").localeCompare(b.email || "")) : [];
 
   const handleSaveUser = async () => {
