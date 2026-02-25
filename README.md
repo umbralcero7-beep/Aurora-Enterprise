@@ -1,38 +1,58 @@
-# 🌅 Aurora — Umbral Cero (ERP + CRM Híbrido)
+# 🌅 Aurora OS — Reporte Técnico de Sistema (V2.0)
 
-> *“No necesitas aprenderlo. Solo usarlo. Y si lo necesitas, Cero lo hace por ti.”*
+Aurora es un sistema operativo estratégico diseñado para la gestión gastronómica de alto rendimiento, orquestado por la **IA Cero**. Este documento detalla la funcionalidad de cada módulo y apartado del ecosistema actual.
 
-Aurora es un sistema operativo empresarial diseñado específicamente para el sector gastronómico, combinando la potencia de un **ERP** (operaciones y costos) con la inteligencia de un **CRM** (lealtad y clientes), todo orquestado por la **IA Cero**.
+## 🛠️ Núcleo Tecnológico
+- **Frontend**: Next.js 15 (App Router) con arquitectura Serverless de alta velocidad.
+- **Base de Datos**: Firebase Firestore con aislamiento de datos multi-sede (`venueId`).
+- **Seguridad**: Firebase Auth con protocolo de "White-list" (Solo correos autorizados).
+- **Inteligencia**: Google Gemini 2.0 via Genkit (Auditoría, validación y consultoría senior).
+- **Diseño**: Tipografía **Roboto**, bordes de **2rem** y estética minimalista de "espacio negativo".
 
-## 🚀 Características Principales
+## 📊 1. Inteligencia Estratégica (Reportes)
+*Centro de comando visual estilo Business Intelligence.*
+- **Modelado de Rendimiento**: Gráfica de área técnica que contrasta Ventas vs. Costos Operativos en tiempo real.
+- **Balance Experto Cero**: Análisis comparativo de "Día Concurrido" vs. "Día Normal" con dictamen senior sobre ROI y mermas.
+- **Master Audit .xlsx**: Generación automática de archivos Excel multioja (Ventas, Inventario, CRM) listos para Power BI.
+- **Salud de Inventario**: Indicadores visuales de precisión de auditoría y eficiencia de stock.
 
-### 🧠 1. Inteligencia Artificial "Cero" (Genkit + Gemini)
-- **Analista Híbrido**: Cruza automáticamente datos de inventario con ventas para optimizar el ROI.
-- **Consultoría Proactiva**: Sugiere cambios en el menú basados en el costo real de los insumos (Ingeniería de Menú).
-- **Asistente Conversacional**: Interfaz de chat para obtener métricas de negocio en tiempo real.
+## 🏠 2. Resumen Aurora (Dashboard)
+*Visión global e intuitiva de la operación.*
+- **KPIs Críticos**: Monitor de Ventas, Gastos registrados y Meta de ROI mensual.
+- **Flujo Semanal**: Visualización de tendencia de caja auditada.
+- **Tareas Pendientes**: Gestión de prioridades con selector de importancia.
+- **Cero Command**: Interfaz de comunicación directa para alertas de mantenimiento y fugas de capital.
 
-### 📊 2. Operaciones ERP (Gestión de Recursos)
-- **Inventario de Insumos**: Control de stock de materia prima con alertas de umbral crítico.
-- **Auditoría de Costos**: Valoración de inventario y monitoreo de márgenes operativos.
-- **Motor Excel**: Importación masiva de productos y exportación de reportes de auditoría en formato `.xlsx`.
+## 💳 3. Gestión de Ventas (POS)
+*Terminal de servicio simplificada y directa.*
+- **Control de Mesas**: Mapa de servicio para seguimiento de comandas activas.
+- **Carta Digital**: Navegación rápida por categorías con imágenes y precios dinámicos.
+- **Comanda de Precisión**: Gestión de cantidades, subtotales e impuestos automáticos.
+- **Inteligencia de Venta**: Recomendaciones de la IA para optimizar el ROI por pedido.
 
-### 🤝 3. Estrategia CRM (Gestión de Clientes)
-- **Captura en POS**: Registro de datos de clientes durante el proceso de pago.
-- **Fidelización Inteligente**: Seguimiento de hábitos de consumo y frecuencia de visita.
-- **Segmentación LTV**: Identificación automática de clientes VIP y sugerencias de retención.
+## 📦 4. Gestión de Insumos (ERP)
+*Control de activos, materia prima y egresos.*
+- **Carta de Ventas**: Administración de platos, precios y estatus de disponibilidad.
+- **Materia Prima**: Inventario técnico con SKU, stock real y costo promedio ponderado.
+- **Gastos y Compras**: Registro intuitivo de facturas por mantenimiento (lámparas, herramientas, reparaciones).
+- **Balance de Activos**: Integración de gastos de infraestructura en el cálculo del ROI del negocio.
 
-### 💳 4. Punto de Servicio (POS)
-- **Gestión de Mesas**: Mapa de servicio en tiempo real.
-- **Facturación Flexible**: Soporte para documentos fiscales y facturación electrónica.
-- **Sincronización con Cocina**: Flujo de comandas instantáneo hacia los módulos operativos.
+## 🧾 5. Control Fiscal e Invoices
+*Cumplimiento legal y auditoría documental.*
+- **Reportes X y Z**: Generación de cierres de caja y bloqueos de jornada fiscal con vista previa de impresión.
+- **Historial de Facturas**: Registro centralizado de documentos fiscales y electrónicos emitidos.
+- **Estado Fiscal**: Sincronización de datos para auditorías de la DGI/DIAN.
 
-## 🛠️ Stack Tecnológico
-- **Framework**: Next.js 15 (App Router).
-- **Backend**: Firebase (Firestore, Auth, Hosting).
-- **IA**: Genkit for AI (Google Gemini 2.0 Flash).
-- **UI/UX**: Tailwind CSS + ShadCN UI + Lucide Icons.
-- **Datos**: SheetJS (XLSX Processing).
+## 👥 6. Autoridad Personal (Team)
+*Gestión de seguridad y jerarquías.*
+- **White-list Enrollment**: Control de acceso exclusivo para correos de Gmail autorizados.
+- **Roles (RBAC)**: Permisos específicos para Admin, Meseros, Cajeros, Finanzas y Stock.
+- **Cero Security Audit**: Escaneo masivo de integridad para validar accesos y enviar memos de seguridad.
 
-## 🔐 Seguridad y Autoridad
-- **RBAC (Role-Based Access Control)**: Permisos específicos para Meseros, Cajeros, Administradores, Finanzas, Inventario y Soporte.
-- **White-list Enrollment**: Solo personal pre-autorizado por correo de Gmail puede acceder al sistema.
+## ⚙️ 7. Configuración y Perfil
+- **Ajustes Globales**: Datos legales, tasas de impuestos, divisas y umbrales de stock crítico.
+- **Inyección de Datos**: Carga masiva de carta e insumos vía Excel con pre-auditoría por IA.
+- **Mi Perfil**: Gestión de identidad corporativa y cambio autónomo de contraseña de acceso.
+
+---
+**Desarrollado por Umbral Cero — Tecnología de precisión.**
