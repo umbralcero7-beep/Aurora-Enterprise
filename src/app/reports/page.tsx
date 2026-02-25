@@ -4,26 +4,13 @@
 import { useState, useEffect } from "react"
 import { 
   DollarSign, 
-  Users, 
   Target,
   TrendingUp,
-  BrainCircuit,
-  ArrowRight,
   Send,
   Loader2,
   CheckCircle2,
-  FileSpreadsheet,
-  ArrowUpRight,
-  TrendingDown,
-  Scale,
-  BarChart3,
-  PieChart,
-  Bot,
-  Sparkles,
-  Search,
-  MessageSquare,
+  ArrowRight,
   ShieldCheck,
-  Zap,
   Terminal,
   WifiOff
 } from "lucide-react"
@@ -41,30 +28,28 @@ import {
   YAxis, 
   Tooltip, 
   Area,
-  AreaChart,
-  CartesianGrid
+  AreaChart
 } from "recharts"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { useRouter } from "next/navigation"
 import { useFirestore, useMemoFirebase, useUser, useDoc, useCollection } from "@/firebase"
-import { collection, query, where, getDocs, doc } from "firebase/firestore"
+import { collection, doc } from "firebase/firestore"
 import { generateExpertBalance, type ExpertBalanceOutput } from "@/ai/flows/expert-balance-report-flow"
-import { analyzeInventory, type InventoryAnalystOutput } from "@/ai/flows/inventory-analyst-flow"
+import { analyzeInventory } from "@/ai/flows/inventory-analyst-flow"
 import { cn, formatCurrencyDetailed } from "@/lib/utils"
 import * as XLSX from 'xlsx'
 import { useToast } from "@/hooks/use-toast"
 
 const performanceData = [
-  { name: "Lun", ventas: 0, costos: 0 },
-  { name: "Mar", ventas: 0, costos: 0 },
-  { name: "Mie", ventas: 0, costos: 0 },
-  { name: "Jue", ventas: 0, costos: 0 },
-  { name: "Vie", ventas: 0, costos: 0 },
-  { name: "Sab", ventas: 0, costos: 0 },
-  { name: "Dom", ventas: 0, costos: 0 },
+  { name: "Lun", ventas: 0 },
+  { name: "Mar", ventas: 0 },
+  { name: "Mie", ventas: 0 },
+  { name: "Jue", ventas: 0 },
+  { name: "Vie", ventas: 0 },
+  { name: "Sab", ventas: 0 },
+  { name: "Dom", ventas: 0 },
 ]
 
 interface Message {
@@ -73,7 +58,6 @@ interface Message {
 }
 
 export default function ReportsPage() {
-  const router = useRouter()
   const db = useFirestore()
   const { user } = useUser()
   const { toast } = useToast()
@@ -123,7 +107,7 @@ export default function ReportsPage() {
   }
 
   const handleDispatch = async () => {
-    if (!db || !isOnline) {
+    if (!isOnline) {
       toast({ variant: "destructive", title: "Sin Conexión", description: "Se requiere internet para el despacho BI." })
       return
     }
@@ -192,7 +176,7 @@ export default function ReportsPage() {
           { title: "Ventas Netas", value: "$ 0", icon: DollarSign, color: "text-primary" },
           { title: "ROI Proyectado", value: "0%", icon: Target, color: "text-secondary" },
           { title: "Ticket Promedio", value: "$ 0", icon: TrendingUp, color: "text-emerald-500" },
-          { title: "Salud ERP", value: "100%", icon: Scale, color: "text-blue-500" },
+          { title: "Salud ERP", value: "100%", icon: ShieldCheck, color: "text-blue-500" },
         ].map((stat, i) => (
           <Card key={i} className="rounded-[2rem] md:rounded-[2.5rem] border-slate-100 shadow-xl p-2 bg-slate-50/20">
             <CardHeader className="pb-2">

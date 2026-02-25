@@ -6,7 +6,6 @@ import {
   Search, 
   ShoppingCart, 
   Trash2, 
-  CreditCard, 
   Plus, 
   Minus, 
   UtensilsCrossed,
@@ -14,13 +13,7 @@ import {
   ChefHat,
   Loader2,
   BrainCircuit,
-  Zap,
-  ArrowUpRight,
-  UserCheck,
   User,
-  Smartphone,
-  Banknote,
-  CheckCircle2,
   MessageSquare,
   Printer,
   X,
@@ -40,7 +33,7 @@ import { Badge } from "@/components/ui/badge"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { useLanguage } from "@/context/language-context"
 import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase"
-import { collection, query, where, orderBy, addDoc, serverTimestamp } from "firebase/firestore"
+import { collection, query, where, orderBy, addDoc } from "firebase/firestore"
 import { useToast } from "@/hooks/use-toast"
 import { cn, formatCurrencyDetailed } from "@/lib/utils"
 import {
@@ -76,13 +69,11 @@ export default function POSPage() {
   
   const [searchTerm, setSearchTerm] = useState("")
   const [cart, setSearchCart] = useState<CartItem[]>([])
-  const [isBillingOpen, setIsBillingOpen] = useState(false)
   const [isKitchenPreviewOpen, setIsKitchenPreviewOpen] = useState(false)
   const [isFinishing, setIsFinishing] = useState(false)
   const [selectedTable, setSelectedTable] = useState<string | null>(null)
   const [activeCategory, setActiveCategory] = useState("Todos")
   const [selectedCustomer, setSelectedCustomer] = useState<any>(null)
-  const [paymentMethod, setPaymentMethod] = useState<string | null>(null)
   
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null)
   const [tempNote, setTempNote] = useState("")
@@ -186,39 +177,6 @@ export default function POSPage() {
       printWindow.close();
     }
   };
-
-  const handleFinishSale = async () => {
-    if (!db || !paymentMethod || cart.length === 0) return
-    setIsFinishing(true)
-    try {
-      await addDoc(collection(db, "invoices"), {
-        customerName: selectedCustomer?.name || "Consumidor Final",
-        customerTaxId: selectedCustomer?.id || "S/N",
-        items: cart,
-        total: total,
-        paymentMethod: paymentMethod,
-        timestamp: new Date().toISOString(),
-        venueId: "central",
-        registeredBy: user?.email || 'System'
-      })
-
-      toast({
-        title: "Venta Finalizada",
-        description: `Cobro por ${paymentMethod} registrado.`,
-      })
-      
-      setSearchCart([])
-      setPaymentMethod(null)
-      setSelectedTable(null)
-      setSelectedCustomer(null)
-      setIsBillingOpen(false)
-    } catch (error) {
-      console.error(error)
-      toast({ variant: "destructive", title: "Error en Cobro", description: "Fallo en la sincronización fiscal." })
-    } finally {
-      setIsFinishing(false)
-    }
-  }
 
   return (
     <div className="flex flex-col lg:flex-row h-full lg:h-[calc(100vh-64px)] bg-white font-body overflow-auto lg:overflow-hidden">
@@ -389,12 +347,9 @@ export default function POSPage() {
             <div className="flex justify-between text-[9px] text-slate-400 font-black tracking-widest uppercase"><span>Monto Estimado</span><span>{formatCurrencyDetailed(subtotal)}</span></div>
             <div className="flex justify-between text-3xl md:text-5xl font-black text-primary pt-6 border-t-4 border-primary/10 tracking-tighter"><span className="text-sm md:text-xl mt-1 md:mt-2 uppercase">Total</span><span>{formatCurrencyDetailed(total)}</span></div>
           </div>
-          <div className="grid grid-cols-2 gap-3 md:gap-4 w-full">
-            <Button variant="outline" className="h-14 md:h-16 border-slate-200 rounded-2xl font-black uppercase text-[9px] md:text-[10px] tracking-widest" disabled={cart.length === 0 || !selectedTable} onClick={handleSendToKitchen}>
-              <ChefHat className="mr-2 md:mr-3 h-4 w-4 md:h-5 md:h-5" /> Enviar Cocina
-            </Button>
-            <Button className="h-14 md:h-16 bg-secondary hover:bg-secondary/90 rounded-2xl font-black uppercase text-[9px] md:text-[10px] tracking-widest shadow-2xl shadow-secondary/20" disabled={cart.length === 0} onClick={() => setIsBillingOpen(true)}>
-              <CreditCard className="mr-2 md:mr-3 h-4 w-4 md:h-5 md:h-5" /> Cobrar Cuenta
+          <div className="w-full">
+            <Button className="w-full h-16 md:h-20 bg-primary hover:bg-primary/90 rounded-2xl font-black uppercase text-xs md:text-sm tracking-[0.2em] shadow-2xl shadow-primary/20" disabled={cart.length === 0 || !selectedTable} onClick={handleSendToKitchen}>
+              <ChefHat className="mr-3 h-6 w-6" /> Enviar a Cocina
             </Button>
           </div>
         </CardFooter>
@@ -491,58 +446,6 @@ export default function POSPage() {
             </Button>
             <Button className="flex-1 bg-primary h-14 rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20" onClick={handlePrint}>
               <Printer className="mr-2 h-4 w-4" /> Imprimir Ticket
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Checkout Dialog */}
-      <Dialog open={isBillingOpen} onOpenChange={setIsBillingOpen}>
-        <DialogContent className="max-w-[95vw] md:max-w-md rounded-[2.5rem] p-6 md:p-10 bg-white border-none shadow-2xl">
-          <DialogHeader className="mb-6 md:mb-8">
-            <DialogTitle className="text-xl md:text-2xl font-black uppercase tracking-tighter text-slate-900">Finalizar Ciclo de Mesa</DialogTitle>
-            <DialogDescription className="text-[10px] font-bold text-slate-400 italic">Selecciona el método para el registro fiscal.</DialogDescription>
-          </DialogHeader>
-          
-          <div className="space-y-8 md:space-y-10">
-            <div className="text-center py-6 md:py-8 bg-slate-50 rounded-[2rem] border border-slate-100">
-              <p className="text-[9px] font-black uppercase text-slate-400 tracking-[0.3em] mb-1">Total a Pagar</p>
-              <p className="text-3xl md:text-5xl font-black text-primary tracking-tighter">{formatCurrencyDetailed(total)}</p>
-            </div>
-
-            <div className="grid grid-cols-3 gap-3 md:gap-4">
-              {[
-                { id: "Efectivo", icon: Banknote, label: "Efectivo" },
-                { id: "Datafono", icon: CreditCard, label: "Datáfono" },
-                { id: "Nequi", icon: Smartphone, label: "Digital" }
-              ].map((method) => (
-                <button
-                  key={method.id}
-                  onClick={() => setPaymentMethod(method.id)}
-                  className={cn(
-                    "flex flex-col items-center justify-center gap-3 p-4 md:p-6 rounded-3xl border-2 transition-all duration-300",
-                    paymentMethod === method.id 
-                      ? "border-primary bg-primary/5 shadow-xl scale-105" 
-                      : "border-slate-100 bg-white hover:border-slate-200"
-                  )}
-                >
-                  <method.icon className={cn("h-6 w-6 md:h-8 md:w-8", paymentMethod === method.id ? "text-primary" : "text-slate-300")} />
-                  <span className={cn("text-[8px] md:text-[9px] font-black uppercase tracking-widest", paymentMethod === method.id ? "text-primary" : "text-slate-400")}>
-                    {method.label}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <DialogFooter className="mt-8 md:mt-10 flex flex-row gap-3">
-            <Button variant="ghost" onClick={() => setIsBillingOpen(false)} className="flex-1 h-12 md:h-14 rounded-2xl font-black text-[9px] uppercase tracking-widest">Volver</Button>
-            <Button 
-              className="flex-[2] h-12 md:h-14 bg-primary hover:bg-primary/90 text-white rounded-2xl font-black text-[9px] uppercase tracking-widest shadow-xl shadow-primary/20"
-              disabled={!paymentMethod || isFinishing}
-              onClick={handleFinishSale}
-            >
-              {isFinishing ? <Loader2 className="h-4 w-4 animate-spin" /> : "Confirmar Cobro"}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -3,8 +3,6 @@
 
 import { 
   Calculator, 
-  Info,
-  Layers,
   BarChart3,
   Scale,
   BrainCircuit,
@@ -24,7 +22,6 @@ import {
   TabsList, 
   TabsTrigger 
 } from "@/components/ui/tabs"
-import { Badge } from "@/components/ui/badge"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase"
 import { collection, query } from "firebase/firestore"
@@ -98,9 +95,9 @@ export default function CostsPage() {
             </CardHeader>
             <CardContent className="p-0">
               <Tabs defaultValue="fifo" className="space-y-10">
-                <TabsList className="bg-slate-100 p-1.5 rounded-[1.5rem] h-14 w-full grid grid-cols-3">
+                <TabsList className="bg-slate-100 p-1.5 rounded-[1.5rem] h-14 w-full grid grid-cols-3 border border-slate-100">
                   {["FIFO (PEPS)", "LIFO (UEPS)", "P. PONDERADO"].map((v, i) => (
-                    <TabsTrigger key={i} value={v.split(' ')[0].toLowerCase()} className="rounded-[1rem] font-black text-[10px] uppercase tracking-widest">
+                    <TabsTrigger key={i} value={v.split(' ')[0].toLowerCase()} className="rounded-[1rem] font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:shadow-sm">
                       {v}
                     </TabsTrigger>
                   ))}

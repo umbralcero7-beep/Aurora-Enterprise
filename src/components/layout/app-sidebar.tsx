@@ -4,7 +4,6 @@
 import * as React from "react"
 import {
   LayoutDashboard,
-  ShoppingCart,
   Clock,
   Receipt,
   FileText,
@@ -12,10 +11,8 @@ import {
   Settings,
   LogOut,
   Languages,
-  ShieldCheck,
   Package,
   TrendingUp,
-  MapPin,
   ChevronDown,
   Heart,
   Puzzle,
@@ -49,9 +46,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Logo } from "@/components/ui/logo"
-import { Switch } from "@/components/ui/switch"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 
@@ -217,9 +213,9 @@ export function AppSidebar() {
         <div className="flex flex-col gap-4 group-data-[collapsible=icon]:hidden">
           <div className="flex items-center justify-between px-2">
             <div className="flex items-center gap-2">
-              <RefreshCw className={cn("h-3.5 w-3.5", isOnline ? "text-emerald-500" : "text-orange-500")} />
-              <span className="text-[8px] md:text-[9px] font-black uppercase tracking-widest text-slate-500">
-                {isOnline ? "Cloud Sync" : "Offline"}
+              <RefreshCw className={cn("h-4 w-4", isOnline ? "text-emerald-500 animate-spin-slow" : "text-orange-500")} />
+              <span className="text-[9px] font-black uppercase tracking-widest text-slate-500">
+                {isOnline ? "Cloud Sync" : "Modo Offline"}
               </span>
             </div>
             <div className="flex items-center gap-2">

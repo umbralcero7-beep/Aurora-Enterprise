@@ -11,14 +11,10 @@ import {
   TrendingUp,
   Activity,
   Target,
-  Zap,
-  ArrowUpRight,
   Receipt,
   LayoutDashboard,
   Sparkles,
   ArrowRight,
-  CheckCircle2,
-  Puzzle,
   RefreshCw,
   ClipboardList
 } from "lucide-react"
@@ -200,7 +196,7 @@ export default function Dashboard() {
           <Card className="shadow-2xl shadow-slate-200/20 border-slate-100 rounded-[2rem] p-10 bg-white">
             <CardHeader className="pt-0 px-0 pb-8 border-b border-slate-50 flex flex-row justify-between items-center">
               <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter">Prioridades de Sede</CardTitle>
-              <Puzzle className="h-5 w-5 text-slate-200" />
+              <Package className="h-5 w-5 text-slate-200" />
             </CardHeader>
             <CardContent className="space-y-6 px-0 pt-8">
               {[
