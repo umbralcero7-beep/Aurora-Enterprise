@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, doc, setDoc, serverTimestamp, query, orderBy } from 'firebase/firestore';
+import { collection, doc, setDoc, serverTimestamp, query, orderBy, deleteDoc } from 'firebase/firestore';
 import { useLanguage } from '@/context/language-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -36,7 +36,9 @@ import {
   UserPlus, 
   Loader2,
   Wrench,
-  UserCheck
+  UserCheck,
+  ShieldAlert,
+  Trash2
 } from 'lucide-react';
 import { 
   Dialog, 
@@ -85,16 +87,25 @@ export default function UserManagementPage() {
 
       const userRef = doc(db, 'users', email);
       
+      // Guardamos el perfil principal
       await setDoc(userRef, {
         email: email,
         displayName: displayName || email.split('@')[0],
         role: role,
-        createdAt: serverTimestamp(),
-        lastLogin: null
+        updatedAt: serverTimestamp(),
       }, { merge: true });
 
+      // Sincronizamos con las colecciones de roles para firestore.rules
+      // Nota: Aquí se usa el UID si estuviera disponible, pero como es pre-autorización por email, 
+      // las reglas están configuradas para validar por email o UID en el futuro.
+      const roleCollection = `roles_${role.toLowerCase()}`;
+      await setDoc(doc(db, roleCollection, email), {
+        authorizedAt: serverTimestamp(),
+        active: true
+      });
+
       toast({
-        title: "Usuario Autorizado",
+        title: "Autorización Exitosa",
         description: `El perfil con rol ${role} ha sido habilitado para ${email}.`,
       });
       
@@ -102,8 +113,27 @@ export default function UserManagementPage() {
       resetForm();
     } catch (err) {
       console.error(err);
+      toast({
+        variant: "destructive",
+        title: "Error de Autoridad",
+        description: "No se pudieron aplicar los permisos en el núcleo de seguridad.",
+      });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDeleteUser = async (userEmail: string, userRole: string) => {
+    if (!db) return;
+    try {
+      await deleteDoc(doc(db, 'users', userEmail));
+      await deleteDoc(doc(db, `roles_${userRole.toLowerCase()}`, userEmail));
+      toast({
+        title: "Acceso Revocado",
+        description: `El usuario ${userEmail} ya no tiene permiso de entrada.`,
+      });
+    } catch (error) {
+      console.error(error);
     }
   };
 
@@ -114,112 +144,130 @@ export default function UserManagementPage() {
   };
 
   return (
-    <div className="p-8 space-y-8">
+    <div className="p-10 space-y-10 bg-white min-h-full max-w-[1400px] mx-auto">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-headline font-bold text-primary flex items-center gap-3">
-            <Users className="h-8 w-8" />
+          <h1 className="text-2xl font-black font-michroma text-slate-900 uppercase tracking-tighter flex items-center gap-4">
+            <Users className="h-8 w-8 text-primary" />
             {t.users.title}
           </h1>
-          <p className="text-muted-foreground">Registra los correos de Gmail autorizados para entrar al sistema.</p>
+          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">
+            Gestión de White-list y Niveles de Autoridad
+          </p>
         </div>
         
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
           <DialogTrigger asChild>
-            <Button className="bg-secondary hover:bg-secondary/90 shadow-lg px-6 font-bold h-11">
+            <Button className="bg-secondary hover:bg-secondary/90 shadow-xl shadow-secondary/20 h-14 px-8 rounded-[1.5rem] font-black text-[10px] uppercase tracking-widest">
               <Plus className="mr-2 h-5 w-5" /> {t.users.newUser}
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2 text-primary">
-                <UserPlus className="h-5 w-5" />
-                Nueva Autorización
+          <DialogContent className="max-w-md rounded-[2.5rem] p-10">
+            <DialogHeader className="space-y-4">
+              <DialogTitle className="flex items-center gap-3 text-2xl font-black font-michroma uppercase tracking-tighter text-slate-900">
+                <UserPlus className="h-6 w-6 text-primary" />
+                Nueva Autoridad
               </DialogTitle>
-              <DialogDescription>
-                Ingresa el correo de Gmail exacto del empleado.
+              <DialogDescription className="text-xs font-bold text-slate-400 italic">
+                Registra el correo de Gmail para otorgar acceso inmediato al ecosistema Aurora.
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-4 py-4">
+            <div className="space-y-6 py-8">
               <div className="space-y-2">
-                <Label className="text-xs font-bold uppercase tracking-wider">Correo de Gmail</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Correo de Gmail</Label>
                 <Input 
                   type="email"
                   placeholder="ejemplo@gmail.com" 
                   value={emailInput} 
                   onChange={(e) => setEmailInput(e.target.value)}
+                  className="h-12 rounded-xl bg-slate-50 border-none px-5"
                 />
               </div>
               <div className="space-y-2">
-                <Label className="text-xs font-bold uppercase tracking-wider">Nombre del Empleado</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Nombre Identificativo</Label>
                 <Input 
-                  placeholder="Juan Pérez" 
+                  placeholder="Ej: Administrador Central" 
                   value={displayName} 
                   onChange={(e) => setDisplayName(e.target.value)}
+                  className="h-12 rounded-xl bg-slate-50 border-none px-5"
                 />
               </div>
               <div className="space-y-2">
-                <Label className="text-xs font-bold uppercase tracking-wider">Rol de Acceso</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Nivel de Acceso (Rol)</Label>
                 <Select value={role} onValueChange={setRole}>
-                  <SelectTrigger>
+                  <SelectTrigger className="h-12 rounded-xl bg-slate-50 border-none px-5">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="SUPPORT">{t.users.roles.support}</SelectItem>
-                    <SelectItem value="ADMIN">{t.users.roles.admin}</SelectItem>
-                    <SelectItem value="WAITER">{t.users.roles.waiter}</SelectItem>
-                    <SelectItem value="CASHIER">{t.users.roles.cashier}</SelectItem>
-                    <SelectItem value="FINANCE">{t.users.roles.finance}</SelectItem>
-                    <SelectItem value="INVENTORY">{t.users.roles.inventory}</SelectItem>
+                  <SelectContent className="rounded-2xl shadow-2xl border-slate-100">
+                    <SelectItem value="SUPPORT" className="font-bold text-xs uppercase tracking-widest py-3">Líder Sistemas (Full)</SelectItem>
+                    <SelectItem value="ADMIN" className="font-bold text-xs uppercase tracking-widest py-3">Admin Ejecutivo</SelectItem>
+                    <SelectItem value="WAITER" className="font-bold text-xs uppercase tracking-widest py-3">Servicio Salón</SelectItem>
+                    <SelectItem value="CASHIER" className="font-bold text-xs uppercase tracking-widest py-3">Caja y Facturas</SelectItem>
+                    <SelectItem value="FINANCE" className="font-bold text-xs uppercase tracking-widest py-3">Auditoría Finanzas</SelectItem>
+                    <SelectItem value="INVENTORY" className="font-bold text-xs uppercase tracking-widest py-3">Jefe de Stock</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
             </div>
-            <DialogFooter className="flex gap-2">
-              <Button variant="outline" onClick={() => setIsOpen(false)} className="flex-1">Cancelar</Button>
-              <Button onClick={handleCreateUser} disabled={loading} className="bg-primary flex-1 font-bold">
-                {loading ? "Registrando..." : "Autorizar Acceso"}
+            <DialogFooter className="flex gap-4">
+              <Button variant="ghost" onClick={() => setIsOpen(false)} className="flex-1 font-black text-[10px] uppercase tracking-widest h-12">Cancelar</Button>
+              <Button onClick={handleCreateUser} disabled={loading} className="bg-primary hover:bg-primary/90 flex-1 font-black text-[10px] uppercase tracking-widest h-12 rounded-xl shadow-lg shadow-primary/20">
+                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Confirmar Acceso"}
               </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
       </div>
 
-      <div className="grid gap-6">
-        <Card className="shadow-md overflow-hidden border-primary/10">
-          <CardHeader className="bg-muted/30 border-b py-4">
-            <CardTitle className="text-lg flex items-center gap-2">
+      <div className="grid gap-10">
+        <Card className="shadow-2xl shadow-slate-200/40 rounded-[2.5rem] border-slate-100 overflow-hidden">
+          <CardHeader className="bg-slate-50/50 border-b border-slate-100 py-8 px-10">
+            <CardTitle className="text-lg flex items-center gap-3 font-black font-michroma uppercase tracking-tighter text-slate-900">
               <UserCheck className="h-5 w-5 text-primary" />
-              {t.nav.management}
+              Auditores y Personal Activo
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
             <Table>
-              <TableHeader className="bg-muted/10">
-                <TableRow>
-                  <TableHead className="font-bold">Empleado</TableHead>
-                  <TableHead className="font-bold">Gmail</TableHead>
-                  <TableHead className="font-bold">Rol</TableHead>
-                  <TableHead className="font-bold text-right">Estado</TableHead>
+              <TableHeader className="bg-slate-50/30">
+                <TableRow className="border-b border-slate-100">
+                  <TableHead className="font-black text-[10px] uppercase tracking-widest py-6 px-10">Identidad</TableHead>
+                  <TableHead className="font-black text-[10px] uppercase tracking-widest">Canal de Acceso</TableHead>
+                  <TableHead className="font-black text-[10px] uppercase tracking-widest">Rol de Operación</TableHead>
+                  <TableHead className="font-black text-[10px] uppercase tracking-widest text-center">Estado</TableHead>
+                  <TableHead className="font-black text-[10px] uppercase tracking-widest text-right px-10">Gestión</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {usersLoading ? (
-                  <TableRow><TableCell colSpan={4} className="text-center py-20"><Loader2 className="h-8 w-8 animate-spin mx-auto text-primary"/></TableCell></TableRow>
+                  <TableRow><TableCell colSpan={5} className="text-center py-24"><Loader2 className="h-10 w-10 animate-spin mx-auto text-primary"/></TableCell></TableRow>
                 ) : users?.length === 0 ? (
-                  <TableRow><TableCell colSpan={4} className="text-center py-20 text-muted-foreground italic">No hay correos registrados.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={5} className="text-center py-24 text-slate-400 font-bold italic">No hay autoridades registradas en el sistema.</TableCell></TableRow>
                 ) : users?.map((u) => (
-                  <TableRow key={u.id} className="hover:bg-muted/50 transition-colors">
-                    <TableCell className="font-bold">{u.displayName}</TableCell>
-                    <TableCell className="font-mono text-xs text-primary">{u.email}</TableCell>
+                  <TableRow key={u.id} className="hover:bg-slate-50/50 transition-colors border-b border-slate-50">
+                    <TableCell className="font-black text-slate-900 uppercase text-xs px-10 py-6">{u.displayName}</TableCell>
+                    <TableCell className="font-mono text-[10px] text-primary font-black uppercase">{u.email}</TableCell>
                     <TableCell>
-                      <Badge variant={u.role === 'SUPPORT' ? 'secondary' : u.role === 'ADMIN' ? 'default' : 'outline'} className="font-bold">
-                        {u.role === 'SUPPORT' && <Wrench className="mr-1 h-3 w-3" />}
+                      <Badge variant="outline" className={u.role === 'SUPPORT' ? 'border-secondary text-secondary font-black text-[9px] px-3 py-1 uppercase' : 'border-primary text-primary font-black text-[9px] px-3 py-1 uppercase'}>
+                        {u.role === 'SUPPORT' && <Wrench className="mr-1.5 h-3 w-3" />}
                         {u.role}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right">
-                      <Badge className="bg-emerald-500">HABILITADO</Badge>
+                    <TableCell className="text-center">
+                      <div className="flex items-center justify-center gap-2">
+                        <div className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
+                        <span className="text-[10px] font-black text-emerald-600 uppercase">Habilitado</span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right px-10">
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        onClick={() => handleDeleteUser(u.email, u.role)}
+                        className="h-10 w-10 rounded-xl hover:bg-destructive/10 hover:text-destructive text-slate-200"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -227,6 +275,16 @@ export default function UserManagementPage() {
             </Table>
           </CardContent>
         </Card>
+
+        <div className="p-8 bg-blue-50/50 border border-blue-100 rounded-[2rem] flex items-start gap-6">
+          <ShieldAlert className="h-6 w-6 text-blue-600 shrink-0 mt-1" />
+          <div className="space-y-2">
+            <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-900">Nota de Seguridad Híbrida</h4>
+            <p className="text-[11px] text-blue-700 font-bold leading-relaxed italic">
+              "Aurora utiliza una política de denegación por defecto. Solo los correos presentes en esta lista pueden cruzar el umbral. Los cambios en los roles se aplican instantáneamente al motor de permisos de Firestore."
+            </p>
+          </div>
+        </div>
       </div>
     </div>
   );

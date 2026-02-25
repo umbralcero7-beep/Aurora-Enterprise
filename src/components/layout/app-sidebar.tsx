@@ -15,7 +15,8 @@ import {
   Languages,
   Wrench,
   ShieldCheck,
-  Zap
+  Package,
+  TrendingUp
 } from "lucide-react"
 
 import {
@@ -42,7 +43,6 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Logo } from "@/components/ui/logo"
 import { Switch } from "@/components/ui/switch"
-import { Label } from "@/components/ui/label"
 
 export function AppSidebar() {
   const pathname = usePathname()
@@ -70,18 +70,16 @@ export function AppSidebar() {
     }
   }
 
-  const canAccess = (roles: string[]) => roles.includes(role) || role === 'SUPPORT';
-
+  // Definición estricta de permisos por módulo
   const navigation = [
     {
       title: t.nav.reports,
       url: "/reports",
-      icon: Home,
+      icon: TrendingUp,
       roles: ['ADMIN', 'SUPPORT', 'FINANCE']
     },
     {
       title: t.nav.dashboard,
-      subtitle: "Vista General",
       url: "/",
       icon: LayoutDashboard,
       roles: ['ADMIN', 'SUPPORT', 'FINANCE', 'INVENTORY']
@@ -94,10 +92,15 @@ export function AppSidebar() {
     },
     {
       title: t.nav.orders,
-      subtitle: "Comandas",
       url: "/orders",
       icon: Clock,
       roles: ['ADMIN', 'WAITER', 'SUPPORT']
+    },
+    {
+      title: t.nav.products, // Insumos ERP
+      url: "/inventory",
+      icon: Package,
+      roles: ['ADMIN', 'SUPPORT', 'INVENTORY']
     },
     {
       title: t.nav.invoices,
@@ -113,7 +116,6 @@ export function AppSidebar() {
     },
     {
       title: t.nav.users,
-      subtitle: "Autoridad",
       url: "/settings/users",
       icon: Users,
       roles: ['ADMIN', 'SUPPORT']
@@ -126,6 +128,7 @@ export function AppSidebar() {
     },
   ]
 
+  const canAccess = (allowedRoles: string[]) => allowedRoles.includes(role) || role === 'SUPPORT';
   const filteredNavigation = navigation.filter(item => canAccess(item.roles))
 
   return (
@@ -133,27 +136,20 @@ export function AppSidebar() {
       <SidebarHeader className="h-24 flex items-center px-6 border-b border-slate-50">
         <Logo className="scale-90" />
       </SidebarHeader>
-      <SidebarContent className="px-2 pt-4">
+      <SidebarContent className="px-2 pt-6">
         <SidebarGroup>
-          <SidebarMenu className="gap-1">
+          <SidebarMenu className="gap-2">
             {filteredNavigation.map((item) => (
               <SidebarMenuItem key={item.title}>
                 <SidebarMenuButton 
                   asChild 
                   tooltip={item.title}
                   isActive={pathname === item.url}
-                  className="data-[active=true]:bg-slate-50 data-[active=true]:text-primary font-medium h-12 rounded-xl transition-all"
+                  className="data-[active=true]:bg-primary/5 data-[active=true]:text-primary font-bold h-12 rounded-2xl transition-all"
                 >
-                  <Link href={item.url} className="flex items-center gap-3">
-                    <item.icon className={pathname === item.url ? "text-primary stroke-[2.5px]" : "text-slate-400 stroke-[2px]"} />
-                    <div className="flex flex-col leading-tight">
-                      <span className="text-sm font-bold">{item.title}</span>
-                      {item.subtitle && (
-                        <span className="text-[10px] text-slate-400 font-medium">
-                          {item.subtitle}
-                        </span>
-                      )}
-                    </div>
+                  <Link href={item.url} className="flex items-center gap-4 px-4">
+                    <item.icon className={pathname === item.url ? "text-primary stroke-[2.5px] h-5 w-5" : "text-slate-400 stroke-[2px] h-5 w-5"} />
+                    <span className="text-xs uppercase tracking-widest">{item.title}</span>
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>
@@ -161,57 +157,52 @@ export function AppSidebar() {
           </SidebarMenu>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter className="border-t border-slate-50 p-6 space-y-6">
+      <SidebarFooter className="border-t border-slate-50 p-6 space-y-6 bg-slate-50/30">
         <div className="flex flex-col gap-4">
           <div className="flex items-center justify-between px-2">
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-primary" />
-              <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">{t.common.stayConnected}</span>
+              <span className="text-[9px] font-black uppercase tracking-widest text-slate-500">Sesión Persistente</span>
             </div>
             <Switch defaultChecked className="scale-75 data-[state=checked]:bg-primary" />
-          </div>
-          
-          <div className="bg-slate-50 p-3 rounded-2xl border border-slate-100 flex items-center gap-3">
-             <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-             <span className="text-[9px] font-black uppercase tracking-widest text-emerald-600">Conexión Segura</span>
           </div>
         </div>
 
         <SidebarMenu>
           <SidebarMenuItem>
-            <div className="flex items-center gap-3 p-2 group-data-[collapsible=icon]:hidden">
+            <div className="flex items-center gap-3 p-2 bg-white rounded-2xl border border-slate-100 shadow-sm group-data-[collapsible=icon]:hidden">
               <Avatar className="h-10 w-10 border-2 border-white shadow-sm ring-1 ring-slate-100">
                 <AvatarImage src={user?.photoURL || ''} />
-                <AvatarFallback className={`${role === 'SUPPORT' ? 'bg-indigo-600' : 'bg-primary'} text-white text-xs font-bold`}>
-                  {role === 'SUPPORT' ? <Wrench className="h-4 w-4" /> : (user?.displayName?.charAt(0).toUpperCase() || 'U')}
+                <AvatarFallback className={`${role === 'SUPPORT' ? 'bg-secondary' : 'bg-primary'} text-white text-xs font-black uppercase`}>
+                  {user?.displayName?.charAt(0).toUpperCase() || 'U'}
                 </AvatarFallback>
               </Avatar>
               <div className="flex flex-col overflow-hidden">
-                <span className="text-sm font-bold truncate text-slate-900">{user?.displayName || "Usuario"}</span>
-                <span className="text-[10px] uppercase font-black tracking-widest text-slate-400">
+                <span className="text-xs font-black truncate text-slate-900 uppercase tracking-tighter">{user?.displayName || "Usuario"}</span>
+                <span className="text-[9px] uppercase font-bold text-slate-400">
                   {role}
                 </span>
               </div>
             </div>
           </SidebarMenuItem>
-          <SidebarMenuItem>
+          <SidebarMenuItem className="mt-4">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <SidebarMenuButton tooltip="Idioma" className="font-medium text-slate-600">
-                  <Languages className="h-4 w-4 text-slate-400" />
+                <SidebarMenuButton tooltip="Idioma" className="font-black text-[10px] uppercase tracking-widest text-slate-500 hover:bg-white">
+                  <Languages className="h-4 w-4" />
                   <span>{language === 'en' ? 'English' : 'Español'}</span>
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="w-48 rounded-xl shadow-xl">
-                <DropdownMenuItem onClick={() => setLanguage('en')} className="font-medium">English</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setLanguage('es')} className="font-medium">Español</DropdownMenuItem>
+              <DropdownMenuContent align="start" className="w-48 rounded-[1.5rem] shadow-2xl border-slate-100 p-2">
+                <DropdownMenuItem onClick={() => setLanguage('en')} className="font-bold text-xs rounded-xl py-2 cursor-pointer">English</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setLanguage('es')} className="font-bold text-xs rounded-xl py-2 cursor-pointer">Español</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <SidebarMenuButton tooltip="Salir" onClick={handleLogout} className="text-slate-500 hover:bg-slate-50 hover:text-destructive">
+            <SidebarMenuButton tooltip="Salir" onClick={handleLogout} className="text-slate-400 hover:bg-destructive/5 hover:text-destructive font-black text-[10px] uppercase tracking-widest transition-colors">
               <LogOut className="h-4 w-4" />
-              <span className="font-bold text-xs">Cerrar Sesión</span>
+              <span>Cerrar Sesión</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
