@@ -24,7 +24,8 @@ import {
   ClipboardList,
   Globe,
   ShieldCheck,
-  ShoppingCart
+  ShoppingCart,
+  Bell
 } from "lucide-react"
 
 import {
@@ -40,8 +41,8 @@ import {
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useLanguage } from "@/context/language-context"
-import { useAuth, useUser, useDoc, useFirestore, useMemoFirebase } from "@/firebase"
-import { doc } from "firebase/firestore"
+import { useAuth, useUser, useDoc, useFirestore, useMemoFirebase, useCollection } from "@/firebase"
+import { doc, collection, query, where, limit, orderBy } from "firebase/firestore"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -86,8 +87,25 @@ export function AppSidebar() {
   const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
   const role = profile?.role || (isSuperUser ? 'SUPPORT' : 'WAITER');
   const isSupport = role === 'SUPPORT' || isSuperUser;
+  const businessId = profile?.businessId || (isSuperUser ? 'matu' : null);
   
   const venue = isSupport ? "Aurora Global HQ" : (profile?.assignedVenue || "Aurora Sede Central");
+
+  // Notification Listener
+  const notificationsRef = useMemoFirebase(() => {
+    if (!db || !businessId) return null
+    if (isSupport) return query(collection(db, "notifications"), where("status", "==", "unread"), limit(5))
+    return query(
+      collection(db, "notifications"), 
+      where("businessId", "==", businessId),
+      where("status", "==", "unread"),
+      orderBy("createdAt", "desc"),
+      limit(5)
+    )
+  }, [db, businessId, isSupport])
+
+  const { data: unreadNotifications } = useCollection(notificationsRef)
+  const hasNotifications = unreadNotifications && unreadNotifications.length > 0
 
   const handleLogout = async () => {
     if (auth) {
@@ -113,7 +131,8 @@ export function AppSidebar() {
       title: t.nav.waiterOrders,
       url: "/pos?tab=menu",
       icon: ShoppingCart,
-      roles: ['ADMIN', 'WAITER', 'SUPPORT']
+      roles: ['ADMIN', 'WAITER', 'SUPPORT'],
+      alert: hasNotifications
     },
     {
       title: t.nav.pos,
@@ -187,7 +206,7 @@ export function AppSidebar() {
       icon: Settings,
       roles: ['ADMIN', 'SUPPORT']
     },
-  ], [t, role])
+  ], [t, role, hasNotifications])
 
   const filteredNavigation = React.useMemo(() => 
     navigation.filter(item => item.roles.includes(role)),
@@ -219,10 +238,15 @@ export function AppSidebar() {
                     asChild 
                     tooltip={item.title}
                     isActive={isActive}
-                    className="data-[active=true]:bg-primary/5 data-[active=true]:text-primary font-bold h-10 md:h-12 rounded-xl md:rounded-2xl transition-all"
+                    className="data-[active=true]:bg-primary/5 data-[active=true]:text-primary font-bold h-10 md:h-12 rounded-xl md:rounded-2xl transition-all relative"
                   >
                     <Link href={item.url} className="flex items-center gap-3 md:gap-4 px-3 md:px-4">
-                      <item.icon className={isActive ? "text-primary stroke-[2.5px] h-4 w-4 md:h-5 md:w-5" : "text-slate-400 stroke-[2px] h-4 w-4 md:h-5 md:w-5"} />
+                      <div className="relative">
+                        <item.icon className={isActive ? "text-primary stroke-[2.5px] h-4 w-4 md:h-5 md:w-5" : "text-slate-400 stroke-[2px] h-4 w-4 md:h-5 md:w-5"} />
+                        {item.alert && (
+                          <span className="absolute -top-1 -right-1 h-2 w-2 bg-destructive rounded-full animate-pulse" />
+                        )}
+                      </div>
                       <span className="text-[10px] md:text-xs uppercase tracking-widest font-bold group-data-[collapsible=icon]:hidden">{item.title}</span>
                     </Link>
                   </SidebarMenuButton>

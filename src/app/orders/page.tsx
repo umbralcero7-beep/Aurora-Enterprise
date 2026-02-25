@@ -11,7 +11,8 @@ import {
   MessageSquare,
   CheckCircle2,
   User,
-  ShieldCheck
+  ShieldCheck,
+  Bell
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -26,7 +27,7 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from "@/firebase"
-import { collection, query, orderBy, updateDoc, doc, where } from "firebase/firestore"
+import { collection, query, orderBy, updateDoc, doc, where, addDoc } from "firebase/firestore"
 import { useLanguage } from "@/context/language-context"
 import { formatDistanceToNow } from "date-fns"
 import { es, enUS } from "date-fns/locale"
@@ -52,6 +53,7 @@ export default function OrdersPage() {
 
   const isSupport = profile?.role === 'SUPPORT' || isSuperUser;
   const effectiveBusinessId = profile?.businessId || (isSuperUser ? 'matu' : null);
+  const effectiveVenueName = profile?.assignedVenue || 'Sede Central';
 
   const ordersRef = useMemoFirebase(() => {
     if (!db) return null
@@ -72,11 +74,30 @@ export default function OrdersPage() {
     order.waiterName?.toLowerCase().includes(searchTerm.toLowerCase())
   ) || []
 
-  const markAsServed = async (orderId: string) => {
-    if (!db) return
+  const updateOrderStatus = async (order: any) => {
+    if (!db || !effectiveBusinessId) return
+    
+    let newStatus = "Preparing"
+    if (order.status === "Preparing") newStatus = "Ready"
+    if (order.status === "Ready" || order.status === "Closed") return
+
     try {
-      await updateDoc(doc(db, "orders", orderId), { status: "Pending" })
-      toast({ title: "En Marcha", description: "Cocinando pedido." })
+      await updateDoc(doc(db, "orders", order.id), { status: newStatus })
+      
+      if (newStatus === "Ready") {
+        await addDoc(collection(db, "notifications"), {
+          businessId: effectiveBusinessId,
+          type: 'ORDER_READY',
+          message: `¡Mesa #${order.tableNumber} está lista!`,
+          tableNumber: order.tableNumber,
+          status: 'unread',
+          createdAt: new Date().toISOString(),
+          assignedVenue: order.assignedVenue || effectiveVenueName
+        })
+        toast({ title: "Notificación Enviada", description: `El mesero ha sido alertado sobre la Mesa ${order.tableNumber}.` })
+      } else {
+        toast({ title: "En Marcha", description: "El pedido ha entrado en fase de preparación." })
+      }
     } catch (error) {
       console.error(error)
     }
@@ -143,9 +164,10 @@ export default function OrdersPage() {
                       </div>
                     </div>
                     <Badge className={cn("border-none rounded-full font-black text-[8px] uppercase px-3 py-1", 
-                      order.status === 'Open' ? "bg-orange-500 text-white" : "bg-emerald-500 text-white"
+                      order.status === 'Open' ? "bg-orange-500 text-white" : 
+                      order.status === 'Preparing' ? "bg-blue-500 text-white" : "bg-emerald-500 text-white"
                     )}>
-                      {order.status === 'Open' ? 'NUEVA' : 'LISTA'}
+                      {order.status === 'Open' ? 'NUEVA' : order.status === 'Preparing' ? 'COCINANDO' : 'LISTA'}
                     </Badge>
                   </div>
                 </CardHeader>
@@ -169,11 +191,16 @@ export default function OrdersPage() {
                 </CardContent>
                 <CardFooter className="border-t border-slate-50 bg-slate-50/20 p-8">
                   <Button 
-                    className="w-full h-12 rounded-xl bg-slate-900 hover:bg-slate-800 font-black text-[9px] uppercase tracking-widest shadow-lg"
-                    onClick={() => markAsServed(order.id)}
-                    disabled={order.status !== 'Open'}
+                    className={cn(
+                      "w-full h-12 rounded-xl font-black text-[9px] uppercase tracking-widest shadow-lg transition-all",
+                      order.status === 'Open' ? "bg-slate-900 hover:bg-slate-800" : 
+                      order.status === 'Preparing' ? "bg-emerald-600 hover:bg-emerald-700" : "bg-slate-100 text-slate-400"
+                    )}
+                    onClick={() => updateOrderStatus(order)}
+                    disabled={order.status === 'Ready' || order.status === 'Closed'}
                   >
-                    {order.status === 'Open' ? 'Marcar en Preparación' : 'Orden Lista'}
+                    {order.status === 'Open' ? 'Marcar en Preparación' : 
+                     order.status === 'Preparing' ? 'Marcar como Lista' : 'Orden Lista'}
                   </Button>
                 </CardFooter>
               </Card>
