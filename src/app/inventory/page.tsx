@@ -34,7 +34,7 @@ import { useCollection, useFirestore, useMemoFirebase } from "@/firebase"
 import { collection, query, orderBy } from "firebase/firestore"
 import { useLanguage } from "@/context/language-context"
 import { useRouter } from "next/navigation"
-import { cn } from "@/lib/utils"
+import { cn, formatCurrencyDetailed } from "@/lib/utils"
 
 export default function InventoryPage() {
   const { t } = useLanguage()
@@ -133,7 +133,7 @@ export default function InventoryPage() {
                         </TableCell>
                         <TableCell className="font-bold text-slate-900">{item.name}</TableCell>
                         <TableCell><Badge variant="outline" className="rounded-full border-slate-200 text-slate-500 font-bold uppercase text-[9px]">{item.category}</Badge></TableCell>
-                        <TableCell className="text-right font-black text-primary text-base">${Number(item.price).toFixed(2)}</TableCell>
+                        <TableCell className="text-right font-black text-primary text-base">{formatCurrencyDetailed(Number(item.price))}</TableCell>
                         <TableCell className="text-center">
                           <Badge className={cn("rounded-full font-black text-[9px] uppercase px-3 py-1", item.available ? "bg-emerald-500 text-white" : "bg-slate-200 text-slate-500")}>{item.available ? "Disponible" : "Agotado"}</Badge>
                         </TableCell>
@@ -170,7 +170,7 @@ export default function InventoryPage() {
                         <TableCell className="font-mono text-[10px] font-black text-primary uppercase">{p.sku}</TableCell>
                         <TableCell className="font-bold">{p.name}</TableCell>
                         <TableCell className="text-right font-black">{p.stock}</TableCell>
-                        <TableCell className="text-right font-black text-secondary">${Number(p.price).toFixed(2)}</TableCell>
+                        <TableCell className="text-right font-black text-secondary">{formatCurrencyDetailed(Number(p.price))}</TableCell>
                         <TableCell className="font-bold text-[10px] uppercase text-slate-400">{p.unit}</TableCell>
                         <TableCell className="text-right"><Button variant="ghost" size="icon" className="rounded-full"><MoreVertical className="h-4 w-4" /></Button></TableCell>
                       </TableRow>

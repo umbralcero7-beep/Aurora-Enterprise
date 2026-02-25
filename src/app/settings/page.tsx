@@ -68,7 +68,7 @@ export default function SettingsPage() {
     businessName: '',
     taxId: '',
     address: '',
-    currency: 'USD',
+    currency: 'COP',
     taxRate: 15,
     lowStockThreshold: 10,
     defaultInvoiceType: 'Fiscal'
@@ -96,15 +96,13 @@ export default function SettingsPage() {
         Categoría: "HAMBURGUESAS", 
         Producto: "Sencilla", 
         Descripción: "Lechuga, Tomate, Cebolla, Papa fosforo, Carne artesanal, Queso y Tocineta", 
-        "Precio 1": 18000,
-        "Precio 2": 21000
+        "Precio 1": "18.000,00",
       },
       { 
         Categoría: "BEBIDAS", 
         Producto: "Gaseosa x 350 ml", 
         Descripción: "Gaseosa presentación personal", 
-        "Precio 1": 3500,
-        "Precio 2": null
+        "Precio 1": "3.500,00",
       },
     ];
 
@@ -122,8 +120,34 @@ export default function SettingsPage() {
   const cleanPrice = (val: any) => {
     if (typeof val === 'number') return val;
     if (!val) return 0;
-    // Remueve $, puntos de miles y espacios
-    const cleaned = String(val).replace(/[$.\s]/g, '').replace(',', '.');
+    
+    // Normalización de precios: 18.000,50 -> 18000.50
+    let cleaned = String(val).replace(/[$\s]/g, '');
+    
+    // Si tiene coma y punto, asumimos punto miles, coma decimal
+    if (cleaned.includes(',') && cleaned.includes('.')) {
+      cleaned = cleaned.replace(/\./g, '').replace(',', '.');
+    } 
+    // Si solo tiene coma, podría ser decimal (formato latino)
+    else if (cleaned.includes(',')) {
+      // Heurístico: si hay exactamente 2 dígitos tras la coma, es decimal
+      const parts = cleaned.split(',');
+      if (parts[1].length === 2) {
+        cleaned = cleaned.replace(',', '.');
+      } else {
+        // Podría ser miles (aunque inusual usar coma para miles y nada para decimal)
+        cleaned = cleaned.replace(',', '');
+      }
+    }
+    // Si solo tiene punto
+    else if (cleaned.includes('.')) {
+      // Heurístico: si hay 3 dígitos después del punto al final, es probable que sea miles
+      const parts = cleaned.split('.');
+      if (parts[parts.length - 1].length === 3) {
+        cleaned = cleaned.replace(/\./g, '');
+      }
+    }
+
     return parseFloat(cleaned) || 0;
   };
 
@@ -171,7 +195,6 @@ export default function SettingsPage() {
       const menuColRef = collection(db, "menu");
       
       for (const item of previewData) {
-        // Mapeo flexible según la imagen del usuario
         const category = item.Categoría || item.Categoria || item.category || "General";
         const name = item.Producto || item.Nombre || item.name || "Sin nombre";
         const description = item.Descripción || item.Descripcion || item.description || "";
@@ -346,7 +369,7 @@ export default function SettingsPage() {
                         { h: "Categoría", d: "Agrupador (Ej: HAMBURGUESAS)" },
                         { h: "Producto", d: "Nombre del plato (Ej: Sencilla)" },
                         { h: "Descripción", d: "Ingredientes y detalles" },
-                        { h: "Precio 1", d: "Monto base (Ej: 18000)" }
+                        { h: "Precio 1", d: "Monto base (Ej: 18.000,00)" }
                       ].map((item, i) => (
                         <div key={i} className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm">
                           <p className="text-[10px] font-black text-primary uppercase mb-1">{item.h}</p>

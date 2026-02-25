@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from "react"
@@ -39,6 +40,7 @@ import { Label } from "@/components/ui/label"
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase"
 import { collection, query, where, addDoc } from "firebase/firestore"
 import { useToast } from "@/hooks/use-toast"
+import { formatCurrency, formatCurrencyDetailed } from "@/lib/utils"
 
 interface CartItem {
   id: string
@@ -85,6 +87,20 @@ export default function POSPage() {
       }
       return [...prev, { id: item.id, name: item.name, price: Number(item.price), quantity: 1 }]
     })
+  }
+
+  const updateQuantity = (id: string, delta: number) => {
+    setCart(prev => prev.map(i => {
+      if (i.id === id) {
+        const newQty = Math.max(1, i.quantity + delta)
+        return { ...i, quantity: newQty }
+      }
+      return i
+    }))
+  }
+
+  const removeFromCart = (id: string) => {
+    setCart(prev => prev.filter(i => i.id !== id))
   }
 
   const subtotal = cart.reduce((acc, i) => acc + (i.price * i.quantity), 0)
@@ -153,13 +169,13 @@ export default function POSPage() {
                 >
                   <div className="aspect-[4/3] relative overflow-hidden">
                     <img 
-                      src={item.imageUrl || "https://picsum.photos/seed/food/400/300"} 
+                      src={item.imageUrl || `https://picsum.photos/seed/${item.id}/400/300`} 
                       alt={item.name} 
                       className="object-cover w-full h-full group-hover:scale-110 transition-transform duration-700" 
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
                     <div className="absolute top-3 right-3">
-                      <Badge className="bg-white text-primary font-black px-4 py-1.5 shadow-xl border-none rounded-full text-xs">${Number(item.price).toFixed(2)}</Badge>
+                      <Badge className="bg-white text-primary font-black px-4 py-1.5 shadow-xl border-none rounded-full text-xs">{formatCurrency(item.price)}</Badge>
                     </div>
                   </div>
                   <CardContent className="p-6 bg-white">
@@ -198,7 +214,7 @@ export default function POSPage() {
                     <div className="flex justify-between items-start mb-4">
                       <div>
                         <p className="font-black text-sm text-slate-900 uppercase">{item.name}</p>
-                        <p className="text-[10px] text-slate-400 font-bold italic mt-1">${item.price.toFixed(2)} / unidad</p>
+                        <p className="text-[10px] text-slate-400 font-bold italic mt-1">{formatCurrencyDetailed(item.price)} / unidad</p>
                       </div>
                       <Button variant="ghost" size="icon" className="h-9 w-9 text-slate-200 hover:text-destructive hover:bg-destructive/10 rounded-full" onClick={() => removeFromCart(item.id)}>
                         <Trash2 className="h-4 w-4" />
@@ -210,7 +226,7 @@ export default function POSPage() {
                         <span className="w-12 text-center text-sm font-black text-primary">{item.quantity}</span>
                         <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl hover:bg-slate-50" onClick={() => updateQuantity(item.id, 1)}><Plus className="h-4 w-4" /></Button>
                       </div>
-                      <p className="font-black text-slate-900 text-xl tracking-tighter">${(item.price * item.quantity).toFixed(2)}</p>
+                      <p className="font-black text-slate-900 text-xl tracking-tighter">{formatCurrencyDetailed(item.price * item.quantity)}</p>
                     </div>
                   </div>
                 ))}
@@ -222,15 +238,15 @@ export default function POSPage() {
           <div className="w-full space-y-3">
             <div className="flex justify-between text-[10px] text-slate-400 font-black tracking-widest uppercase">
               <span>Subtotal ERP</span>
-              <span>${subtotal.toFixed(2)}</span>
+              <span>{formatCurrencyDetailed(subtotal)}</span>
             </div>
             <div className="flex justify-between text-[10px] text-slate-400 font-black tracking-widest uppercase">
               <span>Impuesto (15%)</span>
-              <span>${tax.toFixed(2)}</span>
+              <span>{formatCurrencyDetailed(tax)}</span>
             </div>
             <div className="flex justify-between text-4xl font-black text-primary border-t-4 border-primary/10 pt-6 mt-4 tracking-tighter">
               <span>TOTAL</span>
-              <span>${total.toFixed(2)}</span>
+              <span>{formatCurrencyDetailed(total)}</span>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4 w-full">
