@@ -92,10 +92,20 @@ export default function SettingsPage() {
 
   const downloadTemplate = () => {
     const templateData = [
-      { Nombre: "Pizza Margherita", Precio: 12.50, Categoría: "Platos Fuertes", Imagen: "https://picsum.photos/seed/piz1/400/300" },
-      { Nombre: "Limonada Natural", Precio: 3.00, Categoría: "Bebidas", Imagen: "https://picsum.photos/seed/bev1/400/300" },
-      { Nombre: "Ensalada César", Precio: 8.50, Categoría: "Entradas", Imagen: "https://picsum.photos/seed/sal1/400/300" },
-      { Nombre: "Tiramisú", Precio: 5.50, Categoría: "Postres", Imagen: "https://picsum.photos/seed/des1/400/300" },
+      { 
+        Categoría: "HAMBURGUESAS", 
+        Producto: "Sencilla", 
+        Descripción: "Lechuga, Tomate, Cebolla, Papa fosforo, Carne artesanal, Queso y Tocineta", 
+        "Precio 1": 18000,
+        "Precio 2": 21000
+      },
+      { 
+        Categoría: "BEBIDAS", 
+        Producto: "Gaseosa x 350 ml", 
+        Descripción: "Gaseosa presentación personal", 
+        "Precio 1": 3500,
+        "Precio 2": null
+      },
     ];
 
     const ws = XLSX.utils.json_to_sheet(templateData);
@@ -107,6 +117,14 @@ export default function SettingsPage() {
       title: "Plantilla Descargada",
       description: "Usa este archivo como base para cargar tu menú.",
     });
+  };
+
+  const cleanPrice = (val: any) => {
+    if (typeof val === 'number') return val;
+    if (!val) return 0;
+    // Remueve $, puntos de miles y espacios
+    const cleaned = String(val).replace(/[$.\s]/g, '').replace(',', '.');
+    return parseFloat(cleaned) || 0;
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -153,12 +171,20 @@ export default function SettingsPage() {
       const menuColRef = collection(db, "menu");
       
       for (const item of previewData) {
+        // Mapeo flexible según la imagen del usuario
+        const category = item.Categoría || item.Categoria || item.category || "General";
+        const name = item.Producto || item.Nombre || item.name || "Sin nombre";
+        const description = item.Descripción || item.Descripcion || item.description || "";
+        const rawPrice = item["Precio 1"] || item.Precio || item.price || 0;
+        const price = cleanPrice(rawPrice);
+
         const dataToSave = {
-          name: item.Nombre || item.name || item.Name || item.Plato || "Plato sin nombre",
-          price: Number(item.Precio || item.price || item.Price || 0),
-          category: item.Categoría || item.category || item.Category || "General",
+          name,
+          description,
+          price,
+          category,
           available: true,
-          imageUrl: item.Imagen || item.imageUrl || item.Image || "",
+          imageUrl: item.Imagen || item.imageUrl || "",
           createdAt: new Date().toISOString(),
         };
         await addDoc(menuColRef, dataToSave);
@@ -301,9 +327,9 @@ export default function SettingsPage() {
                       <div className="space-y-1">
                         <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter flex items-center gap-3 font-michroma">
                           <Info className="h-6 w-6 text-secondary" />
-                          Guía de Estructura Excel
+                          Estructura de Carta Híbrida
                         </CardTitle>
-                        <CardDescription className="text-xs font-bold text-slate-400">Asegúrate de que tu archivo tenga estos encabezados exactos.</CardDescription>
+                        <CardDescription className="text-xs font-bold text-slate-400">Estructura optimizada para ingeniería de menú.</CardDescription>
                       </div>
                       <Button 
                         variant="outline" 
@@ -317,10 +343,10 @@ export default function SettingsPage() {
                   <CardContent className="px-8 pb-8">
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                       {[
-                        { h: "Nombre", d: "Texto (Ej: Hamburguesa)" },
-                        { h: "Precio", d: "Número (Ej: 15.50)" },
-                        { h: "Categoría", d: "Texto (Ej: Platos Fuertes)" },
-                        { h: "Imagen", d: "URL (Opcional)" }
+                        { h: "Categoría", d: "Agrupador (Ej: HAMBURGUESAS)" },
+                        { h: "Producto", d: "Nombre del plato (Ej: Sencilla)" },
+                        { h: "Descripción", d: "Ingredientes y detalles" },
+                        { h: "Precio 1", d: "Monto base (Ej: 18000)" }
                       ].map((item, i) => (
                         <div key={i} className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm">
                           <p className="text-[10px] font-black text-primary uppercase mb-1">{item.h}</p>

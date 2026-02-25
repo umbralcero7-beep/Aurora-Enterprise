@@ -9,6 +9,7 @@
       "properties": {
         "id": { "type": "string" },
         "name": { "type": "string", "description": "Nombre del plato." },
+        "description": { "type": "string", "description": "Descripción de los ingredientes o preparación." },
         "price": { "type": "number", "description": "Precio de venta al público." },
         "category": { "type": "string", "description": "Categoría (Entradas, Fuertes, etc.)" },
         "imageUrl": { "type": "string", "description": "URL de la imagen del plato." },
