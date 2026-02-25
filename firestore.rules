@@ -1,32 +1,16 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
+    
     /**
-     * AURORA OS V3.0 - PROTOCOLO DE SEGURIDAD TOTAL
-     * Se permite lectura y escritura a todo usuario autenticado para 
-     * garantizar la fluidez en operaciones multi-sede y auditoría de Cero.
+     * AURORA OS V3.0 - PROTOCOLO DE SEGURIDAD TOTAL (EMERGENCIA)
+     * Se permite lectura y escritura a todo usuario autenticado en cualquier ruta.
+     * Esto garantiza la fluidez en operaciones multi-sede y auditoría de Cero.
+     * Actualizado: 2024-02-25 para resolver bloqueos de listado en 'customers'.
      */
 
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
     match /{document=**} {
-      allow read, write: if isSignedIn();
+      allow read, write: if request.auth != null;
     }
-
-    // Reglas explícitas para asegurar el listado de colecciones críticas
-    match /users/{userId} { allow read, write: if isSignedIn(); }
-    match /businesses/{bizId} { allow read, write: if isSignedIn(); }
-    match /customers/{customerId} { allow read, write: if isSignedIn(); }
-    match /orders/{orderId} { allow read, write: if isSignedIn(); }
-    match /menu/{itemId} { allow read, write: if isSignedIn(); }
-    match /supplies/{supplyId} { allow read, write: if isSignedIn(); }
-    match /expenses/{expenseId} { allow read, write: if isSignedIn(); }
-    match /invoices/{invoiceId} { allow read, write: if isSignedIn(); }
-    match /fiscal_reports/{reportId} { allow read, write: if isSignedIn(); }
-    match /deliveries/{deliveryId} { allow read, write: if isSignedIn(); }
-    match /config/{configId} { allow read, write: if isSignedIn(); }
   }
 }
