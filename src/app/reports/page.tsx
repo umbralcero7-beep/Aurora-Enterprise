@@ -62,7 +62,7 @@ export default function ReportsPage() {
   const [isOnline, setIsOnline] = useState<boolean | null>(null)
   
   useEffect(() => {
-    setIsOnline(navigator.onLine)
+    setIsOnline(typeof navigator !== 'undefined' ? navigator.onLine : true)
     const h = () => setIsOnline(navigator.onLine)
     window.addEventListener('online', h)
     window.addEventListener('offline', h)

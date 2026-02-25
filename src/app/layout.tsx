@@ -11,7 +11,7 @@ import { useUser, useDoc, useFirestore, useMemoFirebase } from "@/firebase";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { doc } from "firebase/firestore";
-import { WifiOff } from "lucide-react";
+import { WifiOff, Loader2 } from "lucide-react";
 
 const roboto = Roboto({
   weight: ['100', '300', '400', '500', '700', '900'],
@@ -30,7 +30,7 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setIsMounted(true);
-    setIsOnline(navigator.onLine);
+    setIsOnline(typeof navigator !== 'undefined' ? navigator.onLine : true);
 
     const handleStatus = () => setIsOnline(navigator.onLine);
     window.addEventListener('online', handleStatus);
@@ -85,7 +85,7 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
         </div>
         <div className="text-center space-y-2">
           <span className="text-xl font-bold text-slate-900 tracking-tighter uppercase font-body">Aurora OS</span>
-          <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em] animate-pulse">Iniciando Sincronización...</p>
+          <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em] animate-pulse">Sincronizando Autoridad...</p>
         </div>
       </div>
     );

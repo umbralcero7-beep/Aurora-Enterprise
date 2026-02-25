@@ -235,7 +235,7 @@ export default function Dashboard() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               {[
                 { title: "Smart POS", desc: "Comandas rápidas vinculadas a CRM.", icon: ShoppingCart },
-                { title: "Deep ERP", desc: "Control de mermas e insumos en tiempo real.", icon: Package },
+                { title: "Deep ERP", desc: "Control de insumos y gastos de mantenimiento.", icon: Package },
                 { title: "Audit BI", desc: "Reportes expertos y Master Audit Excel.", icon: TrendingUp },
                 { title: "Cloud Sync", desc: "Sincronización multi-sede garantizada.", icon: RefreshCw }
               ].map((step, i) => (
