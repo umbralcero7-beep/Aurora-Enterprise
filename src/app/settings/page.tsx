@@ -36,7 +36,9 @@ import {
   FileSpreadsheet,
   BrainCircuit,
   CheckCircle2,
-  Table as TableIcon
+  Table as TableIcon,
+  Download,
+  Info
 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import Link from 'next/link';
@@ -88,6 +90,25 @@ export default function SettingsPage() {
     }
   };
 
+  const downloadTemplate = () => {
+    const templateData = [
+      { Nombre: "Pizza Margherita", Precio: 12.50, Categoría: "Platos Fuertes", Imagen: "https://picsum.photos/seed/piz1/400/300" },
+      { Nombre: "Limonada Natural", Precio: 3.00, Categoría: "Bebidas", Imagen: "https://picsum.photos/seed/bev1/400/300" },
+      { Nombre: "Ensalada César", Precio: 8.50, Categoría: "Entradas", Imagen: "https://picsum.photos/seed/sal1/400/300" },
+      { Nombre: "Tiramisú", Precio: 5.50, Categoría: "Postres", Imagen: "https://picsum.photos/seed/des1/400/300" },
+    ];
+
+    const ws = XLSX.utils.json_to_sheet(templateData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Carta Aurora");
+    XLSX.writeFile(wb, "Plantilla_Carta_Aurora.xlsx");
+    
+    toast({
+      title: "Plantilla Descargada",
+      description: "Usa este archivo como base para cargar tu menú.",
+    });
+  };
+
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -133,14 +154,13 @@ export default function SettingsPage() {
       
       for (const item of previewData) {
         const dataToSave = {
-          name: item.name || item.Name || item.Nombre || item.Plato || "Plato sin nombre",
-          price: Number(item.price || item.Price || item.Precio || 0),
-          category: item.category || item.Category || item.Categoría || "General",
+          name: item.Nombre || item.name || item.Name || item.Plato || "Plato sin nombre",
+          price: Number(item.Precio || item.price || item.Price || 0),
+          category: item.Categoría || item.category || item.Category || "General",
           available: true,
-          imageUrl: item.imageUrl || item.Image || "",
+          imageUrl: item.Imagen || item.imageUrl || item.Image || "",
           createdAt: new Date().toISOString(),
         };
-        // Use standard addDoc to wait for it here if needed, or non-blocking is fine too
         await addDoc(menuColRef, dataToSave);
       }
       
@@ -274,108 +294,146 @@ export default function SettingsPage() {
             </TabsContent>
 
             <TabsContent value="import">
-              <Card className="rounded-[2.5rem] border-slate-100 shadow-xl overflow-hidden">
-                <CardHeader className="p-8 bg-slate-50 border-b">
-                  <div className="flex justify-between items-center">
-                    <div>
-                      <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter flex items-center gap-3 font-michroma">
-                        <FileSpreadsheet className="h-6 w-6 text-primary" />
-                        Carga Masiva de Menú
-                      </CardTitle>
-                      <CardDescription className="text-xs font-bold text-slate-400 mt-1 italic">Sube tu archivo Excel (.xlsx) para inicializar la carta.</CardDescription>
-                    </div>
-                    <Button 
-                      onClick={() => fileInputRef.current?.click()}
-                      className="rounded-2xl h-14 px-8 bg-slate-900 hover:bg-slate-800 font-black text-[10px] uppercase tracking-widest shadow-xl"
-                    >
-                      <Upload className="mr-2 h-4 w-4" /> Seleccionar Archivo
-                    </Button>
-                    <input type="file" className="hidden" ref={fileInputRef} accept=".xlsx, .xls" onChange={handleFileUpload} />
-                  </div>
-                </CardHeader>
-                <CardContent className="p-0">
-                  {previewData.length === 0 ? (
-                    <div className="py-24 flex flex-col items-center justify-center text-center space-y-6">
-                      <div className="h-24 w-24 rounded-[2.5rem] bg-slate-100 flex items-center justify-center">
-                        <TableIcon className="h-10 w-10 text-slate-300" />
+              <div className="space-y-8">
+                <Card className="rounded-[2.5rem] border-slate-100 shadow-xl overflow-hidden bg-slate-50/30">
+                  <CardHeader className="p-8">
+                    <div className="flex justify-between items-center">
+                      <div className="space-y-1">
+                        <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter flex items-center gap-3 font-michroma">
+                          <Info className="h-6 w-6 text-secondary" />
+                          Guía de Estructura Excel
+                        </CardTitle>
+                        <CardDescription className="text-xs font-bold text-slate-400">Asegúrate de que tu archivo tenga estos encabezados exactos.</CardDescription>
                       </div>
-                      <div className="space-y-2">
-                        <p className="text-xs font-black uppercase text-slate-400 tracking-widest">Esperando archivo de Excel...</p>
-                        <p className="text-[10px] text-slate-300 italic font-bold">Asegúrate de que tenga columnas como: Nombre, Precio, Categoría.</p>
-                      </div>
+                      <Button 
+                        variant="outline" 
+                        onClick={downloadTemplate}
+                        className="rounded-xl border-secondary text-secondary hover:bg-secondary/5 font-black text-[10px] uppercase tracking-widest"
+                      >
+                        <Download className="mr-2 h-4 w-4" /> Bajar Plantilla
+                      </Button>
                     </div>
-                  ) : (
-                    <div className="flex flex-col lg:flex-row h-[500px]">
-                      <div className="flex-1 overflow-auto p-8 border-r border-slate-100">
-                        <div className="rounded-2xl border border-slate-100 overflow-hidden">
-                          <Table>
-                            <TableHeader className="bg-slate-50/50">
-                              <TableRow>
-                                {Object.keys(previewData[0]).map(k => (
-                                  <TableHead key={k} className="text-[9px] font-black uppercase tracking-widest">{k}</TableHead>
-                                ))}
-                              </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                              {previewData.slice(0, 50).map((row, i) => (
-                                <TableRow key={i} className="hover:bg-slate-50/50">
-                                  {Object.values(row).map((v: any, j) => (
-                                    <TableCell key={j} className="text-[11px] font-bold text-slate-600">{String(v)}</TableCell>
+                  </CardHeader>
+                  <CardContent className="px-8 pb-8">
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                      {[
+                        { h: "Nombre", d: "Texto (Ej: Hamburguesa)" },
+                        { h: "Precio", d: "Número (Ej: 15.50)" },
+                        { h: "Categoría", d: "Texto (Ej: Platos Fuertes)" },
+                        { h: "Imagen", d: "URL (Opcional)" }
+                      ].map((item, i) => (
+                        <div key={i} className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm">
+                          <p className="text-[10px] font-black text-primary uppercase mb-1">{item.h}</p>
+                          <p className="text-[11px] font-bold text-slate-400 italic">{item.d}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="rounded-[2.5rem] border-slate-100 shadow-xl overflow-hidden">
+                  <CardHeader className="p-8 bg-slate-50 border-b">
+                    <div className="flex justify-between items-center">
+                      <div>
+                        <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter flex items-center gap-3 font-michroma">
+                          <FileSpreadsheet className="h-6 w-6 text-primary" />
+                          Carga Masiva de Menú
+                        </CardTitle>
+                        <CardDescription className="text-xs font-bold text-slate-400 mt-1 italic">Sube tu archivo Excel (.xlsx) para inicializar la carta.</CardDescription>
+                      </div>
+                      <Button 
+                        onClick={() => fileInputRef.current?.click()}
+                        className="rounded-2xl h-14 px-8 bg-slate-900 hover:bg-slate-800 font-black text-[10px] uppercase tracking-widest shadow-xl"
+                      >
+                        <Upload className="mr-2 h-4 w-4" /> Seleccionar Archivo
+                      </Button>
+                      <input type="file" className="hidden" ref={fileInputRef} accept=".xlsx, .xls" onChange={handleFileUpload} />
+                    </div>
+                  </CardHeader>
+                  <CardContent className="p-0">
+                    {previewData.length === 0 ? (
+                      <div className="py-24 flex flex-col items-center justify-center text-center space-y-6">
+                        <div className="h-24 w-24 rounded-[2.5rem] bg-slate-100 flex items-center justify-center">
+                          <TableIcon className="h-10 w-10 text-slate-300" />
+                        </div>
+                        <div className="space-y-2">
+                          <p className="text-xs font-black uppercase text-slate-400 tracking-widest">Esperando archivo de Excel...</p>
+                          <p className="text-[10px] text-slate-300 italic font-bold">Usa la plantilla descargable para mejores resultados.</p>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex flex-col lg:flex-row h-[500px]">
+                        <div className="flex-1 overflow-auto p-8 border-r border-slate-100">
+                          <div className="rounded-2xl border border-slate-100 overflow-hidden">
+                            <Table>
+                              <TableHeader className="bg-slate-50/50">
+                                <TableRow>
+                                  {Object.keys(previewData[0]).map(k => (
+                                    <TableHead key={k} className="text-[9px] font-black uppercase tracking-widest">{k}</TableHead>
                                   ))}
                                 </TableRow>
-                              ))}
-                            </TableBody>
-                          </Table>
-                        </div>
-                      </div>
-                      <div className="w-80 bg-slate-50 p-8 space-y-6">
-                        <div className="p-4 bg-primary text-white rounded-3xl flex items-start gap-4 shadow-xl">
-                          <BrainCircuit className="h-6 w-6 shrink-0 mt-1" />
-                          <div className="space-y-1">
-                            <p className="text-[10px] font-black uppercase tracking-widest opacity-60">Análisis Cero</p>
-                            <p className="text-[11px] font-bold italic leading-tight">
-                              "He escaneado los datos. Listos para ser inyectados en el motor híbrido."
-                            </p>
+                              </TableHeader>
+                              <TableBody>
+                                {previewData.slice(0, 50).map((row, i) => (
+                                  <TableRow key={i} className="hover:bg-slate-50/50">
+                                    {Object.values(row).map((v: any, j) => (
+                                      <TableCell key={j} className="text-[11px] font-bold text-slate-600">{String(v)}</TableCell>
+                                    ))}
+                                  </TableRow>
+                                ))}
+                              </TableBody>
+                            </Table>
                           </div>
                         </div>
-                        {analyzing ? (
-                          <div className="flex flex-col items-center py-10 gap-4 text-center">
-                            <Loader2 className="h-8 w-8 animate-spin text-secondary" />
-                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest animate-pulse">Cero verificando ROI...</p>
-                          </div>
-                        ) : analysisResult ? (
-                          <div className="space-y-6">
-                            <Badge className={cn("w-full justify-center py-3 font-black text-[10px] uppercase rounded-xl tracking-widest", analysisResult.status === 'clean' ? "bg-emerald-500" : "bg-orange-500")}>
-                              {analysisResult.status === 'clean' ? "Validación OK" : "Atención Requerida"}
-                            </Badge>
-                            <div className="bg-white p-6 rounded-2xl border border-slate-100 text-[11px] italic font-bold leading-relaxed shadow-sm text-slate-500">
-                              "{analysisResult.summary}"
+                        <div className="w-80 bg-slate-50 p-8 space-y-6">
+                          <div className="p-4 bg-primary text-white rounded-3xl flex items-start gap-4 shadow-xl">
+                            <BrainCircuit className="h-6 w-6 shrink-0 mt-1" />
+                            <div className="space-y-1">
+                              <p className="text-[10px] font-black uppercase tracking-widest opacity-60">Análisis Cero</p>
+                              <p className="text-[11px] font-bold italic leading-tight">
+                                "He escaneado los datos. Listos para ser inyectados en el motor híbrido."
+                              </p>
                             </div>
                           </div>
-                        ) : (
-                          <div className="flex flex-col items-center py-10 gap-3 opacity-20 text-center">
-                            <BrainCircuit className="h-10 w-10" />
-                            <p className="text-[9px] font-black uppercase">IA Cero Lista</p>
-                          </div>
-                        )}
+                          {analyzing ? (
+                            <div className="flex flex-col items-center py-10 gap-4 text-center">
+                              <Loader2 className="h-8 w-8 animate-spin text-secondary" />
+                              <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest animate-pulse">Cero verificando ROI...</p>
+                            </div>
+                          ) : analysisResult ? (
+                            <div className="space-y-6">
+                              <Badge className={cn("w-full justify-center py-3 font-black text-[10px] uppercase rounded-xl tracking-widest", analysisResult.status === 'clean' ? "bg-emerald-500" : "bg-orange-500")}>
+                                {analysisResult.status === 'clean' ? "Validación OK" : "Atención Requerida"}
+                              </Badge>
+                              <div className="bg-white p-6 rounded-2xl border border-slate-100 text-[11px] italic font-bold leading-relaxed shadow-sm text-slate-500">
+                                "{analysisResult.summary}"
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="flex flex-col items-center py-10 gap-3 opacity-20 text-center">
+                              <BrainCircuit className="h-10 w-10" />
+                              <p className="text-[9px] font-black uppercase">IA Cero Lista</p>
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    </div>
+                    )}
+                  </CardContent>
+                  {previewData.length > 0 && (
+                    <CardFooter className="p-8 bg-slate-50/50 border-t flex justify-between">
+                      <Button variant="ghost" onClick={() => { setPreviewData([]); setAnalysisResult(null); }} className="font-black text-[10px] uppercase tracking-widest h-12 rounded-xl">Abortar</Button>
+                      <Button 
+                        className="bg-primary hover:bg-primary/90 rounded-2xl h-14 px-12 font-black text-[10px] uppercase tracking-widest shadow-2xl shadow-primary/20" 
+                        onClick={executeImport} 
+                        disabled={importing}
+                      >
+                        {importing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}
+                        Confirmar Carga de Carta
+                      </Button>
+                    </CardFooter>
                   )}
-                </CardContent>
-                {previewData.length > 0 && (
-                  <CardFooter className="p-8 bg-slate-50/50 border-t flex justify-between">
-                    <Button variant="ghost" onClick={() => { setPreviewData([]); setAnalysisResult(null); }} className="font-black text-[10px] uppercase tracking-widest h-12 rounded-xl">Abortar</Button>
-                    <Button 
-                      className="bg-primary hover:bg-primary/90 rounded-2xl h-14 px-12 font-black text-[10px] uppercase tracking-widest shadow-2xl shadow-primary/20" 
-                      onClick={executeImport} 
-                      disabled={importing}
-                    >
-                      {importing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}
-                      Confirmar Carga de Carta
-                    </Button>
-                  </CardFooter>
-                )}
-              </Card>
+                </Card>
+              </div>
             </TabsContent>
 
             <TabsContent value="billing">
