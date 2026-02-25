@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { 
   DollarSign, 
   Users, 
@@ -24,7 +24,8 @@ import {
   MessageSquare,
   ShieldCheck,
   Zap,
-  Terminal
+  Terminal,
+  WifiOff
 } from "lucide-react"
 import { 
   Card, 
@@ -78,6 +79,19 @@ export default function ReportsPage() {
   const { user } = useUser()
   const { toast } = useToast()
   
+  const [isOnline, setIsOnline] = useState(true)
+  
+  useEffect(() => {
+    setIsOnline(navigator.onLine)
+    const h = () => setIsOnline(navigator.onLine)
+    window.addEventListener('online', h)
+    window.addEventListener('offline', h)
+    return () => {
+      window.removeEventListener('online', h)
+      window.removeEventListener('offline', h)
+    }
+  }, [])
+
   // General Stats State
   const [dispatching, setDispatching] = useState(false)
   
@@ -121,7 +135,10 @@ export default function ReportsPage() {
   }
 
   const handleDispatch = async () => {
-    if (!db) return
+    if (!db || !isOnline) {
+      toast({ variant: "destructive", title: "Sin Conexión", description: "Se requiere internet para despachar reportes externos." })
+      return
+    }
     setDispatching(true)
     try {
       const usersRef = collection(db, "users")
@@ -146,7 +163,7 @@ export default function ReportsPage() {
   }
 
   const handleRequestExpertReport = async () => {
-    if (!user?.email) return
+    if (!user?.email || !isOnline) return
     setGeneratingExpert(true)
     try {
       const report = await generateExpertBalance({
@@ -163,7 +180,7 @@ export default function ReportsPage() {
 
   const handleChatSend = async (e?: React.FormEvent) => {
     e?.preventDefault()
-    if (!chatInput.trim() || chatLoading) return
+    if (!chatInput.trim() || chatLoading || !isOnline) return
 
     const userMsg: Message = { role: 'user', content: chatInput }
     setMessages(prev => [...prev, userMsg])
@@ -192,11 +209,17 @@ export default function ReportsPage() {
           <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Cero Command Center • Auditoría BI Ready</p>
         </div>
         <div className="flex gap-3">
-          <div className="bg-primary/10 px-6 py-3 rounded-[1.2rem] border border-primary/20 flex items-center gap-3">
-            <ShieldCheck className="h-5 w-5 text-primary" />
-            <span className="text-[10px] font-black text-primary uppercase tracking-[0.2em]">Sincronización Total</span>
+          <div className={cn("px-6 py-3 rounded-[1.2rem] border flex items-center gap-3", isOnline ? "bg-primary/10 border-primary/20" : "bg-orange-500/10 border-orange-500/20")}>
+            {isOnline ? <ShieldCheck className="h-5 w-5 text-primary" /> : <WifiOff className="h-5 w-5 text-orange-500" />}
+            <span className={cn("text-[10px] font-black uppercase tracking-[0.2em]", isOnline ? "text-primary" : "text-orange-500")}>
+              {isOnline ? "Sincronización Total" : "Modo Offline Activo"}
+            </span>
           </div>
-          <Button className="bg-primary hover:bg-primary/90 rounded-[1.2rem] h-12 px-10 font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20" onClick={handleDispatch} disabled={dispatching}>
+          <Button 
+            className="bg-primary hover:bg-primary/90 rounded-[1.2rem] h-12 px-10 font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20" 
+            onClick={handleDispatch} 
+            disabled={dispatching || !isOnline}
+          >
             {dispatching ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />} Despachar Master Audit
           </Button>
         </div>
@@ -326,8 +349,8 @@ export default function ReportsPage() {
                   <div>
                     <h3 className="font-black uppercase text-[11px] tracking-[0.2em] text-white">Consola de Consultoría</h3>
                     <div className="text-[8px] font-black text-primary uppercase tracking-[0.3em] flex items-center gap-2">
-                      <div className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                      Cero Engine Online
+                      <div className={cn("h-1.5 w-1.5 rounded-full animate-pulse", isOnline ? "bg-emerald-500" : "bg-orange-500")} />
+                      {isOnline ? "Cero Engine Online" : "Cero Protocolo Local"}
                     </div>
                   </div>
                 </div>
@@ -337,6 +360,11 @@ export default function ReportsPage() {
             <CardContent className="relative z-10 flex-1 p-0 overflow-hidden">
               <ScrollArea className="h-full p-8">
                 <div className="space-y-8">
+                  {!isOnline && (
+                    <div className="p-6 bg-orange-500/10 border border-orange-500/20 rounded-3xl text-[11px] font-bold italic text-orange-400 text-center animate-in fade-in">
+                      "He detectado una interrupción en el enlace de red. El procesamiento de IA remota se ha suspendido. Mostrando datos de auditoría local cacheados."
+                    </div>
+                  )}
                   {messages.map((msg, i) => (
                     <div key={i} className={cn("flex flex-col gap-3 max-w-[90%]", msg.role === 'user' ? "ml-auto items-end" : "items-start")}>
                       <div className={cn(
@@ -367,7 +395,7 @@ export default function ReportsPage() {
                   <Button 
                     className="bg-white/5 hover:bg-white/10 border border-white/10 text-primary font-black text-[9px] uppercase tracking-widest rounded-xl h-12 transition-all" 
                     onClick={handleRequestExpertReport} 
-                    disabled={generatingExpert}
+                    disabled={generatingExpert || !isOnline}
                   >
                     {generatingExpert ? <Loader2 className="mr-2 h-3 w-3 animate-spin" /> : <><Sparkles className="mr-2 h-3 w-3" /> Balance ROI</>}
                   </Button>
@@ -383,14 +411,14 @@ export default function ReportsPage() {
                   <div className="relative flex-1">
                     <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-600" />
                     <Input 
-                      placeholder="Escribe un comando o consulta..." 
+                      placeholder={isOnline ? "Escribe un comando o consulta..." : "IA fuera de línea por falta de red"} 
                       value={chatInput}
                       onChange={(e) => setChatInput(e.target.value)}
                       className="bg-white/5 border-white/10 h-14 pl-12 rounded-2xl text-white text-xs placeholder:text-slate-600 focus:ring-primary/20 transition-all shadow-inner"
-                      disabled={chatLoading}
+                      disabled={chatLoading || !isOnline}
                     />
                   </div>
-                  <Button type="submit" size="icon" className="h-14 w-14 bg-primary hover:bg-primary/90 shrink-0 rounded-2xl shadow-xl shadow-primary/20 active:scale-95 transition-all" disabled={chatLoading}>
+                  <Button type="submit" size="icon" className="h-14 w-14 bg-primary hover:bg-primary/90 shrink-0 rounded-2xl shadow-xl shadow-primary/20 active:scale-95 transition-all" disabled={chatLoading || !isOnline}>
                     <Send className="h-5 w-5" />
                   </Button>
                 </form>

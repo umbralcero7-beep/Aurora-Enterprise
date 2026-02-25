@@ -21,7 +21,9 @@ import {
   Puzzle,
   RefreshCw,
   Truck,
-  UtensilsCrossed
+  UtensilsCrossed,
+  Wifi,
+  WifiOff
 } from "lucide-react"
 
 import {
@@ -57,6 +59,18 @@ export function AppSidebar() {
   const db = useFirestore()
   const { user } = useUser()
   const { language, setLanguage, t } = useLanguage()
+  const [isOnline, setIsOnline] = React.useState(true)
+
+  React.useEffect(() => {
+    setIsOnline(navigator.onLine)
+    const handleStatus = () => setIsOnline(navigator.onLine)
+    window.addEventListener('online', handleStatus)
+    window.addEventListener('offline', handleStatus)
+    return () => {
+      window.removeEventListener('online', handleStatus)
+      window.removeEventListener('offline', handleStatus)
+    }
+  }, [])
 
   const userProfileRef = useMemoFirebase(() => {
     if (!db || !user?.email) return null
@@ -200,10 +214,14 @@ export function AppSidebar() {
         <div className="flex flex-col gap-4">
           <div className="flex items-center justify-between px-2">
             <div className="flex items-center gap-2">
-              <RefreshCw className="h-4 w-4 text-emerald-500 animate-spin-slow" />
-              <span className="text-[9px] font-black uppercase tracking-widest text-slate-500">Cloud Sync</span>
+              <RefreshCw className={cn("h-4 w-4", isOnline ? "text-emerald-500 animate-spin-slow" : "text-orange-500")} />
+              <span className="text-[9px] font-black uppercase tracking-widest text-slate-500">
+                {isOnline ? "Cloud Sync" : "Modo Offline"}
+              </span>
             </div>
-            <Switch defaultChecked className="scale-75 data-[state=checked]:bg-primary" />
+            <div className="flex items-center gap-2">
+              {isOnline ? <Wifi className="h-3 w-3 text-emerald-500" /> : <WifiOff className="h-3 w-3 text-orange-500" />}
+            </div>
           </div>
         </div>
 

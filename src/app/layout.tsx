@@ -12,6 +12,7 @@ import { useUser, useDoc, useFirestore, useMemoFirebase } from "@/firebase";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { doc } from "firebase/firestore";
+import { WifiOff, Wifi } from "lucide-react";
 
 const roboto = Roboto({
   weight: ['100', '300', '400', '500', '700', '900'],
@@ -26,9 +27,22 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [isMounted, setIsMounted] = useState(false);
+  const [isOnline, setIsOnline] = useState(true);
 
   useEffect(() => {
     setIsMounted(true);
+    setIsOnline(navigator.onLine);
+
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
   }, []);
 
   const userProfileRef = useMemoFirebase(() => {
@@ -104,6 +118,15 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-screen w-full bg-slate-50/30">
         <AppSidebar />
         <main className="flex-1 overflow-auto relative">
+          {!isOnline && (
+            <div className="bg-orange-500 text-white px-10 py-3 flex items-center justify-between animate-in slide-in-from-top duration-500 sticky top-0 z-50 shadow-lg">
+              <div className="flex items-center gap-4">
+                <WifiOff className="h-5 w-5 animate-pulse" />
+                <span className="text-[10px] font-black uppercase tracking-[0.2em]">Modo Offline Activo • Los datos se sincronizarán al recuperar conexión</span>
+              </div>
+              <span className="text-[10px] font-black uppercase border border-white/30 px-3 py-1 rounded-full">Protocolo Resguardo</span>
+            </div>
+          )}
           {children}
         </main>
       </div>
