@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useRef } from "react"
@@ -15,7 +14,8 @@ import {
   Utensils,
   Package,
   Image as ImageIcon,
-  AlertTriangle
+  AlertTriangle,
+  X
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -35,7 +35,7 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs"
 import { useCollection, useFirestore, useMemoFirebase, addDocumentNonBlocking } from "@/firebase"
-import { collection, query, orderBy, serverTimestamp } from "firebase/firestore"
+import { collection, query, orderBy } from "firebase/firestore"
 import { useLanguage } from "@/context/language-context"
 import * as XLSX from 'xlsx'
 import { useToast } from "@/hooks/use-toast"
@@ -63,7 +63,7 @@ export default function InventoryPage() {
   const [analyzing, setAnalyzing] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<any>(null);
   const [previewData, setPreviewData] = useState<any[]>([])
-  const [importTarget, setImportTarget] = useState<'supplies' | 'menu'>('supplies')
+  const [importTarget, setImportTarget] = useState<'supplies' | 'menu'>('menu')
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const [menuItem, setMenuItem] = useState({
@@ -110,7 +110,6 @@ export default function InventoryPage() {
         const data = XLSX.utils.sheet_to_json(ws)
         
         const sanitizedData = JSON.parse(JSON.stringify(data))
-        
         setPreviewData(sanitizedData)
         setIsImportOpen(true)
         
@@ -128,11 +127,7 @@ export default function InventoryPage() {
         }
       } catch (excelErr) {
         console.error("Error leyendo Excel:", excelErr)
-        toast({
-          variant: "destructive",
-          title: "Error de Archivo",
-          description: "No se pudo leer el archivo Excel."
-        })
+        toast({ variant: "destructive", title: "Error de Archivo", description: "No se pudo leer el archivo Excel." })
       }
     }
     reader.readAsBinaryString(file)
@@ -147,7 +142,7 @@ export default function InventoryPage() {
     
     previewData.forEach((item) => {
       const dataToSave: any = {
-        name: item.name || item.Name || item.Nombre || "Sin nombre",
+        name: item.name || item.Name || item.Nombre || item.Plato || "Sin nombre",
         price: Number(item.price || item.Price || item.Precio || 0),
         createdAt: new Date().toISOString(),
       }
@@ -157,7 +152,7 @@ export default function InventoryPage() {
         dataToSave.stock = Number(item.stock || item.Stock || 0);
         dataToSave.unit = item.unit || item.Unit || item.Unidad || "Unidad";
       } else {
-        dataToSave.category = item.category || item.Category || item.Categoría || "Platos Fuertes";
+        dataToSave.category = item.category || item.Category || item.Categoría || "General";
         dataToSave.available = true;
         dataToSave.imageUrl = item.imageUrl || item.Image || "";
       }
@@ -165,329 +160,203 @@ export default function InventoryPage() {
       addDocumentNonBlocking(colRef, dataToSave);
     });
     
-    toast({
-      title: "Importación Exitosa",
-      description: `Cero ha procesado ${previewData.length} registros. Se verán reflejados pronto.`,
-    })
+    toast({ title: "Importación Exitosa", description: `Aurora ha procesado ${previewData.length} registros.` })
     setIsImportOpen(false)
     setPreviewData([])
     setAnalysisResult(null)
     setImporting(false)
+    if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
   const handleSaveMenuItem = () => {
     if (!db || !menuItem.name || !menuItem.price) return
     const colRef = collection(db, "menu")
-    const data = {
-      ...menuItem,
-      price: Number(menuItem.price),
-      available: true,
-      createdAt: new Date().toISOString()
-    }
+    const data = { ...menuItem, price: Number(menuItem.price), available: true, createdAt: new Date().toISOString() }
     addDocumentNonBlocking(colRef, data)
-    toast({
-      title: "Plato Agregado",
-      description: `${menuItem.name} ya está disponible en el POS.`,
-    })
+    toast({ title: "Guardado", description: `${menuItem.name} agregado correctamente.` })
     setIsNewMenuOpen(false)
     setMenuItem({ name: "", price: "", category: "Platos Fuertes", imageUrl: "" })
   }
 
-  const getStatusBadge = (stock: number) => {
-    if (stock <= 0) return <Badge variant="destructive">Sin Stock</Badge>
-    if (stock < 20) return <Badge className="bg-orange-100 text-orange-700 border-none">Bajo Stock</Badge>
-    return <Badge className="bg-emerald-100 text-emerald-700 border-none">Disponible</Badge>
-  }
-
   return (
-    <div className="p-8 space-y-8">
+    <div className="p-8 space-y-10 bg-white min-h-full">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-headline font-bold text-primary">Gestión de Activos</h1>
-          <p className="text-muted-foreground">Administra tus insumos (ERP) y tu carta de platos (Menú).</p>
+          <h1 className="text-2xl font-bold tracking-tighter text-slate-900 uppercase">Gestión de Activos</h1>
+          <p className="text-xs text-muted-foreground font-bold italic">ERP + Ingeniería de Menú</p>
         </div>
-        <div className="flex gap-2">
-          <input 
-            type="file" 
-            className="hidden" 
-            ref={fileInputRef} 
-            accept=".xlsx, .xls"
-            onChange={handleFileUpload}
-          />
-          <Button variant="outline" onClick={() => fileInputRef.current?.click()} className="font-bold border-primary text-primary">
-            <Upload className="mr-2 h-4 w-4" /> {t.common.import}
+        <div className="flex gap-3">
+          <input type="file" className="hidden" ref={fileInputRef} accept=".xlsx, .xls" onChange={handleFileUpload} />
+          <Button variant="outline" onClick={() => fileInputRef.current?.click()} className="rounded-[1.2rem] h-12 px-6 border-slate-200 font-bold text-xs uppercase tracking-widest hover:bg-slate-50">
+            <Upload className="mr-2 h-4 w-4" /> Importar Excel
           </Button>
-          <Button className="bg-secondary hover:bg-secondary/90 shadow-lg font-bold" onClick={() => setIsNewMenuOpen(true)}>
-            <Plus className="mr-2 h-4 w-4" /> Nuevo Plato / Insumo
+          <Button className="rounded-[1.2rem] h-12 px-6 bg-secondary hover:bg-secondary/90 shadow-xl shadow-secondary/20 font-bold text-xs uppercase tracking-widest" onClick={() => setIsNewMenuOpen(true)}>
+            <Plus className="mr-2 h-4 w-4" /> Nuevo Registro
           </Button>
         </div>
       </div>
 
       <div className="flex flex-col md:flex-row gap-4">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
           <Input 
-            placeholder="Buscar en inventario o carta..." 
-            className="pl-10 bg-white shadow-sm"
+            placeholder="Buscar por nombre, SKU o categoría..." 
+            className="pl-12 h-14 rounded-[1.5rem] bg-slate-50 border-none shadow-none focus-visible:ring-1 focus-visible:ring-primary/20"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
-        <Button variant="outline" className="bg-white"><Filter className="mr-2 h-4 w-4" /> Filtros IA</Button>
       </div>
 
-      <Tabs defaultValue="supplies" className="space-y-6">
-        <TabsList className="bg-muted p-1 rounded-xl h-12 w-full max-w-md grid grid-cols-2">
-          <TabsTrigger value="supplies" className="font-bold gap-2">
-            <Package className="h-4 w-4" /> Insumos ERP
+      <Tabs defaultValue="menu" className="space-y-8">
+        <TabsList className="bg-slate-100 p-1.5 rounded-[1.5rem] h-14 w-full max-w-md grid grid-cols-2">
+          <TabsTrigger value="menu" className="rounded-[1rem] font-bold text-xs uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:shadow-sm">
+            <Utensils className="mr-2 h-4 w-4" /> Menú / Carta
           </TabsTrigger>
-          <TabsTrigger value="menu" className="font-bold gap-2">
-            <Utensils className="h-4 w-4" /> Carta / Menú
+          <TabsTrigger value="supplies" className="rounded-[1rem] font-bold text-xs uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:shadow-sm">
+            <Package className="mr-2 h-4 w-4" /> Insumos ERP
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="supplies">
-          <div className="rounded-2xl border bg-card overflow-hidden shadow-xl border-primary/10">
-            {suppliesLoading ? (
-              <div className="flex flex-col items-center justify-center py-24 gap-4">
-                <Loader2 className="h-10 w-10 animate-spin text-primary" />
-                <p className="text-primary font-bold">Cero está sincronizando los insumos...</p>
-              </div>
-            ) : (
-              <Table>
-                <TableHeader className="bg-muted/50">
+        <TabsContent value="menu">
+          <div className="rounded-[2rem] border border-slate-100 bg-white overflow-hidden shadow-xl shadow-slate-200/40">
+            <Table>
+              <TableHeader className="bg-slate-50/50">
+                <TableRow className="border-b border-slate-100">
+                  <TableHead className="font-black text-[10px] uppercase tracking-widest py-6">Imagen</TableHead>
+                  <TableHead className="font-black text-[10px] uppercase tracking-widest">Plato / Bebida</TableHead>
+                  <TableHead className="font-black text-[10px] uppercase tracking-widest">Categoría</TableHead>
+                  <TableHead className="text-right font-black text-[10px] uppercase tracking-widest">Precio Venta</TableHead>
+                  <TableHead className="font-black text-[10px] uppercase tracking-widest text-center">Estado</TableHead>
+                  <TableHead className="text-right font-black text-[10px] uppercase tracking-widest">Acciones</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {menuLoading ? (
+                  <TableRow><TableCell colSpan={6} className="text-center py-20"><Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" /></TableCell></TableRow>
+                ) : filteredMenu.length === 0 ? (
                   <TableRow>
-                    <TableHead className="w-[120px] font-bold">SKU</TableHead>
-                    <TableHead className="font-bold">Insumo</TableHead>
-                    <TableHead className="text-right font-bold">Stock</TableHead>
-                    <TableHead className="text-right font-bold">Costo Unit.</TableHead>
-                    <TableHead className="font-bold">Estado</TableHead>
-                    <TableHead className="text-right font-bold">Acciones</TableHead>
+                    <TableCell colSpan={6} className="text-center py-24 text-slate-400 font-bold italic">
+                      No hay platos en la carta. Sube tu menú en Excel para comenzar las pruebas.
+                    </TableCell>
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredSupplies.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={6} className="text-center py-20 text-muted-foreground italic">
-                        No hay insumos registrados. Sube un archivo de proveedores para comenzar.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    filteredSupplies.map((product) => (
-                      <TableRow key={product.id} className="hover:bg-muted/30 transition-colors">
-                        <TableCell className="font-mono text-[10px] text-primary font-bold uppercase">{product.sku}</TableCell>
-                        <TableCell className="font-semibold">{product.name}</TableCell>
-                        <TableCell className="text-right font-medium">{product.stock}</TableCell>
-                        <TableCell className="text-right font-mono font-bold">${Number(product.price).toFixed(2)}</TableCell>
-                        <TableCell>{getStatusBadge(product.stock)}</TableCell>
-                        <TableCell className="text-right">
-                          <Button variant="ghost" size="icon"><MoreVertical className="h-4 w-4" /></Button>
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            )}
+                ) : filteredMenu.map((item) => (
+                  <TableRow key={item.id} className="hover:bg-slate-50/50 transition-colors border-b border-slate-50">
+                    <TableCell>
+                      {item.imageUrl ? <img src={item.imageUrl} className="h-12 w-12 rounded-2xl object-cover border border-slate-100" /> : <div className="h-12 w-12 bg-slate-50 rounded-2xl flex items-center justify-center border border-slate-100"><ImageIcon className="h-5 w-5 text-slate-200" /></div>}
+                    </TableCell>
+                    <TableCell className="font-bold text-slate-900">{item.name}</TableCell>
+                    <TableCell><Badge variant="outline" className="rounded-full border-slate-200 text-slate-500 font-bold uppercase text-[9px]">{item.category}</Badge></TableCell>
+                    <TableCell className="text-right font-black text-primary text-base">${Number(item.price).toFixed(2)}</TableCell>
+                    <TableCell className="text-center">
+                      <Badge className={cn("rounded-full font-black text-[9px] uppercase px-3 py-1", item.available ? "bg-emerald-500 text-white" : "bg-slate-200 text-slate-500")}>{item.available ? "Disponible" : "Agotado"}</Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button variant="ghost" size="icon" className="rounded-full hover:bg-slate-100"><MoreVertical className="h-4 w-4" /></Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           </div>
         </TabsContent>
 
-        <TabsContent value="menu">
-          <div className="rounded-2xl border bg-card overflow-hidden shadow-xl border-primary/10">
-            {menuLoading ? (
-              <div className="flex flex-col items-center justify-center py-24 gap-4">
-                <Loader2 className="h-10 w-10 animate-spin text-primary" />
-                <p className="text-primary font-bold">Cero está preparando la carta...</p>
-              </div>
-            ) : (
-              <Table>
-                <TableHeader className="bg-muted/50">
-                  <TableRow>
-                    <TableHead className="font-bold">Imagen</TableHead>
-                    <TableHead className="font-bold">Plato / Bebida</TableHead>
-                    <TableHead className="font-bold">Categoría</TableHead>
-                    <TableHead className="text-right font-bold">Precio Venta</TableHead>
-                    <TableHead className="font-bold text-center">Estado</TableHead>
-                    <TableHead className="text-right font-bold">Acciones</TableHead>
+        <TabsContent value="supplies">
+          <div className="rounded-[2rem] border border-slate-100 bg-white overflow-hidden shadow-xl shadow-slate-200/40">
+            <Table>
+              <TableHeader className="bg-slate-50/50">
+                <TableRow className="border-b border-slate-100">
+                  <TableHead className="font-black text-[10px] uppercase tracking-widest py-6">SKU</TableHead>
+                  <TableHead className="font-black text-[10px] uppercase tracking-widest">Insumo</TableHead>
+                  <TableHead className="text-right font-black text-[10px] uppercase tracking-widest">Stock</TableHead>
+                  <TableHead className="text-right font-black text-[10px] uppercase tracking-widest">Costo</TableHead>
+                  <TableHead className="font-black text-[10px] uppercase tracking-widest">Unidad</TableHead>
+                  <TableHead className="text-right font-black text-[10px] uppercase tracking-widest">Acciones</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {suppliesLoading ? (
+                  <TableRow><TableCell colSpan={6} className="text-center py-20"><Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" /></TableCell></TableRow>
+                ) : filteredSupplies.length === 0 ? (
+                  <TableRow><TableCell colSpan={6} className="text-center py-24 text-slate-400 font-bold italic">Módulo de insumos ERP vacío.</TableCell></TableRow>
+                ) : filteredSupplies.map((p) => (
+                  <TableRow key={p.id} className="hover:bg-slate-50/50 border-b border-slate-50">
+                    <TableCell className="font-mono text-[10px] font-black text-primary uppercase">{p.sku}</TableCell>
+                    <TableCell className="font-bold">{p.name}</TableCell>
+                    <TableCell className="text-right font-black">{p.stock}</TableCell>
+                    <TableCell className="text-right font-black text-secondary">${Number(p.price).toFixed(2)}</TableCell>
+                    <TableCell className="font-bold text-[10px] uppercase text-slate-400">{p.unit}</TableCell>
+                    <TableCell className="text-right"><Button variant="ghost" size="icon" className="rounded-full"><MoreVertical className="h-4 w-4" /></Button></TableCell>
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredMenu.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={6} className="text-center py-20 text-muted-foreground italic">
-                        La carta está vacía. Sube tu menú para empezar a vender.
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    filteredMenu.map((item) => (
-                      <TableRow key={item.id} className="hover:bg-muted/30 transition-colors">
-                        <TableCell>
-                          {item.imageUrl ? (
-                            <img src={item.imageUrl} className="h-10 w-10 rounded-lg object-cover border" />
-                          ) : (
-                            <div className="h-10 w-10 bg-muted rounded-lg flex items-center justify-center"><ImageIcon className="h-4 w-4 opacity-30" /></div>
-                          )}
-                        </TableCell>
-                        <TableCell className="font-bold">{item.name}</TableCell>
-                        <TableCell><Badge variant="outline">{item.category}</Badge></TableCell>
-                        <TableCell className="text-right font-mono font-black text-primary">${Number(item.price).toFixed(2)}</TableCell>
-                        <TableCell className="text-center">
-                          {item.available ? <Badge className="bg-emerald-100 text-emerald-700 border-none">En Menú</Badge> : <Badge variant="outline">Agotado</Badge>}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Button variant="ghost" size="icon"><MoreVertical className="h-4 w-4" /></Button>
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            )}
+                ))}
+              </TableBody>
+            </Table>
           </div>
         </TabsContent>
       </Tabs>
 
-      <Dialog open={isNewMenuOpen} onOpenChange={setIsNewMenuOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Nuevo Item de Carta</DialogTitle>
-            <DialogDescription>Agrega un plato o bebida al menú del restaurante.</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label>Nombre del Plato</Label>
-              <Input value={menuItem.name} onChange={(e) => setMenuItem({...menuItem, name: e.target.value})} placeholder="Ej: Hamburguesa de la Casa" />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label>Precio de Venta</Label>
-                <Input type="number" value={menuItem.price} onChange={(e) => setMenuItem({...menuItem, price: e.target.value})} placeholder="0.00" />
-              </div>
-              <div className="space-y-2">
-                <Label>Categoría</Label>
-                <Select value={menuItem.category} onValueChange={(val) => setMenuItem({...menuItem, category: val})}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Entradas">Entradas</SelectItem>
-                    <SelectItem value="Platos Fuertes">Platos Fuertes</SelectItem>
-                    <SelectItem value="Bebidas">Bebidas</SelectItem>
-                    <SelectItem value="Postres">Postres</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label>URL de Imagen (Opcional)</Label>
-              <Input value={menuItem.imageUrl} onChange={(e) => setMenuItem({...menuItem, imageUrl: e.target.value})} placeholder="https://..." />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsNewMenuOpen(false)}>Cancelar</Button>
-            <Button onClick={handleSaveMenuItem} className="bg-primary font-bold">Guardar en Menú</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
+      {/* Import Dialog */}
       <Dialog open={isImportOpen} onOpenChange={setIsImportOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col p-0 overflow-hidden">
-          <DialogHeader className="p-6 bg-slate-50 border-b">
-            <div className="flex justify-between items-start">
-              <div>
-                <DialogTitle className="flex items-center gap-2 text-xl font-black text-primary">
-                  <FileSpreadsheet className="h-6 w-6" />
-                  Importador Inteligente
-                </DialogTitle>
-                <DialogDescription className="font-bold">
-                  Pre-visualización de datos y análisis de integridad por IA Cero.
-                </DialogDescription>
-              </div>
-              <div className="bg-white p-3 rounded-xl border border-primary/10 shadow-sm space-y-2 min-w-[200px]">
-                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Destino de Importación</Label>
-                <Select value={importTarget} onValueChange={(v: any) => setImportTarget(v)}>
-                  <SelectTrigger className="h-10">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="supplies">Insumos ERP (Cocina)</SelectItem>
-                    <SelectItem value="menu">Platos de Menú (Carta)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+        <DialogContent className="max-w-5xl rounded-[2.5rem] p-0 overflow-hidden border-none shadow-2xl">
+          <DialogHeader className="p-8 bg-slate-50 border-b flex flex-row justify-between items-center">
+            <div className="space-y-1">
+              <DialogTitle className="text-2xl font-black text-primary uppercase tracking-tighter flex items-center gap-3">
+                <FileSpreadsheet className="h-6 w-6" /> Importador Inteligente
+              </DialogTitle>
+              <DialogDescription className="font-bold text-xs text-slate-400">Verificación de datos por IA Cero.</DialogDescription>
+            </div>
+            <div className="bg-white p-2 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3 min-w-[240px]">
+              <span className="text-[9px] font-black uppercase text-slate-400 pl-2">Destino:</span>
+              <Select value={importTarget} onValueChange={(v: any) => setImportTarget(v)}>
+                <SelectTrigger className="h-10 border-none bg-slate-50 rounded-xl font-bold text-xs uppercase"><SelectValue /></SelectTrigger>
+                <SelectContent className="rounded-xl"><SelectItem value="menu">Menú / Carta</SelectItem><SelectItem value="supplies">Insumos ERP</SelectItem></SelectContent>
+              </Select>
             </div>
           </DialogHeader>
-          
-          <div className="flex-1 overflow-hidden flex flex-col md:flex-row">
-            <div className="flex-1 overflow-auto p-6 border-r">
-              <div className="rounded-lg border bg-white overflow-hidden">
+          <div className="flex h-[500px]">
+            <div className="flex-1 overflow-auto p-8 border-r border-slate-50">
+              <div className="rounded-2xl border border-slate-100 overflow-hidden">
                 <Table>
-                  <TableHeader className="bg-muted/50">
+                  <TableHeader className="bg-slate-50">
                     <TableRow>
-                      {previewData.length > 0 && Object.keys(previewData[0]).map(key => (
-                        <TableHead key={key} className="text-[10px] uppercase font-bold whitespace-nowrap">{key}</TableHead>
-                      ))}
+                      {previewData.length > 0 && Object.keys(previewData[0]).map(k => <TableHead key={k} className="text-[10px] font-black uppercase">{k}</TableHead>)}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {previewData.map((row, i) => (
+                    {previewData.slice(0, 10).map((row, i) => (
                       <TableRow key={i}>
-                        {Object.values(row).map((val: any, j) => (
-                          <TableCell key={j} className="text-xs whitespace-nowrap">{String(val)}</TableCell>
-                        ))}
+                        {Object.values(row).map((v: any, j) => <TableCell key={j} className="text-xs font-medium">{String(v)}</TableCell>)}
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
+                {previewData.length > 10 && <div className="p-4 text-center text-[10px] font-bold text-slate-300 uppercase italic">Mostrando primeras 10 de {previewData.length} filas...</div>}
               </div>
             </div>
-
-            <div className="w-full md:w-80 bg-slate-50 p-6 space-y-6">
-              <div className="space-y-4">
-                <h4 className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-primary">
-                  <BrainCircuit className="h-4 w-4 text-secondary" />
-                  Análisis de Cero
-                </h4>
-                
-                {analyzing ? (
-                  <div className="flex flex-col items-center py-10 gap-3 text-center">
-                    <Loader2 className="h-8 w-8 animate-spin text-secondary" />
-                    <p className="text-[10px] font-bold text-muted-foreground uppercase animate-pulse">Analizando formatos y calidad de datos...</p>
-                  </div>
-                ) : analysisResult ? (
-                  <div className="space-y-4">
-                    <Badge className={cn(
-                      "w-full justify-center h-8 font-black uppercase text-[10px] tracking-widest",
-                      analysisResult.status === 'clean' ? "bg-emerald-500" : "bg-orange-500"
-                    )}>
-                      {analysisResult.status === 'clean' ? "Datos Listos" : "Requiere Revisión"}
-                    </Badge>
-                    <div className="p-4 bg-white rounded-xl border border-primary/5 text-xs leading-relaxed font-medium italic shadow-inner">
-                      "{analysisResult.summary}"
-                    </div>
-                    {analysisResult.suggestions?.length > 0 && (
-                      <div className="space-y-2">
-                        <p className="text-[10px] font-black uppercase opacity-60">Sugerencias:</p>
-                        <ul className="space-y-2">
-                          {analysisResult.suggestions.map((s: string, idx: number) => (
-                            <li key={idx} className="flex items-start gap-2 text-[10px] font-bold text-muted-foreground">
-                              <AlertTriangle className="h-3 w-3 text-orange-500 shrink-0" /> {s}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <p className="text-xs text-muted-foreground italic">Inicia la importación para ver el análisis.</p>
-                )}
-              </div>
+            <div className="w-80 bg-slate-50/50 p-8 space-y-6">
+              <h4 className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-primary">
+                <BrainCircuit className="h-4 w-4 text-secondary" /> Análisis Estratégico
+              </h4>
+              {analyzing ? (
+                <div className="flex flex-col items-center py-20 gap-4 text-center">
+                  <Loader2 className="h-8 w-8 animate-spin text-secondary" />
+                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest animate-pulse">Cero verificando ROI...</p>
+                </div>
+              ) : analysisResult ? (
+                <div className="space-y-4">
+                  <Badge className={cn("w-full justify-center py-2 font-black text-[10px] uppercase rounded-xl tracking-widest", analysisResult.status === 'clean' ? "bg-emerald-500" : "bg-orange-500")}>
+                    {analysisResult.status === 'clean' ? "Validación Exitosa" : "Requiere Ajustes"}
+                  </Badge>
+                  <div className="bg-white p-5 rounded-2xl border border-slate-100 text-xs italic font-bold leading-relaxed shadow-sm text-slate-600">"{analysisResult.summary}"</div>
+                </div>
+              ) : <p className="text-xs text-slate-400 italic">Sube un archivo para iniciar el escaneo.</p>}
             </div>
           </div>
-
-          <DialogFooter className="p-6 bg-white border-t gap-3">
-            <Button variant="ghost" onClick={() => { setIsImportOpen(false); setPreviewData([]); setAnalysisResult(null); }} className="font-bold">Descartar</Button>
-            <Button className="bg-secondary hover:bg-secondary/90 font-black uppercase tracking-widest text-xs h-12 px-8 shadow-xl" onClick={applyImport} disabled={importing}>
+          <DialogFooter className="p-8 bg-white border-t flex justify-between">
+            <Button variant="ghost" onClick={() => { setIsImportOpen(false); setPreviewData([]); }} className="font-black text-xs uppercase rounded-xl h-12 px-6">Cancelar</Button>
+            <Button className="bg-primary hover:bg-primary/90 rounded-xl h-12 px-10 font-black text-xs uppercase tracking-widest shadow-xl shadow-primary/20" onClick={applyImport} disabled={importing}>
               {importing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}
-              Confirmar e Importar {importTarget === 'supplies' ? 'Insumos' : 'Menú'}
+              Confirmar Carga Híbrida
             </Button>
           </DialogFooter>
         </DialogContent>
