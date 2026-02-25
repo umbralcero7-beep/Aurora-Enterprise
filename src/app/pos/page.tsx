@@ -17,7 +17,10 @@ import {
   Zap,
   ArrowUpRight,
   UserCheck,
-  User
+  User,
+  Smartphone,
+  Banknote,
+  CheckCircle2
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -31,8 +34,8 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { useLanguage } from "@/context/language-context"
-import { useCollection, useFirestore, useMemoFirebase } from "@/firebase"
-import { collection, query, where, orderBy } from "firebase/firestore"
+import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase"
+import { collection, query, where, orderBy, addDoc, serverTimestamp } from "firebase/firestore"
 import { useToast } from "@/hooks/use-toast"
 import { formatCurrencyDetailed } from "@/lib/utils"
 import {
@@ -41,6 +44,14 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog"
 
 interface CartItem {
   id: string
@@ -52,14 +63,18 @@ interface CartItem {
 export default function POSPage() {
   const { t } = useLanguage()
   const db = useFirestore()
+  const { user } = useUser()
   const { toast } = useToast()
   
   const [searchTerm, setSearchTerm] = useState("")
   const [cart, setCart] = useState<CartItem[]>([])
   const [isBillingOpen, setIsBillingOpen] = useState(false)
+  const [isFinishing, setIsFinishing] = useState(false)
   const [selectedTable, setSelectedTable] = useState<string | null>(null)
   const [activeCategory, setActiveCategory] = useState("Todos")
   const [selectedCustomer, setSelectedCustomer] = useState<any>(null)
+  const [paymentMethod, setPaymentMethod] = useState<string | null>(null)
+
   const categories = ["Todos", "Entradas", "Platos Fuertes", "Bebidas", "Postres"]
 
   const menuQuery = useMemoFirebase(() => {
@@ -103,6 +118,40 @@ export default function POSPage() {
   const subtotal = cart.reduce((acc, i) => acc + (i.price * i.quantity), 0)
   const tax = subtotal * 0.15 
   const total = subtotal + tax
+
+  const handleFinishSale = async () => {
+    if (!db || !paymentMethod || cart.length === 0) return
+    setIsFinishing(true)
+    try {
+      // Create Invoice
+      await addDoc(collection(db, "invoices"), {
+        customerName: selectedCustomer?.name || "Consumidor Final",
+        customerTaxId: selectedCustomer?.id || "S/N",
+        items: cart,
+        total: total,
+        paymentMethod: paymentMethod,
+        timestamp: new Date().toISOString(),
+        venueId: "central",
+        registeredBy: user?.email || 'System'
+      })
+
+      toast({
+        title: "Venta Finalizada",
+        description: `Cobro por ${paymentMethod} registrado correctamente.`,
+      })
+      
+      setCart([])
+      setPaymentMethod(null)
+      setSelectedTable(null)
+      setSelectedCustomer(null)
+      setIsBillingOpen(false)
+    } catch (error) {
+      console.error(error)
+      toast({ variant: "destructive", title: "Error en Cobro", description: "No se pudo registrar la transacción." })
+    } finally {
+      setIsFinishing(false)
+    }
+  }
 
   return (
     <div className="flex h-[calc(100vh-64px)] bg-white font-body">
@@ -245,7 +294,7 @@ export default function POSPage() {
         </CardContent>
         <CardFooter className="border-t p-10 bg-slate-50/50 flex flex-col gap-8">
           <div className="w-full space-y-4">
-            <div className="flex justify-between text-[10px] text-slate-400 font-black tracking-widest uppercase"><span>Subtotal ERP</span><span>{formatCurrencyDetailed(subtotal)}</span></div>
+            <div className="flex justify-between text-[10px] text-slate-400 font-black tracking-widest uppercase"><span>Subtotal</span><span>{formatCurrencyDetailed(subtotal)}</span></div>
             <div className="flex justify-between text-5xl font-black text-primary pt-8 border-t-4 border-primary/10 tracking-tighter"><span className="text-xl mt-2">TOTAL</span><span>{formatCurrencyDetailed(total)}</span></div>
           </div>
           <div className="grid grid-cols-2 gap-4 w-full">
@@ -254,6 +303,58 @@ export default function POSPage() {
           </div>
         </CardFooter>
       </Card>
+
+      {/* Checkout Dialog */}
+      <Dialog open={isBillingOpen} onOpenChange={setIsBillingOpen}>
+        <DialogContent className="max-w-md rounded-[2.5rem] p-10 bg-white border-none shadow-2xl">
+          <DialogHeader className="mb-8">
+            <DialogTitle className="text-2xl font-black uppercase tracking-tighter text-slate-900">Finalizar Transacción</DialogTitle>
+            <DialogDescription className="text-xs font-bold text-slate-400 italic">Selecciona el método de pago para auditar el ingreso.</DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-10">
+            <div className="text-center py-8 bg-slate-50 rounded-[2rem] border border-slate-100">
+              <p className="text-[10px] font-black uppercase text-slate-400 tracking-[0.3em] mb-2">Total a Cobrar</p>
+              <p className="text-5xl font-black text-primary tracking-tighter">{formatCurrencyDetailed(total)}</p>
+            </div>
+
+            <div className="grid grid-cols-3 gap-4">
+              {[
+                { id: "Efectivo", icon: Banknote, label: "Efectivo", color: "text-emerald-500" },
+                { id: "Datafono", icon: CreditCard, label: "Datáfono", color: "text-blue-500" },
+                { id: "Nequi", icon: Smartphone, label: "Nequi", color: "text-purple-500" }
+              ].map((method) => (
+                <button
+                  key={method.id}
+                  onClick={() => setPaymentMethod(method.id)}
+                  className={cn(
+                    "flex flex-col items-center justify-center gap-4 p-6 rounded-3xl border-2 transition-all duration-300",
+                    paymentMethod === method.id 
+                      ? "border-primary bg-primary/5 shadow-xl scale-105" 
+                      : "border-slate-100 bg-white hover:border-slate-200"
+                  )}
+                >
+                  <method.icon className={cn("h-8 w-8", paymentMethod === method.id ? "text-primary" : "text-slate-300")} />
+                  <span className={cn("text-[9px] font-black uppercase tracking-widest", paymentMethod === method.id ? "text-primary" : "text-slate-400")}>
+                    {method.label}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <DialogFooter className="mt-10 gap-4">
+            <Button variant="ghost" onClick={() => setIsBillingOpen(false)} className="flex-1 h-14 rounded-2xl font-black text-[10px] uppercase tracking-widest">Cancelar</Button>
+            <Button 
+              className="flex-[2] h-14 bg-primary hover:bg-primary/90 text-white rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20"
+              disabled={!paymentMethod || isFinishing}
+              onClick={handleFinishSale}
+            >
+              {isFinishing ? <Loader2 className="h-5 w-5 animate-spin" /> : <><CheckCircle2 className="mr-3 h-5 w-5" /> Confirmar Pago</>}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

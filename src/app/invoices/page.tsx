@@ -12,7 +12,10 @@ import {
   Loader2,
   CheckCircle2,
   Clock,
-  Printer
+  Printer,
+  CreditCard,
+  Banknote,
+  Smartphone
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -36,6 +39,7 @@ import { collection, query, orderBy } from "firebase/firestore"
 import { useLanguage } from "@/context/language-context"
 import { format } from "date-fns"
 import { es, enUS } from "date-fns/locale"
+import { cn } from "@/lib/utils"
 
 export default function InvoicesPage() {
   const { t, language } = useLanguage()
@@ -51,135 +55,147 @@ export default function InvoicesPage() {
 
   const filteredInvoices = invoices?.filter(inv => 
     inv.customerName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    inv.orderId?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    inv.invoiceType?.toLowerCase().includes(searchTerm.toLowerCase())
+    inv.paymentMethod?.toLowerCase().includes(searchTerm.toLowerCase())
   ) || []
 
   const dateLocale = language === 'es' ? es : enUS
 
-  const getInvoiceTypeBadge = (type: string) => {
-    if (type === "Electronic") {
-      return <Badge className="bg-emerald-100 text-emerald-700 border-none">ELECTRÓNICA</Badge>
+  const getPaymentMethodIcon = (method: string) => {
+    switch (method) {
+      case 'Efectivo': return <Banknote className="h-3 w-3 mr-2" />;
+      case 'Datafono': return <CreditCard className="h-3 w-3 mr-2" />;
+      case 'Nequi': return <Smartphone className="h-3 w-3 mr-2" />;
+      default: return null;
     }
-    return <Badge variant="outline" className="border-primary text-primary">FISCAL</Badge>
   }
 
+  const totalMonthly = invoices?.reduce((acc, inv) => acc + Number(inv.total || 0), 0) || 0
+
   return (
-    <div className="p-8 space-y-8">
+    <div className="p-10 space-y-10 bg-white min-h-full font-body">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-headline font-bold text-primary flex items-center gap-3">
-            <Receipt className="h-8 w-8" />
+          <h1 className="text-2xl font-black tracking-tighter text-slate-900 uppercase flex items-center gap-4">
+            <Receipt className="h-8 w-8 text-primary" />
             {t.nav.invoices}
           </h1>
-          <p className="text-muted-foreground">Registro histórico de documentos fiscales y electrónicos emitidos.</p>
+          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Registro histórico de transacciones auditadas.</p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline"><Download className="mr-2 h-4 w-4" /> Exportar Reporte</Button>
-          <Button className="bg-primary hover:bg-primary/90"><Printer className="mr-2 h-4 w-4" /> Imprimir Cierre</Button>
+        <div className="flex gap-3">
+          <Button variant="outline" className="rounded-xl h-12 border-slate-200 font-black text-[10px] uppercase tracking-widest px-8">
+            <Download className="mr-2 h-4 w-4" /> Exportar Auditoría
+          </Button>
+          <Button className="bg-primary hover:bg-primary/90 rounded-xl h-12 font-black text-[10px] uppercase tracking-widest px-8 shadow-xl shadow-primary/20">
+            <Printer className="mr-2 h-4 w-4" /> Imprimir Cierre
+          </Button>
         </div>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-3">
-        <Card className="bg-card border-l-4 border-l-primary shadow-sm">
+      <div className="grid gap-8 md:grid-cols-3">
+        <Card className="bg-slate-50 border-slate-100 shadow-xl rounded-[2rem] p-2">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground uppercase">Total Facturado (Mes)</CardTitle>
+            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total Facturado (Ciclo)</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold text-primary">
-              $0
+            <div className="text-4xl font-black text-primary tracking-tighter">
+              ${totalMonthly.toFixed(2)}
             </div>
-            <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-              <CheckCircle2 className="h-3 w-3 text-emerald-500" /> Sincronizado con DGI
+            <p className="text-[9px] mt-2 text-muted-foreground font-black uppercase tracking-tight flex items-center gap-1">
+              <CheckCircle2 className="h-3 w-3 text-emerald-500" /> Auditoría V3.0 Activa
             </p>
           </CardContent>
         </Card>
-        <Card className="bg-card border-l-4 border-l-secondary shadow-sm">
+        <Card className="bg-slate-50 border-slate-100 shadow-xl rounded-[2rem] p-2">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground uppercase">Documentos Emitidos</CardTitle>
+            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Documentos Emitidos</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold text-secondary">{filteredInvoices.length}</div>
-            <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-              <FileText className="h-3 w-3" /> Promedio diario: 0.0
-            </p>
+            <div className="text-4xl font-black text-slate-900 tracking-tighter">{filteredInvoices.length}</div>
+            <p className="text-[9px] mt-2 text-muted-foreground font-black uppercase tracking-tight">Sincronizados en tiempo real.</p>
           </CardContent>
         </Card>
-        <Card className="bg-card border-l-4 border-l-orange-500 shadow-sm">
+        <Card className="bg-slate-50 border-slate-100 shadow-xl rounded-[2rem] p-2">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground uppercase">Pendientes de Firma</CardTitle>
+            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Estado de Conciliación</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold text-orange-600">0</div>
-            <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-              <Clock className="h-3 w-3" /> Tiempo de respuesta: ---
-            </p>
+            <div className="text-xl font-black text-emerald-500 tracking-tighter">AL DÍA</div>
+            <p className="text-[9px] mt-2 text-muted-foreground font-black uppercase tracking-tight italic">Cero: Sin discrepancias detectadas.</p>
           </CardContent>
         </Card>
       </div>
 
-      <div className="flex flex-col md:flex-row gap-4">
+      <div className="flex flex-col md:flex-row gap-6">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Search className="absolute left-6 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
           <Input 
-            placeholder="Buscar por cliente, pedido o tipo..." 
-            className="pl-10 bg-white"
+            placeholder="Buscar por cliente o método de pago..." 
+            className="pl-16 h-16 rounded-[1.8rem] bg-slate-50 border-none font-bold text-sm placeholder:text-slate-300"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
-        <Button variant="outline"><Filter className="mr-2 h-4 w-4" /> Filtros Avanzados</Button>
+        <Button variant="outline" className="rounded-[1.5rem] h-16 px-10 border-slate-100 font-black text-[10px] uppercase tracking-widest hover:bg-slate-50">
+          <Filter className="mr-3 h-4 w-4" /> Filtros Avanzados
+        </Button>
       </div>
 
-      <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
+      <Card className="rounded-[2.5rem] border-slate-100 shadow-2xl overflow-hidden bg-white">
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-20 gap-4">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            <p className="text-muted-foreground">Recuperando registros contables...</p>
+          <div className="flex flex-col items-center justify-center py-40 gap-4">
+            <Loader2 className="h-10 w-10 animate-spin text-primary" />
+            <p className="font-black text-primary uppercase text-[10px] tracking-widest animate-pulse">Sincronizando registros...</p>
           </div>
         ) : (
           <Table>
-            <TableHeader className="bg-muted/50">
-              <TableRow>
-                <TableHead className="w-[180px]">Fecha y Hora</TableHead>
-                <TableHead>Cliente</TableHead>
-                <TableHead>ID Pedido</TableHead>
-                <TableHead>Tipo</TableHead>
-                <TableHead className="text-right">Total</TableHead>
-                <TableHead className="text-right">Acciones</TableHead>
+            <TableHeader className="bg-slate-50/50">
+              <TableRow className="border-b border-slate-100">
+                <TableHead className="font-black text-[10px] uppercase tracking-widest py-8 px-10">Fecha y Hora</TableHead>
+                <TableHead className="font-black text-[10px] uppercase tracking-widest">Identidad Cliente</TableHead>
+                <TableHead className="font-black text-[10px] uppercase tracking-widest text-center">Método</TableHead>
+                <TableHead className="text-right font-black text-[10px] uppercase tracking-widest">Monto Total</TableHead>
+                <TableHead className="text-right font-black text-[10px] uppercase tracking-widest px-10">Auditor</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filteredInvoices.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center py-10 text-muted-foreground italic">
-                    No se han encontrado facturas registradas.
+                  <TableCell colSpan={5} className="text-center py-32 text-slate-400 font-bold italic">
+                    No se han encontrado transacciones registradas.
                   </TableCell>
                 </TableRow>
               ) : (
                 filteredInvoices.map((invoice) => (
-                  <TableRow key={invoice.id} className="hover:bg-muted/30 transition-colors">
-                    <TableCell className="text-xs font-medium">
+                  <TableRow key={invoice.id} className="hover:bg-slate-50/50 transition-colors border-b border-slate-50">
+                    <TableCell className="px-10 py-6 text-[10px] font-black text-slate-400 uppercase tracking-tighter">
                       {invoice.timestamp ? format(new Date(invoice.timestamp), "PPp", { locale: dateLocale }) : "---"}
                     </TableCell>
                     <TableCell>
                       <div className="flex flex-col">
-                        <span className="font-bold text-sm">{invoice.customerName || "Consumidor Final"}</span>
-                        <span className="text-[10px] text-muted-foreground uppercase">{invoice.customerTaxId || "S/N"}</span>
+                        <span className="font-black text-xs text-slate-900 uppercase">{invoice.customerName || "Consumidor Final"}</span>
+                        <span className="text-[9px] text-slate-400 font-black uppercase tracking-tighter">{invoice.customerTaxId || "S/N"}</span>
                       </div>
                     </TableCell>
-                    <TableCell className="font-mono text-xs">#{invoice.orderId?.slice(-6).toUpperCase()}</TableCell>
-                    <TableCell>{getInvoiceTypeBadge(invoice.invoiceType)}</TableCell>
-                    <TableCell className="text-right font-black text-primary">
+                    <TableCell className="text-center">
+                      <Badge variant="outline" className={cn(
+                        "rounded-full font-black text-[8px] uppercase px-4 py-1",
+                        invoice.paymentMethod === 'Nequi' ? "border-purple-200 text-purple-600 bg-purple-50/50" :
+                        invoice.paymentMethod === 'Datafono' ? "border-blue-200 text-blue-600 bg-blue-50/50" : "border-emerald-200 text-emerald-600 bg-emerald-50/50"
+                      )}>
+                        {getPaymentMethodIcon(invoice.paymentMethod)}
+                        {invoice.paymentMethod || "Efectivo"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right font-black text-primary text-xl tracking-tighter">
                       ${Number(invoice.total).toFixed(2)}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-right px-10">
                       <div className="flex justify-end gap-2">
-                        <Button variant="ghost" size="icon" className="h-8 w-8 text-primary">
-                          <Printer className="h-4 w-4" />
+                        <Button variant="ghost" size="icon" className="h-10 w-10 text-slate-200 hover:text-primary rounded-xl">
+                          <Printer className="h-5 w-5" />
                         </Button>
-                        <Button variant="ghost" size="icon" className="h-8 w-8">
-                          <ExternalLink className="h-4 w-4" />
+                        <Button variant="ghost" size="icon" className="h-10 w-10 text-slate-200 rounded-xl">
+                          <ExternalLink className="h-5 w-5" />
                         </Button>
                       </div>
                     </TableCell>
@@ -189,7 +205,7 @@ export default function InvoicesPage() {
             </TableBody>
           </Table>
         )}
-      </div>
+      </Card>
     </div>
   )
 }

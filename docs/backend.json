@@ -61,6 +61,7 @@
         "status": { "type": "string", "enum": ["Open", "Pending", "Closed"] },
         "total": { "type": "number" },
         "items": { "type": "array" },
+        "paymentMethod": { "type": "string", "enum": ["Efectivo", "Datafono", "Nequi"] },
         "createdAt": { "type": "string", "format": "date-time" }
       }
     },
@@ -78,6 +79,21 @@
         "preferences": { "type": "array" },
         "lastVisit": { "type": "string", "format": "date-time" }
       }
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "type": "object",
+      "description": "Documento fiscal de venta.",
+      "properties": {
+        "id": { "type": "string" },
+        "orderId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerTaxId": { "type": "string" },
+        "total": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["Efectivo", "Datafono", "Nequi"] },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "venueId": { "type": "string" }
+      }
     }
   },
   "auth": {
@@ -88,6 +104,7 @@
     "/supplies/{supplyId}": { "schema": { "$ref": "#/entities/Supply" }, "description": "Inventario de insumos." },
     "/expenses/{expenseId}": { "schema": { "$ref": "#/entities/Expense" }, "description": "Gastos y reparaciones." },
     "/orders/{orderId}": { "schema": { "$ref": "#/entities/Order" }, "description": "Pedidos activos." },
-    "/customers/{customerId}": { "schema": { "$ref": "#/entities/Customer" }, "description": "Base de datos CRM." }
+    "/customers/{customerId}": { "schema": { "$ref": "#/entities/Customer" }, "description": "Base de datos CRM." },
+    "/invoices/{invoiceId}": { "schema": { "$ref": "#/entities/Invoice" }, "description": "Historial de facturación." }
   }
 }
