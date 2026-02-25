@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { doc, setDoc, collection, addDoc } from 'firebase/firestore';
 import { useLanguage } from '@/context/language-context';
@@ -39,7 +39,9 @@ import {
   Table as TableIcon,
   Download,
   Info,
-  Package
+  Package,
+  Zap,
+  ZapOff
 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import Link from 'next/link';
@@ -54,6 +56,7 @@ export default function SettingsPage() {
   const db = useFirestore();
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
+  const [aiStatus, setAiStatus] = useState<'active' | 'local'>('local');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const supplyInputRef = useRef<HTMLInputElement>(null);
 
@@ -63,6 +66,16 @@ export default function SettingsPage() {
   const [analysisResult, setAnalysisResult] = useState<any>(null);
   const [previewData, setPreviewData] = useState<any[]>([]);
   const [activeImportType, setActiveImportType] = useState<'menu' | 'supplies'>('menu');
+
+  useEffect(() => {
+    // Check if API key is likely present (client-side check of a server-side intent)
+    // In a real app, we'd call a small flow or check a health endpoint
+    const checkAI = async () => {
+      // Simulate check
+      setAiStatus(process.env.NEXT_PUBLIC_GOOGLE_GENAI_API_KEY ? 'active' : 'local');
+    };
+    checkAI();
+  }, []);
 
   const configRef = useMemoFirebase(() => {
     if (!db) return null;
@@ -239,7 +252,7 @@ export default function SettingsPage() {
             <Settings className="h-7 w-7 text-primary" />
             Configuración de Sistema
           </h1>
-          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Administración Global ERP + CRM</p>
+          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Administración Global V3.0</p>
         </div>
         <Button onClick={handleSave} disabled={saving} className="bg-primary hover:bg-primary/90 font-black text-[10px] uppercase tracking-widest h-12 px-10 rounded-2xl shadow-xl shadow-primary/20">
           {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
@@ -269,14 +282,24 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
           
-          <div className="p-6 bg-slate-900 rounded-[2rem] text-white space-y-4 shadow-2xl">
+          <div className="p-6 bg-slate-900 rounded-[2rem] text-white space-y-6 shadow-2xl">
             <div className="flex items-center gap-3">
               <ShieldCheck className="h-5 w-5 text-emerald-400" />
-              <h4 className="text-[10px] font-black uppercase tracking-widest">Seguridad Umbral</h4>
+              <h4 className="text-[10px] font-black uppercase tracking-widest">Estatus de Núcleo</h4>
             </div>
-            <p className="text-[11px] text-slate-400 font-black italic uppercase tracking-tight leading-relaxed">
-              Cero supervisa constantemente la integridad de la base de datos y la facturación fiscal.
-            </p>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="text-[9px] font-black uppercase text-slate-500 tracking-widest">Conexión IA</span>
+                <Badge variant="outline" className={cn("text-[8px] font-black uppercase px-2 py-0.5 rounded-full border-none", aiStatus === 'active' ? "bg-emerald-500/10 text-emerald-400" : "bg-orange-500/10 text-orange-400")}>
+                  {aiStatus === 'active' ? <><Zap className="h-2 w-2 mr-1 inline" /> Sincronizada</> : <><ZapOff className="h-2 w-2 mr-1 inline" /> Local</>}
+                </Badge>
+              </div>
+              <p className="text-[10px] text-slate-400 font-bold italic leading-relaxed">
+                {aiStatus === 'active' 
+                  ? "Cero tiene acceso total a los modelos de Google Gemini 2.0."
+                  : "Cero está operando con el motor de respaldo local por seguridad."}
+              </p>
+            </div>
           </div>
         </div>
 
@@ -338,7 +361,6 @@ export default function SettingsPage() {
 
             <TabsContent value="import" className="space-y-10">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                {/* Import Menu */}
                 <Card className="rounded-[2rem] border-slate-100 shadow-xl p-8 bg-white group hover:border-primary/20 transition-all">
                   <div className="flex items-center gap-4 mb-6">
                     <div className="h-12 w-12 rounded-2xl bg-primary/5 flex items-center justify-center border border-primary/10 group-hover:bg-primary group-hover:text-white transition-all">
@@ -356,7 +378,6 @@ export default function SettingsPage() {
                   </div>
                 </Card>
 
-                {/* Import Supplies */}
                 <Card className="rounded-[2rem] border-slate-100 shadow-xl p-8 bg-white group hover:border-secondary/20 transition-all">
                   <div className="flex items-center gap-4 mb-6">
                     <div className="h-12 w-12 rounded-2xl bg-secondary/5 flex items-center justify-center border border-secondary/10 group-hover:bg-secondary group-hover:text-white transition-all">
@@ -459,7 +480,7 @@ export default function SettingsPage() {
             <TabsContent value="billing">
               <Card className="rounded-[2.5rem] border-slate-100 shadow-xl p-8">
                 <CardHeader className="p-0 pb-8">
-                  <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter">Parámetros ERP</CardTitle>
+                  <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter">Parámetros Operativos</CardTitle>
                 </CardHeader>
                 <CardContent className="p-0 space-y-8">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-8">

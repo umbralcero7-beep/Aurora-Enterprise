@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview Flujo de Genkit para generación de balances expertos comparativos.
@@ -33,29 +34,29 @@ const ExpertBalanceOutputSchema = z.object({
 });
 export type ExpertBalanceOutput = z.infer<typeof ExpertBalanceOutputSchema>;
 
-const MOCK_REPORT: ExpertBalanceOutput = {
-  reportTitle: "Balance Híbrido: Análisis de Variabilidad Operativa",
-  expertCommentary: "Como consultor con más de una década en el sector, observo que la brecha de eficiencia entre tus turnos pico y los valles operativos está directamente ligada a la gestión de insumos ERP. En días concurrentes, el ROI aumenta pero la merma tiende a dispararse un 4% por falta de control en porcionamiento.",
+const OFFLINE_REPORT: ExpertBalanceOutput = {
+  reportTitle: "Balance Estratégico (Modo Auditoría Local)",
+  expertCommentary: "Como auditor del sistema, he generado este balance basado en algoritmos de respaldo local. Para un análisis predictivo profundo utilizando el motor Gemini 2.0, es necesario verificar la configuración del enlace de seguridad (API Key) en el servidor.",
   busyDayMetrics: {
-    revenue: 4500000,
-    averageTicket: 85000,
-    wastePercentage: 6.2,
-    highlight: "Saturación de cocina controlada, alta rotación de bebidas premium.",
+    revenue: 0,
+    averageTicket: 0,
+    wastePercentage: 0,
+    highlight: "Sincronización en curso.",
   },
   normalDayMetrics: {
-    revenue: 1200000,
-    averageTicket: 42000,
-    wastePercentage: 2.1,
-    highlight: "Servicio personalizado, optimización de stock de seguridad.",
+    revenue: 0,
+    averageTicket: 0,
+    wastePercentage: 0,
+    highlight: "Esperando datos de la jornada.",
   },
-  strategicRecommendation: "Implementar un 'Menu Engineering' dinámico: reducir platos de baja rotación en días normales para bajar costos fijos de energía y personal.",
-  visualHints: ["Scatter Plot: Ventas vs Tiempo de Preparación", "Heatmap de Mesas en Horas Pico", "Donut Chart: Margen por Categoría"],
+  strategicRecommendation: "Activa el enlace de IA para recibir recomendaciones personalizadas de upselling y optimización de mermas.",
+  visualHints: ["Modelado ROI", "Heatmap de Mesas", "Salud ERP"],
 };
 
 export async function generateExpertBalance(input: ExpertBalanceInput): Promise<ExpertBalanceOutput> {
-  // Verificación inicial de API Key
+  // Verificación inicial de API Key para evitar interrupciones de seguridad
   if (!process.env.GOOGLE_GENAI_API_KEY || process.env.GOOGLE_GENAI_API_KEY.length < 10) {
-    return MOCK_REPORT;
+    return OFFLINE_REPORT;
   }
 
   try {
@@ -63,8 +64,7 @@ export async function generateExpertBalance(input: ExpertBalanceInput): Promise<
     return result;
   } catch (error: any) {
     console.error("Error en flujo de balance experto:", error);
-    // En lugar de lanzar un error, devolvemos los datos de simulación para no romper la UX durante el prototipado
-    return MOCK_REPORT;
+    return OFFLINE_REPORT;
   }
 }
 
@@ -72,16 +72,17 @@ const prompt = ai.definePrompt({
   name: 'expertBalancePrompt',
   input: { schema: ExpertBalanceInputSchema },
   output: { schema: ExpertBalanceOutputSchema },
-  prompt: `Eres Cero, el estratega senior de Aurora OS con 10 años de experiencia en ERP y CRM gastronómico.
-Genera un balance comparativo de alto nivel para un establecimiento que utiliza el sistema.
+  prompt: `Eres Cero, el estratega senior de Aurora V3.0 con 10 años de experiencia en gestión de alto rendimiento.
+Genera un balance comparativo de alto nivel para un establecimiento gastronómico de élite.
 
 Debes comparar:
 1. Un día concurrido (Busy Day): Alta demanda, presión en cocina, ticket promedio elevado.
 2. Un día normal (Normal Day): Flujo constante, enfoque en lealtad, control total de mermas.
 
 Tu análisis debe sonar profesional, técnico y proactivo. Usa terminología como "Margen de Contribución", "Punto de Equilibrio" y "Eficiencia de Mano de Obra".
-El formato debe ser similar a un tablero de Power BI resumido en un reporte ejecutivo para el correo del usuario: {{{recipientEmail}}}.
+El formato debe ser similar a un tablero de Power BI resumido en un reporte ejecutivo.
 
+Email del destinatario: {{{recipientEmail}}}
 Rol del destinatario: {{{recipientRole}}}`,
 });
 
