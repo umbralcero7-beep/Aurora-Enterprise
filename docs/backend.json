@@ -91,6 +91,7 @@
         "address": { "type": "string" },
         "status": { "type": "string", "enum": ["Pendiente", "En Camino", "Entregado"] },
         "total": { "type": "number" },
+        "items": { "type": "array" },
         "notes": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" },
         "venueId": { "type": "string" }

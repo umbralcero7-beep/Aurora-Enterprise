@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState } from "react"
+import { useState, useMemo } from "react"
 import { 
   Truck, 
   Plus, 
@@ -12,9 +12,11 @@ import {
   Clock, 
   CheckCircle2, 
   Loader2,
-  MoreVertical,
   Navigation,
-  DollarSign
+  DollarSign,
+  UtensilsCrossed,
+  X,
+  Minus
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -38,13 +40,21 @@ import {
 } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { ScrollArea } from "@/components/ui/scroll-area"
 import { useLanguage } from "@/context/language-context"
 import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase"
-import { collection, query, orderBy, addDoc, serverTimestamp, updateDoc, doc } from "firebase/firestore"
+import { collection, query, orderBy, addDoc, updateDoc, doc, where } from "firebase/firestore"
 import { useToast } from "@/hooks/use-toast"
 import { cn, formatCurrencyDetailed } from "@/lib/utils"
 import { formatDistanceToNow } from "date-fns"
 import { es, enUS } from "date-fns/locale"
+
+interface DeliveryItem {
+  id: string
+  name: string
+  price: number
+  quantity: number
+}
 
 export default function DeliveriesPage() {
   const { t, language } = useLanguage()
@@ -53,6 +63,7 @@ export default function DeliveriesPage() {
   const { toast } = useToast()
   
   const [searchTerm, setSearchTerm] = useState("")
+  const [menuSearch, setMenuSearch] = useState("")
   const [isRegisterOpen, setIsRegisterOpen] = useState(false)
   const [loading, setLoading] = useState(false)
 
@@ -61,22 +72,64 @@ export default function DeliveriesPage() {
     customerName: "",
     phone: "",
     address: "",
-    total: "",
     notes: ""
   })
+  const [selectedItems, setSelectedItems] = useState<DeliveryItem[]>([])
 
   const deliveriesRef = useMemoFirebase(() => {
     if (!db) return null
     return query(collection(db, "deliveries"), orderBy("createdAt", "desc"))
   }, [db])
 
+  const menuRef = useMemoFirebase(() => {
+    if (!db) return null
+    return query(collection(db, "menu"), where("available", "==", true))
+  }, [db])
+
   const { data: deliveries, isLoading } = useCollection(deliveriesRef)
+  const { data: menuItems } = useCollection(menuRef)
 
   const dateLocale = language === 'es' ? es : enUS
 
+  const filteredMenuItems = useMemo(() => {
+    if (!menuSearch) return []
+    return menuItems?.filter(item => 
+      item.name.toLowerCase().includes(menuSearch.toLowerCase()) ||
+      item.category?.toLowerCase().includes(menuSearch.toLowerCase())
+    ).slice(0, 5) || []
+  }, [menuItems, menuSearch])
+
+  const addItem = (item: any) => {
+    setSelectedItems(prev => {
+      const existing = prev.find(i => i.id === item.id)
+      if (existing) {
+        return prev.map(i => i.id === item.id ? { ...i, quantity: i.quantity + 1 } : i)
+      }
+      return [...prev, { id: item.id, name: item.name, price: Number(item.price), quantity: 1 }]
+    })
+    setMenuSearch("")
+  }
+
+  const removeItem = (id: string) => {
+    setSelectedItems(prev => prev.filter(i => i.id !== id))
+  }
+
+  const updateQuantity = (id: string, delta: number) => {
+    setSelectedItems(prev => prev.map(i => 
+      i.id === id ? { ...i, quantity: Math.max(1, i.quantity + delta) } : i
+    ))
+  }
+
+  const total = selectedItems.reduce((acc, i) => acc + (i.price * i.quantity), 0)
+
   const handleRegister = async () => {
     if (!db || !deliveryData.customerName || !deliveryData.phone || !deliveryData.address) {
-      toast({ variant: "destructive", title: "Campos Incompletos", description: "Asegúrate de llenar los datos obligatorios." })
+      toast({ variant: "destructive", title: "Campos Incompletos", description: "Asegúrate de llenar los datos obligatorios del cliente." })
+      return
+    }
+
+    if (selectedItems.length === 0) {
+      toast({ variant: "destructive", title: "Comanda Vacía", description: "Debes añadir al menos un plato al domicilio." })
       return
     }
     
@@ -84,7 +137,8 @@ export default function DeliveriesPage() {
     try {
       await addDoc(collection(db, "deliveries"), {
         ...deliveryData,
-        total: Number(deliveryData.total) || 0,
+        items: selectedItems,
+        total: total,
         status: "Pendiente",
         venueId: "central",
         createdAt: new Date().toISOString(),
@@ -93,7 +147,8 @@ export default function DeliveriesPage() {
       
       toast({ title: "Domicilio Registrado", description: "El pedido ha sido enviado al flujo de despacho." })
       setIsRegisterOpen(false)
-      setDeliveryData({ customerName: "", phone: "", address: "", total: "", notes: "" })
+      setDeliveryData({ customerName: "", phone: "", address: "", notes: "" })
+      setSelectedItems([])
     } catch (error) {
       console.error(error)
     } finally {
@@ -127,75 +182,127 @@ export default function DeliveriesPage() {
           </h1>
           <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">{t.deliveries.subtitle}</p>
         </div>
-        <div className="flex gap-3">
-          <Dialog open={isRegisterOpen} onOpenChange={setIsRegisterOpen}>
-            <DialogTrigger asChild>
-              <Button className="bg-primary hover:bg-primary/90 rounded-xl h-12 px-8 font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20 transition-all">
-                <Plus className="mr-2 h-4 w-4" /> {t.deliveries.register}
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-md rounded-[2.5rem] p-10 bg-white border-none shadow-2xl">
-              <DialogHeader>
-                <DialogTitle className="text-xl font-black uppercase tracking-tighter">Nuevo Domicilio</DialogTitle>
-                <DialogDescription className="text-xs font-bold italic text-slate-400">Captura de datos para entrega externa.</DialogDescription>
-              </DialogHeader>
-              <div className="space-y-6 py-6">
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">{t.deliveries.customer}</Label>
-                  <div className="relative">
-                    <User className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300" />
-                    <Input 
-                      className="pl-12 h-12 rounded-xl bg-slate-50 border-none font-bold text-sm"
-                      value={deliveryData.customerName}
-                      onChange={(e) => setDeliveryData({...deliveryData, customerName: e.target.value})}
-                    />
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">{t.deliveries.phone}</Label>
-                    <div className="relative">
-                      <Phone className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300" />
+        <Dialog open={isRegisterOpen} onOpenChange={setIsRegisterOpen}>
+          <DialogTrigger asChild>
+            <Button className="bg-primary hover:bg-primary/90 rounded-xl h-12 px-8 font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20 transition-all">
+              <Plus className="mr-2 h-4 w-4" /> {t.deliveries.register}
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-2xl rounded-[2.5rem] p-0 overflow-hidden bg-white border-none shadow-2xl">
+            <div className="flex h-[600px]">
+              <div className="flex-1 p-10 space-y-6 border-r border-slate-50">
+                <DialogHeader>
+                  <DialogTitle className="text-xl font-black uppercase tracking-tighter">Nuevo Domicilio</DialogTitle>
+                  <DialogDescription className="text-xs font-bold italic text-slate-400">Datos de entrega y comanda.</DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-2">Cliente</Label>
                       <Input 
-                        className="pl-12 h-12 rounded-xl bg-slate-50 border-none font-bold text-sm"
+                        className="h-11 rounded-xl bg-slate-50 border-none font-bold text-xs"
+                        value={deliveryData.customerName}
+                        onChange={(e) => setDeliveryData({...deliveryData, customerName: e.target.value})}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-2">Teléfono</Label>
+                      <Input 
+                        className="h-11 rounded-xl bg-slate-50 border-none font-bold text-xs"
                         value={deliveryData.phone}
                         onChange={(e) => setDeliveryData({...deliveryData, phone: e.target.value})}
                       />
                     </div>
                   </div>
-                  <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">{t.deliveries.total}</Label>
-                    <div className="relative">
-                      <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300" />
-                      <Input 
-                        type="number"
-                        className="pl-12 h-12 rounded-xl bg-slate-50 border-none font-black text-primary"
-                        value={deliveryData.total}
-                        onChange={(e) => setDeliveryData({...deliveryData, total: e.target.value})}
-                      />
-                    </div>
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">{t.deliveries.address}</Label>
-                  <div className="relative">
-                    <MapPin className="absolute left-4 top-4 h-4 w-4 text-slate-300" />
-                    <Textarea 
-                      className="pl-12 pt-3 h-24 rounded-xl bg-slate-50 border-none font-bold text-sm"
+                  <div className="space-y-1">
+                    <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-2">Dirección</Label>
+                    <Input 
+                      className="h-11 rounded-xl bg-slate-50 border-none font-bold text-xs"
                       value={deliveryData.address}
                       onChange={(e) => setDeliveryData({...deliveryData, address: e.target.value})}
                     />
                   </div>
+                  <div className="space-y-1">
+                    <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-2">Notas Especiales</Label>
+                    <Textarea 
+                      className="h-20 rounded-xl bg-slate-50 border-none font-bold text-xs pt-3"
+                      value={deliveryData.notes}
+                      onChange={(e) => setDeliveryData({...deliveryData, notes: e.target.value})}
+                    />
+                  </div>
                 </div>
               </div>
-              <DialogFooter>
-                <Button className="w-full bg-primary hover:bg-primary/90 h-14 rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20" onClick={handleRegister} disabled={loading}>
-                  {loading ? <Loader2 className="animate-spin h-4 w-4" /> : "Despachar Pedido"}
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-        </div>
+              <div className="w-[320px] bg-slate-50/50 flex flex-col">
+                <div className="p-8 pb-4 space-y-4">
+                  <h4 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2">
+                    <UtensilsCrossed className="h-3 w-3" /> Añadir Platos
+                  </h4>
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-300" />
+                    <Input 
+                      placeholder="Buscar plato..."
+                      className="pl-9 h-10 rounded-xl bg-white border-slate-100 text-xs font-bold"
+                      value={menuSearch}
+                      onChange={(e) => setMenuSearch(e.target.value)}
+                    />
+                    {filteredMenuItems.length > 0 && (
+                      <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-xl shadow-2xl border border-slate-100 z-50 overflow-hidden">
+                        {filteredMenuItems.map(item => (
+                          <button 
+                            key={item.id}
+                            className="w-full text-left px-4 py-3 hover:bg-slate-50 transition-colors border-b border-slate-50 last:border-none flex justify-between items-center"
+                            onClick={() => addItem(item)}
+                          >
+                            <div>
+                              <p className="text-[10px] font-black uppercase text-slate-900">{item.name}</p>
+                              <p className="text-[8px] font-bold text-primary">{formatCurrencyDetailed(item.price)}</p>
+                            </div>
+                            <Plus className="h-3 w-3 text-slate-300" />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <ScrollArea className="flex-1 px-8">
+                  <div className="space-y-4 py-4">
+                    {selectedItems.map(item => (
+                      <div key={item.id} className="bg-white p-3 rounded-xl border border-slate-100 shadow-sm space-y-2">
+                        <div className="flex justify-between items-start">
+                          <p className="text-[10px] font-black uppercase text-slate-700 leading-tight">{item.name}</p>
+                          <button onClick={() => removeItem(item.id)}><X className="h-3 w-3 text-slate-300 hover:text-destructive" /></button>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <div className="flex items-center gap-2">
+                            <button onClick={() => updateQuantity(item.id, -1)} className="h-5 w-5 rounded-md bg-slate-50 flex items-center justify-center text-slate-400"><Minus className="h-2 w-2" /></button>
+                            <span className="text-[10px] font-black text-primary">{item.quantity}</span>
+                            <button onClick={() => updateQuantity(item.id, 1)} className="h-5 w-5 rounded-md bg-slate-50 flex items-center justify-center text-slate-400"><Plus className="h-2 w-2" /></button>
+                          </div>
+                          <p className="text-[10px] font-black text-slate-900">{formatCurrencyDetailed(item.price * item.quantity)}</p>
+                        </div>
+                      </div>
+                    ))}
+                    {selectedItems.length === 0 && (
+                      <div className="py-10 text-center opacity-20">
+                        <UtensilsCrossed className="h-8 w-8 mx-auto mb-2" />
+                        <p className="text-[8px] font-black uppercase">Sin Comanda</p>
+                      </div>
+                    )}
+                  </div>
+                </ScrollArea>
+                <div className="p-8 bg-white border-t border-slate-100 space-y-4">
+                  <div className="flex justify-between items-center">
+                    <span className="text-[9px] font-black uppercase text-slate-400">Total a Cobrar</span>
+                    <span className="text-xl font-black text-primary tracking-tighter">{formatCurrencyDetailed(total)}</span>
+                  </div>
+                  <Button className="w-full bg-primary hover:bg-primary/90 h-12 rounded-xl font-black text-[9px] uppercase tracking-widest shadow-lg shadow-primary/20" onClick={handleRegister} disabled={loading}>
+                    {loading ? <Loader2 className="animate-spin h-4 w-4" /> : "Despachar Pedido"}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
 
       <div className="relative">
@@ -246,6 +353,22 @@ export default function DeliveriesPage() {
                     <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Dirección de Entrega</p>
                     <p className="text-sm font-bold text-slate-700 leading-relaxed uppercase italic">"{delivery.address}"</p>
                   </div>
+                  
+                  <div className="space-y-3">
+                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-50 pb-2">Comanda</p>
+                    <ul className="space-y-2">
+                      {delivery.items?.map((item: any, idx: number) => (
+                        <li key={idx} className="flex justify-between items-center">
+                          <div className="flex items-center gap-2">
+                            <span className="h-5 w-5 rounded-md bg-slate-50 flex items-center justify-center text-[9px] font-black text-slate-500">{item.quantity}</span>
+                            <span className="text-[10px] font-bold text-slate-600 uppercase truncate max-w-[140px]">{item.name}</span>
+                          </div>
+                          <span className="text-[10px] font-black text-slate-400">{formatCurrencyDetailed(item.price * item.quantity)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
                   <div className="flex justify-between items-end border-t border-slate-50 pt-6">
                     <div className="space-y-1">
                       <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Total comanda</p>
