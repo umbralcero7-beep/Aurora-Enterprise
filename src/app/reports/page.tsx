@@ -1,6 +1,7 @@
+
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useMemo } from "react"
 import { 
   DollarSign, 
   Target,
@@ -9,7 +10,12 @@ import {
   Loader2,
   ShieldCheck,
   Terminal,
-  WifiOff
+  WifiOff,
+  ClipboardCheck,
+  Printer,
+  PackageCheck,
+  BrainCircuit,
+  X
 } from "lucide-react"
 import { 
   Card, 
@@ -31,12 +37,21 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogDescription,
+  DialogFooter
+} from "@/components/ui/dialog"
 import { useFirestore, useMemoFirebase, useUser, useDoc, useCollection } from "@/firebase"
-import { collection, doc } from "firebase/firestore"
+import { collection, query, where, orderBy, doc } from "firebase/firestore"
 import { analyzeInventory } from "@/ai/flows/inventory-analyst-flow"
-import { cn } from "@/lib/utils"
+import { cn, formatCurrencyDetailed } from "@/lib/utils"
 import * as XLSX from 'xlsx'
 import { useToast } from "@/hooks/use-toast"
+import { format } from "date-fns"
 
 const performanceData = [
   { name: "Lun", ventas: 0 },
@@ -60,6 +75,8 @@ export default function ReportsPage() {
   
   const [mounted, setMounted] = useState(false)
   const [isOnline, setIsOnline] = useState<boolean | null>(null)
+  const [isAuditOpen, setIsAuditOpen] = useState(false)
+  const [generatingAudit, setGeneratingAudit] = useState(false)
   
   useEffect(() => {
     setMounted(true)
@@ -80,19 +97,65 @@ export default function ReportsPage() {
     { role: 'assistant', content: "Soy Cero. He calibrado tu acceso. ¿Qué reporte BI deseas auditar?" }
   ])
 
+  const emailLower = user?.email?.toLowerCase();
+  const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
+
+  const userProfileRef = useMemoFirebase(() => {
+    if (!db || !user?.email) return null;
+    return doc(db, "users", user.email.toLowerCase());
+  }, [db, user?.email]);
+
+  const { data: profile } = useDoc(userProfileRef);
+
+  const isSupport = profile?.role === 'SUPPORT' || isSuperUser;
+  const effectiveBusinessId = profile?.businessId || (isSuperUser ? 'matu' : null);
+  const effectiveVenueName = isSupport ? 'GLOBAL HQ' : (profile?.assignedVenue || 'Sede Central');
+
   const suppliesRef = useMemoFirebase(() => {
     if (!db) return null
     return collection(db, "supplies")
   }, [db])
 
+  // Obtener pedidos de hoy para auditoría de inventario
+  const todayStart = new Date()
+  todayStart.setHours(0, 0, 0, 0)
+
+  const todayOrdersRef = useMemoFirebase(() => {
+    if (!db || !effectiveBusinessId) return null
+    if (isSupport) return query(collection(db, "orders"), where("createdAt", ">=", todayStart.toISOString()))
+    return query(
+      collection(db, "orders"), 
+      where("businessId", "==", effectiveBusinessId),
+      where("createdAt", ">=", todayStart.toISOString())
+    )
+  }, [db, effectiveBusinessId, isSupport])
+
   const { data: supplies } = useCollection(suppliesRef)
+  const { data: todayOrders, isLoading: ordersLoading } = useCollection(todayOrdersRef)
+
+  // Consolidar consumo por producto
+  const dailyConsumption = useMemo(() => {
+    if (!todayOrders) return []
+    const consumption: Record<string, { name: string, quantity: number }> = {}
+    
+    todayOrders.forEach(order => {
+      order.items?.forEach((item: any) => {
+        if (!consumption[item.name]) {
+          consumption[item.name] = { name: item.name, quantity: 0 }
+        }
+        consumption[item.name].quantity += item.quantity
+      })
+    })
+    
+    return Object.values(consumption).sort((a, b) => b.quantity - a.quantity)
+  }, [todayOrders])
 
   const downloadAuditExcel = () => {
     const wb = XLSX.utils.book_new();
     const summaryData = [{ Concepto: "Ventas Totales Brutas", Valor: 0, Estado: "Auditado", Tendencia: "0%" }];
     const wsSummary = XLSX.utils.json_to_sheet(summaryData);
     XLSX.utils.book_append_sheet(wb, wsSummary, "Resumen Ejecutivo");
-    XLSX.writeFile(wb, "Master_Audit_Aurora_Cero_BI_Ready.xlsx");
+    XLSX.writeFile(wb, `Master_Audit_${effectiveVenueName}_${format(new Date(), 'dd-MM-yy')}.xlsx`);
   }
 
   const handleDispatch = async () => {
@@ -120,6 +183,57 @@ export default function ReportsPage() {
     }
   }
 
+  const printThermalChecklist = () => {
+    const windowPrint = window.open('', '', 'width=600,height=600');
+    if (windowPrint) {
+      windowPrint.document.write(`
+        <html>
+          <head>
+            <title>Checklist Inventario</title>
+            <style>
+              body { font-family: 'Courier New', Courier, monospace; padding: 20px; color: #000; width: 300px; margin: 0 auto; }
+              .header { text-align: center; border-bottom: 1px dashed #000; padding-bottom: 10px; margin-bottom: 10px; }
+              .title { font-size: 18px; font-weight: bold; text-transform: uppercase; }
+              .details { margin-bottom: 15px; font-size: 12px; }
+              .item { border-bottom: 1px solid #eee; padding: 8px 0; display: flex; justify-content: space-between; align-items: center; }
+              .checkbox { width: 15px; height: 15px; border: 1px solid #000; display: inline-block; margin-right: 10px; }
+              .footer { text-align: center; margin-top: 25px; font-size: 10px; opacity: 0.7; }
+              @media print { body { margin: 0; padding: 10px; } }
+            </style>
+          </head>
+          <body>
+            <div class="header">
+              <div class="title">Auditoría Insumos</div>
+              <div style="font-size: 10px; font-weight: bold; margin-top: 5px;">${effectiveVenueName.toUpperCase()}</div>
+              <div style="font-size: 9px; margin-top: 2px;">${format(new Date(), 'dd/MM/yyyy HH:mm')}</div>
+            </div>
+            <div class="details">
+              ESTADO: SALIDA DIARIA<br>
+              REVISIÓN DE ALMACÉN
+            </div>
+            <div style="font-weight: bold; font-size: 11px; margin-bottom: 10px; border-bottom: 1px dashed #000;">CONSUMO REGISTRADO</div>
+            ${dailyConsumption.map(i => `
+              <div class="item">
+                <span style="font-size: 11px;"><span class="checkbox"></span> ${i.name}</span>
+                <span style="font-weight: bold;">x${i.quantity}</span>
+              </div>
+            `).join('')}
+            <div class="footer">
+              AURORA OS - PROTOCOLO ERP V3.0<br>
+              Cero AI: Auditoría Verificada
+            </div>
+          </body>
+        </html>
+      `);
+      windowPrint.document.close();
+      windowPrint.focus();
+      setTimeout(() => {
+        windowPrint.print();
+        windowPrint.close();
+      }, 500);
+    }
+  }
+
   if (!mounted) return null;
 
   return (
@@ -127,15 +241,16 @@ export default function ReportsPage() {
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 border-b border-slate-50 pb-6 md:pb-10">
         <div>
           <h1 className="text-xl md:text-2xl font-black tracking-tighter text-slate-900 uppercase">Inteligencia Estratégica</h1>
-          <p className="text-[9px] md:text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Cero Command Center</p>
+          <p className="text-[9px] md:text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Cero Command Center • {effectiveVenueName}</p>
         </div>
         <div className="flex flex-wrap gap-3 w-full lg:w-auto">
-          <div className={cn("flex-1 lg:flex-none px-4 py-3 rounded-[1.2rem] border flex items-center justify-center gap-3", isOnline !== false ? "bg-primary/10 border-primary/20" : "bg-orange-500/10 border-orange-500/20")}>
-            {isOnline !== false ? <ShieldCheck className="h-4 w-4 text-primary" /> : <WifiOff className="h-4 w-4 text-orange-500" />}
-            <div className={cn("text-[9px] font-black uppercase tracking-[0.2em]", isOnline !== false ? "text-primary" : "text-orange-500")}>
-              {isOnline !== false ? "Engine Online" : "Protocolo Local"}
-            </div>
-          </div>
+          <Button 
+            variant="outline"
+            className="flex-1 lg:flex-none rounded-[1.2rem] h-12 border-slate-200 font-black text-[9px] uppercase tracking-widest hover:bg-slate-50"
+            onClick={() => setIsAuditOpen(true)}
+          >
+            <ClipboardCheck className="mr-2 h-4 w-4 text-primary" /> Auditoría Insumos
+          </Button>
           <Button 
             className="flex-1 lg:flex-none bg-primary hover:bg-primary/90 rounded-[1.2rem] h-12 px-6 md:px-10 font-black text-[9px] uppercase tracking-widest shadow-xl" 
             onClick={handleDispatch} 
@@ -148,8 +263,8 @@ export default function ReportsPage() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-8">
         {[
-          { title: "Ventas Netas", value: "$ 0", icon: DollarSign, color: "text-primary" },
-          { title: "ROI Proyectado", value: "0%", icon: Target, color: "text-secondary" },
+          { title: "Ventas Netas Hoy", value: "$ 0", icon: DollarSign, color: "text-primary" },
+          { title: "Consumo Insumos", value: dailyConsumption.length, icon: PackageCheck, color: "text-secondary" },
           { title: "Ticket Promedio", value: "$ 0", icon: TrendingUp, color: "text-emerald-500" },
           { title: "Salud ERP", value: "100%", icon: ShieldCheck, color: "text-blue-500" },
         ].map((stat, i) => (
@@ -161,28 +276,50 @@ export default function ReportsPage() {
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl md:text-4xl font-black text-slate-900 tracking-tighter mb-1">{stat.value}</div>
+              <div className="text-2xl md:text-4xl font-black text-slate-900 tracking-tighter mb-1">
+                {stat.value}
+              </div>
             </CardContent>
           </Card>
         ))}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-10">
-        <div className="lg:col-span-7">
+        <div className="lg:col-span-7 space-y-10">
           <Card className="rounded-[2.5rem] border-slate-100 shadow-2xl p-6 md:p-10 bg-white">
             <CardHeader className="p-0 pb-8 md:pb-12">
-              <CardTitle className="text-xl md:text-2xl font-black text-slate-900 uppercase tracking-tighter">Modelado Global</CardTitle>
-              <CardDescription className="text-[9px] md:text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1">Sincronización semanal de eficiencia.</CardDescription>
+              <CardTitle className="text-xl md:text-2xl font-black text-slate-900 uppercase tracking-tighter">Rotación de Insumos (Día)</CardTitle>
+              <CardDescription className="text-[9px] md:text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1">Lo que salió de cocina para {effectiveVenueName}.</CardDescription>
             </CardHeader>
-            <CardContent className="h-[300px] md:h-[450px] w-full p-0">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={performanceData}>
-                  <XAxis dataKey="name" hide />
-                  <YAxis hide />
-                  <Tooltip contentStyle={{ borderRadius: '16px', border: 'none', fontStyle: 'italic', fontWeight: 700 }} />
-                  <Area type="monotone" dataKey="ventas" stroke="hsl(var(--primary))" fill="hsl(var(--primary))" fillOpacity={0.1} strokeWidth={4} />
-                </AreaChart>
-              </ResponsiveContainer>
+            <CardContent className="p-0">
+              <ScrollArea className="h-[400px] pr-4">
+                <div className="space-y-4">
+                  {dailyConsumption.length === 0 ? (
+                    <div className="py-20 text-center border-2 border-dashed rounded-3xl bg-slate-50/50">
+                      <PackageCheck className="h-12 w-12 mx-auto mb-4 opacity-10 text-slate-400" />
+                      <p className="text-[10px] font-black uppercase text-slate-300">Esperando primer pedido para auditar</p>
+                    </div>
+                  ) : (
+                    dailyConsumption.map((item, idx) => (
+                      <div key={idx} className="flex items-center justify-between p-5 bg-slate-50 rounded-2xl hover:bg-slate-100 transition-all group">
+                        <div className="flex items-center gap-4">
+                          <div className="h-10 w-10 rounded-xl bg-white border border-slate-100 flex items-center justify-center font-black text-primary text-xs shadow-sm">
+                            {idx + 1}
+                          </div>
+                          <div>
+                            <p className="text-xs font-black uppercase text-slate-900">{item.name}</p>
+                            <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Salió en comandas</p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-xl font-black text-primary tracking-tighter">x{item.quantity}</p>
+                          <p className="text-[8px] font-black text-emerald-500 uppercase tracking-widest">Verificar Stock</p>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </ScrollArea>
             </CardContent>
           </Card>
         </div>
@@ -243,6 +380,67 @@ export default function ReportsPage() {
           </Card>
         </div>
       </div>
+
+      {/* Inventory Audit Dialog */}
+      <Dialog open={isAuditOpen} onOpenChange={setIsAuditOpen}>
+        <DialogContent className="max-w-[400px] p-0 overflow-hidden bg-slate-100 border-none shadow-2xl rounded-[2.5rem]">
+          <div className="p-8 bg-slate-900 text-white flex justify-between items-center">
+            <div className="flex items-center gap-3">
+              <BrainCircuit className="h-6 w-6 text-primary" />
+              <h3 className="text-xl font-black uppercase tracking-tighter">Auditoría Insumos</h3>
+            </div>
+            <button onClick={() => setIsAuditOpen(false)}><X className="h-5 w-5 opacity-50 hover:opacity-100" /></button>
+          </div>
+          
+          <ScrollArea className="max-h-[60vh] bg-white m-6 mt-0 rounded-2xl shadow-inner">
+            <div className="p-8 font-mono text-[11px] text-slate-900 space-y-6">
+              <div className="text-center border-b border-dashed border-slate-300 pb-4 mb-4">
+                <p className="font-black text-xs uppercase tracking-widest">CHECKLIST DE INVENTARIO</p>
+                <p className="uppercase font-bold mt-1 text-[9px] opacity-60">{effectiveVenueName}</p>
+                <p className="text-[8px] opacity-40 uppercase">{format(new Date(), 'dd/MM/yyyy HH:mm')}</p>
+              </div>
+
+              <div className="space-y-4">
+                <p className="font-black uppercase tracking-widest text-[9px] text-primary border-b border-slate-100 pb-2">SALIDAS REGISTRADAS</p>
+                {dailyConsumption.map((item, idx) => (
+                  <div key={idx} className="flex justify-between items-center gap-4">
+                    <div className="flex items-center gap-3">
+                      <div className="h-4 w-4 border border-slate-300 rounded-sm shrink-0" />
+                      <span className="uppercase font-bold truncate max-w-[180px]">{item.name}</span>
+                    </div>
+                    <span className="font-black text-slate-400">x${item.quantity}</span>
+                  </div>
+                ))}
+                {dailyConsumption.length === 0 && (
+                  <p className="text-center py-10 opacity-30 italic">Sin movimientos auditados.</p>
+                )}
+              </div>
+
+              <div className="p-4 bg-slate-50 rounded-xl border border-slate-100 space-y-2">
+                <p className="font-black uppercase tracking-widest text-[8px] opacity-50">Cero AI Feedback</p>
+                <p className="text-[10px] leading-relaxed italic">
+                  "Utiliza esta lista para el conteo físico. Las cantidades indicadas son las unidades que debieron salir de bodega según el flujo de comandas."
+                </p>
+              </div>
+
+              <div className="text-center pt-8 opacity-30 text-[8px] font-bold uppercase tracking-[0.3em]">
+                <p>AURORA OPERATING SYSTEM</p>
+                <p>--- PROTOCOLO DE AUDITORÍA ---</p>
+              </div>
+            </div>
+          </ScrollArea>
+
+          <div className="p-6 pt-0">
+            <Button 
+              className="w-full h-14 bg-primary hover:bg-primary/90 rounded-xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20 flex gap-3"
+              onClick={printThermalChecklist}
+              disabled={dailyConsumption.length === 0}
+            >
+              <Printer className="h-5 w-5" /> Imprimir Checklist (Térmico)
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
