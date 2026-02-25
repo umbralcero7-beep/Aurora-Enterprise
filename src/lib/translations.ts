@@ -40,7 +40,14 @@ export const translations = {
       title: "My Profile",
       role: "Assigned Role",
       status: "Account Status",
-      note: "Your security and password are managed directly by Google."
+      note: "Your profile is monitored for security purposes.",
+      security: "Account Security",
+      changePassword: "Change Password",
+      newPassword: "New Password",
+      confirmPassword: "Confirm Password",
+      updateBtn: "Update Credentials",
+      passwordSuccess: "Password updated successfully.",
+      passwordError: "Could not update password. Try logging in again."
     },
     login: {
       keepSession: "Stay Logged In",
@@ -100,7 +107,14 @@ export const translations = {
       title: "Mi Perfil",
       role: "Rol Asignado",
       status: "Estado de Cuenta",
-      note: "Tu seguridad y contraseña son gestionadas directamente por Google."
+      note: "Tu perfil es monitoreado por motivos de seguridad.",
+      security: "Seguridad de Acceso",
+      changePassword: "Cambiar Contraseña",
+      newPassword: "Nueva Contraseña",
+      confirmPassword: "Confirmar Contraseña",
+      updateBtn: "Actualizar Credenciales",
+      passwordSuccess: "Contraseña actualizada con éxito.",
+      passwordError: "No se pudo actualizar. Intenta iniciar sesión de nuevo."
     },
     login: {
       keepSession: "Mantener Sesión",
