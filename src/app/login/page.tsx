@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -18,7 +17,8 @@ import {
   Loader2, 
   ChevronDown,
   ShieldCheck,
-  Globe
+  Globe,
+  Info
 } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
@@ -62,10 +62,11 @@ export default function LoginPage() {
       await signInWithEmailAndPassword(auth, email.trim(), password);
       router.push('/');
     } catch (err: any) {
+      console.error(err.code);
       if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
         setError(language === 'es' 
-          ? "Credenciales no válidas. Asegúrate de que tu cuenta esté registrada e intenta de nuevo." 
-          : "Invalid credentials. Please make sure your account is registered and try again.");
+          ? "Credenciales no válidas. Si es tu primera vez, pulsa 'Crear Perfil' abajo para activar tu acceso." 
+          : "Invalid credentials. If it's your first time, click 'Create Profile' below to activate your access.");
       } else {
         setError(language === 'es' ? "Error de conexión. Intenta más tarde." : "Connection error. Try again later.");
       }
@@ -88,7 +89,9 @@ export default function LoginPage() {
       const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
 
       if (!userDoc.exists() && !isSuperUser) {
-        setError(language === 'es' ? "Este correo no está en la lista blanca de Aurora." : "This email is not in Aurora's whitelist.");
+        setError(language === 'es' 
+          ? "Este correo no ha sido autorizado por Soporte en la lista blanca." 
+          : "This email hasn't been authorized by Support in the whitelist.");
         setLoading(false);
         return;
       }
@@ -106,6 +109,8 @@ export default function LoginPage() {
     } catch (err: any) {
       if (err.code === 'auth/email-already-in-use') {
         setError(language === 'es' ? "Este correo ya está registrado. Intenta iniciar sesión." : "This email is already in use. Try signing in.");
+      } else if (err.code === 'auth/weak-password') {
+        setError(language === 'es' ? "La contraseña es muy débil. Usa al menos 6 caracteres." : "Password is too weak. Use at least 6 characters.");
       } else {
         setError(err.message);
       }
@@ -177,6 +182,17 @@ export default function LoginPage() {
             </Alert>
           )}
 
+          {!showRegister && !error && (
+            <div className="mb-8 p-4 bg-blue-50/50 rounded-2xl flex gap-3 border border-blue-100/50">
+              <Info className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+              <p className="text-[10px] text-blue-700 font-bold leading-relaxed">
+                {language === 'es' 
+                  ? "Si ya estás en la lista blanca pero no tienes contraseña, usa 'Crear Perfil' abajo." 
+                  : "If you are whitelisted but have no password, use 'Create Profile' below."}
+              </p>
+            </div>
+          )}
+
           <form onSubmit={showRegister ? handleRegister : handleEmailLogin} className="space-y-8 relative z-10">
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Email Corporativo</Label>
@@ -223,20 +239,10 @@ export default function LoginPage() {
                 <Loader2 className="h-5 w-5 animate-spin" />
               ) : (
                 showRegister 
-                  ? (language === 'es' ? "Registrarse" : "Sign Up") 
-                  : (language === 'es' ? "Cruzar el Umbral" : "Ingresar al Sistema")
+                  ? (language === 'es' ? "Activar Perfil" : "Activate Profile") 
+                  : (language === 'es' ? "Ingresar al Sistema" : "Enter System")
               )}
             </Button>
-
-            <div className="flex flex-col gap-3">
-              <Button 
-                type="button"
-                variant="outline" 
-                className="w-full h-12 bg-white border-slate-100 text-slate-400 hover:bg-slate-50 rounded-2xl text-[9px] font-black uppercase tracking-widest transition-all"
-              >
-                {t.login.corporateAccess}
-              </Button>
-            </div>
 
             <div className="flex justify-between items-center mt-6 pt-6 border-t border-slate-50">
               <DropdownMenu>
@@ -255,7 +261,7 @@ export default function LoginPage() {
 
               <button 
                 type="button" 
-                onClick={() => setShowRegister(!showRegister)}
+                onClick={() => { setShowRegister(!showRegister); setError(null); }}
                 className="text-[9px] font-black text-primary hover:text-primary/80 transition-colors uppercase tracking-widest"
               >
                 {showRegister ? (language === 'es' ? 'Ya tengo cuenta' : 'Already registered') : (language === 'es' ? 'Crear Perfil' : 'Registro')}

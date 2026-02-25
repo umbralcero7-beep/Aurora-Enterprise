@@ -40,7 +40,8 @@ import {
   ShieldCheck,
   RefreshCw,
   Store,
-  Pencil
+  Pencil,
+  Info
 } from 'lucide-react';
 import { 
   Dialog, 
@@ -113,7 +114,7 @@ export default function UserManagementPage() {
         updatedAt: serverTimestamp(),
       };
 
-      setDoc(userRef, updateData, { merge: true }).catch(async (err) => {
+      await setDoc(userRef, updateData, { merge: true }).catch(async (err) => {
         const pError = new FirestorePermissionError({
           path: userRef.path,
           operation: 'write',
@@ -204,7 +205,7 @@ export default function UserManagementPage() {
             Autoridad Personal
           </h1>
           <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">
-            Gestión de White-list Multi-Sede • Aurora V3.2
+            Gestión de White-list Multi-Sede • Aurora V3.5
           </p>
         </div>
         
@@ -235,6 +236,12 @@ export default function UserManagementPage() {
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-6 py-8">
+                <div className="p-4 bg-blue-50 border border-blue-100 rounded-2xl flex gap-3">
+                  <Info className="h-4 w-4 text-primary shrink-0" />
+                  <p className="text-[9px] font-bold text-blue-700 leading-relaxed uppercase">
+                    IMPORTANTE: El usuario deberá usar "Crear Perfil" en el login la primera vez para definir su contraseña.
+                  </p>
+                </div>
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Email Corporativo</Label>
                   <Input 
