@@ -33,9 +33,8 @@ import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { useFirestore, useMemoFirebase, useUser, useDoc, useCollection } from "@/firebase"
 import { collection, doc } from "firebase/firestore"
-import { generateExpertBalance, type ExpertBalanceOutput } from "@/ai/flows/expert-balance-report-flow"
 import { analyzeInventory } from "@/ai/flows/inventory-analyst-flow"
-import { cn, formatCurrencyDetailed } from "@/lib/utils"
+import { cn } from "@/lib/utils"
 import * as XLSX from 'xlsx'
 import { useToast } from "@/hooks/use-toast"
 
@@ -65,30 +64,21 @@ export default function ReportsPage() {
   useEffect(() => {
     setMounted(true)
     setIsOnline(typeof navigator !== 'undefined' ? navigator.onLine : true)
-    const h = () => setIsOnline(navigator.onLine)
-    window.addEventListener('online', h)
-    window.addEventListener('offline', h)
+    const handleStatus = () => setIsOnline(navigator.onLine)
+    window.addEventListener('online', handleStatus)
+    window.addEventListener('offline', handleStatus)
     return () => {
-      window.removeEventListener('online', h)
-      window.removeEventListener('offline', h)
+      window.removeEventListener('online', handleStatus)
+      window.removeEventListener('offline', handleStatus)
     }
   }, [])
 
   const [dispatching, setDispatching] = useState(false)
-  const [generatingExpert, setGeneratingExpert] = useState(false)
-  const [expertReport, setExpertReport] = useState<ExpertBalanceOutput | null>(null)
   const [chatInput, setChatInput] = useState("")
   const [chatLoading, setChatLoading] = useState(false)
   const [messages, setMessages] = useState<Message[]>([
     { role: 'assistant', content: "Soy Cero. He calibrado tu acceso. ¿Qué reporte BI deseas auditar?" }
   ])
-
-  const userProfileRef = useMemoFirebase(() => {
-    if (!db || !user?.email) return null
-    return doc(db, "users", user.email.toLowerCase())
-  }, [db, user?.email])
-
-  const { data: profile } = useDoc(userProfileRef)
 
   const suppliesRef = useMemoFirebase(() => {
     if (!db) return null

@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState } from "react"
@@ -51,7 +50,7 @@ export default function InvoicesPage() {
     return query(collection(db, "invoices"), orderBy("timestamp", "desc"))
   }, [db])
 
-  const { data: invoices, loading } = useCollection(invoicesRef)
+  const { data: invoices, isLoading } = useCollection(invoicesRef)
 
   const filteredInvoices = invoices?.filter(inv => 
     inv.customerName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -141,7 +140,7 @@ export default function InvoicesPage() {
       </div>
 
       <Card className="rounded-[2.5rem] border-slate-100 shadow-2xl overflow-hidden bg-white">
-        {loading ? (
+        {isLoading ? (
           <div className="flex flex-col items-center justify-center py-40 gap-4">
             <Loader2 className="h-10 w-10 animate-spin text-primary" />
             <p className="font-black text-primary uppercase text-[10px] tracking-widest animate-pulse">Sincronizando registros...</p>

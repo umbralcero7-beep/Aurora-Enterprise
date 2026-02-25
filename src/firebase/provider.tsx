@@ -131,7 +131,7 @@ export const useFirebaseApp = (): FirebaseApp => {
   return firebaseApp;
 };
 
-// Sistema seguro de rastreo de memoización para objetos congelados de Firestore
+// Use a WeakSet to track memoized objects without mutating them
 const memoizedObjects = new WeakSet<object>();
 
 export function useMemoFirebase<T>(factory: () => T, deps: DependencyList): T {
