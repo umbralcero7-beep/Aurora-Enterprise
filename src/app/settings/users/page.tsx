@@ -29,7 +29,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Badge } from '@/components/ui/badge';
+import { Badge } from '@/export/ui/badge';
 import { 
   Users, 
   Plus, 
@@ -66,24 +66,34 @@ export default function UserManagementPage() {
   const [emailInput, setEmailInput] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [role, setRole] = useState('WAITER');
-  const [businessId, setBusinessId] = useState('matu');
+  const [businessId, setBusinessId] = useState('');
 
   const usersRef = useMemoFirebase(() => {
     if (!db) return null;
     return query(collection(db, "users"), orderBy("email"));
   }, [db]);
 
+  const venuesRef = useMemoFirebase(() => {
+    if (!db) return null;
+    return query(collection(db, "businesses"), orderBy("name"));
+  }, [db]);
+
   const { data: users, isLoading: usersLoading } = useCollection(usersRef);
+  const { data: venues } = useCollection(venuesRef);
 
   const handleSaveUser = async () => {
-    if (!db || !emailInput) return;
+    if (!db || !emailInput || !businessId) {
+      toast({ variant: "destructive", title: "Campos Incompletos", description: "Selecciona una sede obligatoriamente." });
+      return;
+    }
     setLoading(true);
     
     try {
       const email = emailInput.toLowerCase().trim();
       const userRef = doc(db, 'users', email);
       
-      const venueName = businessId === 'matu' ? 'Matu' : 'La Llama al Rojo';
+      const selectedVenue = venues?.find(v => v.id === businessId);
+      const venueName = selectedVenue?.name || 'Sede Aurora';
 
       await setDoc(userRef, {
         email: email,
@@ -118,7 +128,7 @@ export default function UserManagementPage() {
     setEmailInput(user.email);
     setDisplayName(user.displayName || '');
     setRole(user.role);
-    setBusinessId(user.businessId || 'matu');
+    setBusinessId(user.businessId || '');
     setIsOpen(true);
   };
 
@@ -161,7 +171,7 @@ export default function UserManagementPage() {
     setEmailInput('');
     setDisplayName('');
     setRole('WAITER');
-    setBusinessId('matu');
+    setBusinessId('');
     setEditingEmail(null);
   };
 
@@ -245,11 +255,17 @@ export default function UserManagementPage() {
                     <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Sede (Sincronizada)</Label>
                     <Select value={businessId} onValueChange={setBusinessId}>
                       <SelectTrigger className="h-12 rounded-xl bg-slate-50 border-none px-5 font-bold text-xs">
-                        <SelectValue />
+                        <SelectValue placeholder="Seleccionar Sede" />
                       </SelectTrigger>
                       <SelectContent className="rounded-2xl shadow-2xl border-slate-100 bg-white">
-                        <SelectItem value="matu" className="font-bold text-xs uppercase py-3">Matu</SelectItem>
-                        <SelectItem value="la-llama-al-rojo" className="font-bold text-xs uppercase py-3">La Llama al Rojo</SelectItem>
+                        {venues?.map((v) => (
+                          <SelectItem key={v.id} value={v.id} className="font-bold text-xs uppercase py-3">
+                            {v.name}
+                          </SelectItem>
+                        ))}
+                        {venues?.length === 0 && (
+                          <div className="p-4 text-center text-[10px] font-black uppercase text-slate-300">Inyecta sedes primero</div>
+                        )}
                       </SelectContent>
                     </Select>
                   </div>
@@ -257,7 +273,7 @@ export default function UserManagementPage() {
               </div>
               <DialogFooter className="flex gap-4">
                 <Button variant="ghost" onClick={() => setIsOpen(false)} className="flex-1 font-black text-[10px] uppercase tracking-widest h-12">Cancelar</Button>
-                <Button onClick={handleSaveUser} disabled={loading || !emailInput} className="bg-primary hover:bg-primary/90 flex-1 font-black text-[10px] uppercase tracking-widest h-12 rounded-xl shadow-lg shadow-primary/20">
+                <Button onClick={handleSaveUser} disabled={loading || !emailInput || !businessId} className="bg-primary hover:bg-primary/90 flex-1 font-black text-[10px] uppercase tracking-widest h-12 rounded-xl shadow-lg shadow-primary/20">
                   {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : editingEmail ? "Guardar Cambios" : "Confirmar Acceso"}
                 </Button>
               </DialogFooter>

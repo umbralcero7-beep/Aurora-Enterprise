@@ -21,7 +21,8 @@ import {
   Wifi,
   WifiOff,
   Store,
-  ClipboardList
+  ClipboardList,
+  Globe
 } from "lucide-react"
 
 import {
@@ -153,6 +154,12 @@ export function AppSidebar() {
       roles: ['ADMIN', 'CASHIER', 'SUPPORT', 'FINANCE']
     },
     {
+      title: "Sedes",
+      url: "/settings/venues",
+      icon: Globe,
+      roles: ['SUPPORT']
+    },
+    {
       title: t.nav.marketplace,
       url: "/marketplace",
       icon: Puzzle,
@@ -173,7 +180,7 @@ export function AppSidebar() {
   ], [t, role])
 
   const filteredNavigation = React.useMemo(() => 
-    navigation.filter(item => item.roles.includes(role) || role === 'SUPPORT'),
+    navigation.filter(item => item.roles.includes(role) || (role === 'SUPPORT' && item.roles.includes('SUPPORT'))),
     [navigation, role]
   );
 

@@ -18,6 +18,7 @@ service cloud.firestore {
 
     // Reglas explícitas para asegurar el listado de colecciones críticas
     match /users/{userId} { allow read, write: if isSignedIn(); }
+    match /businesses/{bizId} { allow read, write: if isSignedIn(); }
     match /customers/{customerId} { allow read, write: if isSignedIn(); }
     match /orders/{orderId} { allow read, write: if isSignedIn(); }
     match /menu/{itemId} { allow read, write: if isSignedIn(); }
