@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from 'react';
@@ -58,7 +59,6 @@ export default function VenuesManagementPage() {
   const [nameInput, setNameInput] = useState('');
   const [addressInput, setAddressInput] = useState('');
 
-  // Validar si es soporte real
   const userProfileRef = useMemoFirebase(() => {
     if (!db || !user?.email) return null;
     return doc(db, "users", user.email.toLowerCase());
@@ -84,13 +84,16 @@ export default function VenuesManagementPage() {
       const venueId = idInput.toLowerCase().trim().replace(/\s+/g, '-');
       const venueRef = doc(db, 'businesses', venueId);
       
-      await setDoc(venueRef, {
+      setDoc(venueRef, {
         id: venueId,
         name: nameInput.trim(),
         address: addressInput.trim(),
         updatedAt: serverTimestamp(),
         createdAt: editingId ? undefined : serverTimestamp(),
-      }, { merge: true });
+      }, { merge: true }).catch(err => {
+        console.error(err);
+        toast({ variant: "destructive", title: "Error Cloud", description: "No se pudo sincronizar la sede." });
+      });
 
       toast({
         title: editingId ? "Sede Actualizada" : "Nueva Sede Creada",
@@ -101,11 +104,6 @@ export default function VenuesManagementPage() {
       resetForm();
     } catch (err) {
       console.error(err);
-      toast({
-        variant: "destructive",
-        title: "Error de Núcleo",
-        description: "No se pudo registrar la nueva unidad de negocio.",
-      });
     } finally {
       setLoading(false);
     }
@@ -113,14 +111,14 @@ export default function VenuesManagementPage() {
 
   const handleOpenEdit = (v: any) => {
     setEditingId(v.id);
-    setIdInput(v.id);
-    setNameInput(v.name);
+    setIdInput(v.id || '');
+    setNameInput(v.name || '');
     setAddressInput(v.address || '');
     setIsOpen(true);
   };
 
   const handleDeleteVenue = async (vid: string) => {
-    if (!db) return;
+    if (!db || !vid) return;
     try {
       await deleteDoc(doc(db, 'businesses', vid));
       toast({
@@ -147,15 +145,15 @@ export default function VenuesManagementPage() {
         </div>
         <div className="text-center">
           <h2 className="text-xl font-black uppercase tracking-tighter text-slate-900">Acceso Restringido</h2>
-          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-2">Solo usuarios de Soporte Aurora pueden gestionar sedes.</p>
+          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-2">Solo personal de Soporte Aurora puede gestionar el mapa de sedes.</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="p-10 space-y-10 bg-white min-h-full max-w-[1400px] mx-auto font-body">
-      <div className="flex justify-between items-center">
+    <div className="p-10 space-y-10 bg-white min-h-full max-w-[1400px] mx-auto font-body overflow-x-hidden">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div>
           <h1 className="text-2xl font-black text-slate-900 uppercase tracking-tighter flex items-center gap-4">
             <Globe className="h-8 w-8 text-primary" />
@@ -168,8 +166,8 @@ export default function VenuesManagementPage() {
         
         <Dialog open={isOpen} onOpenChange={(open) => { setIsOpen(open); if (!open) resetForm(); }}>
           <DialogTrigger asChild>
-            <Button className="bg-primary hover:bg-primary/90 shadow-xl shadow-primary/20 h-14 px-8 rounded-[1.5rem] font-black text-[10px] uppercase tracking-widest">
-              <Plus className="mr-2 h-5 w-5" /> Inyectar Nueva Sede
+            <Button className="w-full md:w-auto bg-primary hover:bg-primary/90 shadow-xl shadow-primary/20 h-12 px-8 rounded-xl font-black text-[9px] uppercase tracking-widest">
+              <Plus className="mr-2 h-4 w-4" /> Inyectar Nueva Sede
             </Button>
           </DialogTrigger>
           <DialogContent className="max-w-md rounded-[2.5rem] p-10 bg-white border-none shadow-2xl">
@@ -222,14 +220,14 @@ export default function VenuesManagementPage() {
         </Dialog>
       </div>
 
-      <Card className="shadow-2xl shadow-slate-200/40 rounded-[2.5rem] border-slate-100 overflow-hidden bg-white">
+      <Card className="shadow-2xl shadow-slate-200/40 rounded-[2rem] border-slate-100 overflow-hidden bg-white">
         <CardHeader className="bg-slate-50/50 border-b border-slate-100 py-8 px-10">
           <CardTitle className="text-lg flex items-center gap-3 font-black uppercase tracking-tighter text-slate-900">
             <ShieldCheck className="h-5 w-5 text-primary" />
             Unidades Activas en la Red
           </CardTitle>
         </CardHeader>
-        <CardContent className="p-0">
+        <CardContent className="p-0 overflow-x-auto">
           <Table>
             <TableHeader className="bg-slate-50/30">
               <TableRow className="border-b border-slate-100">
@@ -251,7 +249,7 @@ export default function VenuesManagementPage() {
                   </TableCell>
                   <TableCell>
                     <div className="flex flex-col">
-                      <span className="font-black text-slate-900 uppercase text-xs">{v.name}</span>
+                      <span className="font-black text-slate-900 uppercase text-xs">{v.name || 'Sin Nombre'}</span>
                       <span className="text-[8px] text-emerald-500 font-black uppercase tracking-widest flex items-center gap-1"><div className="h-1 w-1 bg-emerald-500 rounded-full animate-pulse"/> Sede Sincronizada</span>
                     </div>
                   </TableCell>
@@ -263,22 +261,8 @@ export default function VenuesManagementPage() {
                   </TableCell>
                   <TableCell className="text-right px-10">
                     <div className="flex justify-end gap-2">
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        onClick={() => handleOpenEdit(v)}
-                        className="h-10 w-10 rounded-xl hover:bg-primary/10 hover:text-primary text-slate-200"
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        onClick={() => handleDeleteVenue(v.id)}
-                        className="h-10 w-10 rounded-xl hover:bg-destructive/10 hover:text-destructive text-slate-200"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                      <Button variant="ghost" size="icon" onClick={() => handleOpenEdit(v)} className="h-10 w-10 rounded-xl hover:bg-primary/10 hover:text-primary text-slate-200"><Pencil className="h-4 w-4" /></Button>
+                      <Button variant="ghost" size="icon" onClick={() => handleDeleteVenue(v.id)} className="h-10 w-10 rounded-xl hover:bg-destructive/10 hover:text-destructive text-slate-200"><Trash2 className="h-4 w-4" /></Button>
                     </div>
                   </TableCell>
                 </TableRow>

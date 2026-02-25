@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -53,6 +54,7 @@ import {
 } from '@/components/ui/dialog';
 import { useToast } from "@/hooks/use-toast";
 import { validateUserAuthority } from "@/ai/flows/user-validation-flow";
+import { cn } from '@/lib/utils';
 
 export default function UserManagementPage() {
   const { t } = useLanguage();
@@ -85,7 +87,7 @@ export default function UserManagementPage() {
 
   const handleSaveUser = async () => {
     if (!db || !emailInput || (!businessId && role !== 'SUPPORT')) {
-      toast({ variant: "destructive", title: "Campos Incompletos", description: "Selecciona una sede obligatoriamente para vincular al usuario." });
+      toast({ variant: "destructive", title: "Campos Incompletos", description: "Selecciona una sede para vincular al personal." });
       return;
     }
     setLoading(true);
@@ -97,29 +99,28 @@ export default function UserManagementPage() {
       const selectedVenue = venues?.find(v => v.id === businessId);
       const venueName = selectedVenue?.name || 'Sede Aurora';
 
-      await setDoc(userRef, {
+      // CRITICAL: Non-blocking setDoc pattern
+      setDoc(userRef, {
         email: email,
-        displayName: displayName || email.split('@')[0],
+        displayName: displayName || email.split('@')[0] || 'Nuevo Usuario',
         role: role,
         businessId: businessId,
         assignedVenue: venueName,
         updatedAt: serverTimestamp(),
-      }, { merge: true });
+      }, { merge: true }).catch(err => {
+        console.error("Error writing user:", err);
+        toast({ variant: "destructive", title: "Error Cloud", description: "No se pudo sincronizar el permiso." });
+      });
 
       toast({
         title: editingEmail ? "Perfil Actualizado" : "Autorización Exitosa",
-        description: `El personal para ${venueName} ha sido calibrado correctamente.`,
+        description: `El personal para ${venueName} ha sido calibrado.`,
       });
       
       setIsOpen(false);
       resetForm();
     } catch (err) {
       console.error(err);
-      toast({
-        variant: "destructive",
-        title: "Error de Autoridad",
-        description: "No se pudieron aplicar los permisos en el núcleo de seguridad.",
-      });
     } finally {
       setLoading(false);
     }
@@ -127,20 +128,20 @@ export default function UserManagementPage() {
 
   const handleOpenEdit = (user: any) => {
     setEditingEmail(user.email);
-    setEmailInput(user.email);
+    setEmailInput(user.email || '');
     setDisplayName(user.displayName || '');
-    setRole(user.role);
+    setRole(user.role || 'WAITER');
     setBusinessId(user.businessId || '');
     setIsOpen(true);
   };
 
   const handleDeleteUser = async (userEmail: string) => {
-    if (!db) return;
+    if (!db || !userEmail) return;
     try {
       await deleteDoc(doc(db, 'users', userEmail));
       toast({
         title: "Acceso Revocado",
-        description: `El usuario ${userEmail} ya no tiene permiso de entrada.`,
+        description: `El usuario ya no tiene permiso de entrada.`,
       });
     } catch (error) {
       console.error(error);
@@ -153,14 +154,14 @@ export default function UserManagementPage() {
     try {
       await validateUserAuthority({
         users: users.map(u => ({
-          email: u.email,
-          role: u.role,
-          displayName: u.displayName
+          email: u.email || '---',
+          role: u.role || 'WAITER',
+          displayName: u.displayName || 'Usuario'
         }))
       });
       toast({
         title: "Auditoría Finalizada",
-        description: "Cero ha completado la validación de autoridad global.",
+        description: "Cero ha completado la validación global.",
       });
     } catch (err) {
       console.error(err);
@@ -178,8 +179,8 @@ export default function UserManagementPage() {
   };
 
   return (
-    <div className="p-10 space-y-10 bg-white min-h-full max-w-[1400px] mx-auto font-body">
-      <div className="flex justify-between items-center">
+    <div className="p-10 space-y-10 bg-white min-h-full max-w-[1400px] mx-auto font-body overflow-x-hidden">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div>
           <h1 className="text-2xl font-black text-slate-900 uppercase tracking-tighter flex items-center gap-4">
             <Users className="h-8 w-8 text-primary" />
@@ -190,20 +191,20 @@ export default function UserManagementPage() {
           </p>
         </div>
         
-        <div className="flex gap-4">
+        <div className="flex gap-4 w-full md:w-auto">
           <Button 
             variant="outline" 
             onClick={handleValidation}
             disabled={validating || !users?.length}
-            className="rounded-[1.5rem] h-14 px-8 border-primary text-primary hover:bg-primary/5 font-black text-[10px] uppercase tracking-widest"
+            className="flex-1 md:flex-none rounded-xl h-12 border-primary text-primary hover:bg-primary/5 font-black text-[9px] uppercase tracking-widest"
           >
-            {validating ? <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> : <ShieldCheck className="mr-2 h-5 w-5" />}
-            Auditoría de Cero
+            {validating ? <RefreshCw className="mr-2 h-4 w-4 animate-spin" /> : <ShieldCheck className="mr-2 h-4 w-4" />}
+            Auditoría Cero
           </Button>
           <Dialog open={isOpen} onOpenChange={(open) => { setIsOpen(open); if (!open) resetForm(); }}>
             <DialogTrigger asChild>
-              <Button className="bg-secondary hover:bg-secondary/90 shadow-xl shadow-secondary/20 h-14 px-8 rounded-[1.5rem] font-black text-[10px] uppercase tracking-widest">
-                <Plus className="mr-2 h-5 w-5" /> Nuevo Personal
+              <Button className="flex-1 md:flex-none bg-secondary hover:bg-secondary/90 shadow-xl shadow-secondary/20 h-12 px-8 rounded-xl font-black text-[9px] uppercase tracking-widest">
+                <Plus className="mr-2 h-4 w-4" /> Nuevo Personal
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-md rounded-[2.5rem] p-10 bg-white border-none shadow-2xl">
@@ -260,13 +261,16 @@ export default function UserManagementPage() {
                         <SelectValue placeholder="Seleccionar Sede" />
                       </SelectTrigger>
                       <SelectContent className="rounded-2xl shadow-2xl border-slate-100 bg-white">
-                        {venues?.map((v) => (
-                          <SelectItem key={v.id} value={v.id} className="font-bold text-xs uppercase py-3">
-                            {v.name}
+                        {venues && venues.length > 0 ? (
+                          venues.map((v) => (
+                            <SelectItem key={v.id} value={v.id} className="font-bold text-xs uppercase py-3">
+                              {v.name}
+                            </SelectItem>
+                          ))
+                        ) : (
+                          <SelectItem value="none" disabled className="font-bold text-[9px] uppercase py-3 opacity-50">
+                            Carga sedes primero
                           </SelectItem>
-                        ))}
-                        {venues?.length === 0 && (
-                          <div className="p-4 text-center text-[10px] font-black uppercase text-slate-300">Inyecta sedes primero</div>
                         )}
                       </SelectContent>
                     </Select>
@@ -276,7 +280,7 @@ export default function UserManagementPage() {
               <DialogFooter className="flex gap-4">
                 <Button variant="ghost" onClick={() => setIsOpen(false)} className="flex-1 font-black text-[10px] uppercase tracking-widest h-12">Cancelar</Button>
                 <Button onClick={handleSaveUser} disabled={loading || !emailInput || (!businessId && role !== 'SUPPORT')} className="bg-primary hover:bg-primary/90 flex-1 font-black text-[10px] uppercase tracking-widest h-12 rounded-xl shadow-lg shadow-primary/20">
-                  {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : editingEmail ? "Guardar Cambios" : "Confirmar Acceso"}
+                  {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : editingEmail ? "Guardar" : "Confirmar"}
                 </Button>
               </DialogFooter>
             </DialogContent>
@@ -284,14 +288,14 @@ export default function UserManagementPage() {
         </div>
       </div>
 
-      <Card className="shadow-2xl shadow-slate-200/40 rounded-[2.5rem] border-slate-100 overflow-hidden bg-white">
+      <Card className="shadow-2xl shadow-slate-200/40 rounded-[2rem] border-slate-100 overflow-hidden bg-white">
         <CardHeader className="bg-slate-50/50 border-b border-slate-100 py-8 px-10">
           <CardTitle className="text-lg flex items-center gap-3 font-black uppercase tracking-tighter text-slate-900">
             <UserCheck className="h-5 w-5 text-primary" />
             Personal por Sede
           </CardTitle>
         </CardHeader>
-        <CardContent className="p-0">
+        <CardContent className="p-0 overflow-x-auto">
           <Table>
             <TableHeader className="bg-slate-50/30">
               <TableRow className="border-b border-slate-100">
@@ -305,44 +309,30 @@ export default function UserManagementPage() {
               {usersLoading ? (
                 <TableRow><TableCell colSpan={4} className="text-center py-24"><Loader2 className="h-10 w-10 animate-spin mx-auto text-primary"/></TableCell></TableRow>
               ) : users?.length === 0 ? (
-                <TableRow><TableCell colSpan={4} className="text-center py-24 text-slate-400 font-bold italic">No hay personal registrado en el ecosistema.</TableCell></TableRow>
+                <TableRow><TableCell colSpan={4} className="text-center py-24 text-slate-400 font-bold italic">No hay personal registrado.</TableCell></TableRow>
               ) : users?.map((u) => (
                 <TableRow key={u.id} className="hover:bg-slate-50/50 border-b border-slate-50 transition-colors">
                   <TableCell className="px-10 py-6">
                     <div className="flex flex-col">
-                      <span className="font-black text-slate-900 uppercase text-xs">{u.displayName || u.email.split('@')[0]}</span>
+                      <span className="font-black text-slate-900 uppercase text-xs">{u.displayName || u.email?.split('@')[0] || 'Usuario'}</span>
                       <span className="font-mono text-[9px] text-primary font-black uppercase tracking-tighter">{u.email}</span>
                     </div>
                   </TableCell>
                   <TableCell>
                     <Badge variant="outline" className="font-black text-[9px] px-3 py-1 uppercase rounded-full border-slate-200 text-slate-500 flex w-fit items-center gap-2">
                       <Store className="h-3 w-3 text-primary" />
-                      {u.role === 'SUPPORT' ? 'AUTORIDAD GLOBAL' : (u.assignedVenue || 'Sede Central')}
+                      {u.role === 'SUPPORT' ? 'GLOBAL HQ' : (u.assignedVenue || 'Sede Central')}
                     </Badge>
                   </TableCell>
                   <TableCell>
                     <Badge className={cn("font-black text-[9px] px-3 py-1 uppercase rounded-full", u.role === 'SUPPORT' ? "bg-secondary text-white" : "bg-primary text-white")}>
-                      {u.role}
+                      {u.role || 'WAITER'}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right px-10">
                     <div className="flex justify-end gap-2">
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        onClick={() => handleOpenEdit(u)}
-                        className="h-10 w-10 rounded-xl hover:bg-primary/10 hover:text-primary text-slate-200"
-                      >
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button 
-                        variant="ghost" 
-                        size="icon" 
-                        onClick={() => handleDeleteUser(u.email)}
-                        className="h-10 w-10 rounded-xl hover:bg-destructive/10 hover:text-destructive text-slate-200"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                      <Button variant="ghost" size="icon" onClick={() => handleOpenEdit(u)} className="h-10 w-10 rounded-xl hover:bg-primary/10 hover:text-primary text-slate-200"><Pencil className="h-4 w-4" /></Button>
+                      <Button variant="ghost" size="icon" onClick={() => handleDeleteUser(u.email)} className="h-10 w-10 rounded-xl hover:bg-destructive/10 hover:text-destructive text-slate-200"><Trash2 className="h-4 w-4" /></Button>
                     </div>
                   </TableCell>
                 </TableRow>
