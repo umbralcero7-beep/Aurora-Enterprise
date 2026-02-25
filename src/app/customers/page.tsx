@@ -61,6 +61,10 @@ export default function CustomersPage() {
   const [newName, setNewName] = useState("")
   const [isSaving, setIsSaving] = useState(false)
 
+  // Identificar Super-Usuario para protocolo de respaldo
+  const emailLower = user?.email?.toLowerCase();
+  const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
+
   // Obtener perfil del usuario para multi-sede
   const userProfileRef = useMemoFirebase(() => {
     if (!db || !user?.email) return null;
@@ -69,21 +73,25 @@ export default function CustomersPage() {
 
   const { data: profile } = useDoc(userProfileRef);
 
+  // Autoridad de sede efectiva (prioriza perfil, cae a 'matu' si es super-usuario)
+  const effectiveBusinessId = profile?.businessId || (isSuperUser ? 'matu' : null);
+  const effectiveVenueName = profile?.assignedVenue || (isSuperUser ? 'Matu' : 'Sede Central');
+
   // Filtrar clientes por sede del usuario
   const customersRef = useMemoFirebase(() => {
-    if (!db || !profile?.businessId) return null
+    if (!db || !effectiveBusinessId) return null
     return query(
       collection(db, "customers"), 
-      where("businessId", "==", profile.businessId),
+      where("businessId", "==", effectiveBusinessId),
       orderBy("name")
     )
-  }, [db, profile?.businessId])
+  }, [db, effectiveBusinessId])
 
   const { data: customers, isLoading } = useCollection(customersRef)
 
   const handleRegister = async () => {
-    if (!db || !newName.trim() || !profile?.businessId) {
-      toast({ variant: "destructive", title: "Acción Bloqueada", description: "Verifica tu nombre y autoridad de sede." })
+    if (!db || !newName.trim() || !effectiveBusinessId) {
+      toast({ variant: "destructive", title: "Acción Bloqueada", description: "Verifica tu nombre y autoridad de sede en Personal." })
       return
     }
     
@@ -95,12 +103,12 @@ export default function CustomersPage() {
         points: 0,
         lastVisit: new Date().toISOString(),
         createdAt: new Date().toISOString(),
-        businessId: profile.businessId,
-        assignedVenue: profile.assignedVenue || "Sede Central",
+        businessId: effectiveBusinessId,
+        assignedVenue: effectiveVenueName,
         email: ""
       })
       
-      toast({ title: "Invitado Registrado", description: `${newName} ha sido añadido al CRM de ${profile.assignedVenue}.` })
+      toast({ title: "Invitado Registrado", description: `${newName} ha sido añadido al CRM de ${effectiveVenueName}.` })
       setIsRegisterOpen(false)
       setNewName("")
     } catch (error) {
@@ -121,7 +129,7 @@ export default function CustomersPage() {
         <div>
           <h1 className="text-2xl font-black tracking-tighter text-slate-900 uppercase flex items-center gap-4">
             <Heart className="h-8 w-8 text-primary" />
-            CRM • {profile?.assignedVenue || "Cargando..."}
+            CRM • {effectiveVenueName}
           </h1>
           <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Gestión de lealtad multi-sede auditada.</p>
         </div>
@@ -139,7 +147,7 @@ export default function CustomersPage() {
                   Nueva Autoridad
                 </DialogTitle>
                 <DialogDescription className="text-xs font-bold text-slate-400 italic">
-                  Ingresa el nombre para iniciar el rastreo en {profile?.assignedVenue}.
+                  Ingresa el nombre para iniciar el rastreo en {effectiveVenueName}.
                 </DialogDescription>
               </DialogHeader>
               <div className="py-8 space-y-2">
@@ -167,7 +175,7 @@ export default function CustomersPage() {
 
       <div className="grid gap-8 md:grid-cols-3">
         {[
-          { label: "Base de Datos", value: customers?.length || 0, trend: profile?.assignedVenue || "---", icon: Users },
+          { label: "Base de Datos", value: customers?.length || 0, trend: effectiveVenueName, icon: Users },
           { label: "VIPs Activos", value: customers?.filter(c => c.tier === "VIP").length || 0, trend: "Fidelidad Alta", icon: Star, color: "text-secondary" },
           { label: "LTV Sede", value: "$ 0", trend: "ROI Máximo", icon: Zap, color: "text-emerald-500" },
         ].map((item, i) => (
@@ -202,7 +210,7 @@ export default function CustomersPage() {
             <CardHeader className="bg-slate-50/50 border-b border-slate-100 py-8 px-10">
               <CardTitle className="text-lg flex items-center gap-3 font-black uppercase tracking-tighter text-slate-900">
                 <Users className="h-5 w-5 text-primary" />
-                Invitados: {profile?.assignedVenue}
+                Invitados: {effectiveVenueName}
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
@@ -220,7 +228,7 @@ export default function CustomersPage() {
                   {isLoading ? (
                     <TableRow><TableCell colSpan={5} className="text-center py-24"><Loader2 className="h-10 w-10 animate-spin mx-auto text-primary"/></TableCell></TableRow>
                   ) : filteredCustomers.length === 0 ? (
-                    <TableRow><TableCell colSpan={5} className="text-center py-24 text-slate-400 font-bold italic">No hay registros CRM en esta sede.</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={5} className="text-center py-24 text-slate-400 font-bold italic">No hay registros CRM en {effectiveVenueName}.</TableCell></TableRow>
                   ) : (
                     filteredCustomers.map((c) => (
                       <TableRow key={c.id} className="hover:bg-slate-50/50 transition-colors border-b border-slate-50">
@@ -261,7 +269,7 @@ export default function CustomersPage() {
           <div className="bg-slate-900 p-8 rounded-[2.5rem] text-white space-y-6 shadow-2xl relative overflow-hidden">
              <div className="flex items-center gap-3"><BrainCircuit className="h-7 w-7 text-primary" /><h4 className="text-[10px] font-black uppercase tracking-[0.3em]">IA Cero Fidelidad</h4></div>
              <p className="text-[11px] font-black italic text-slate-300 leading-relaxed uppercase tracking-tight">
-               "Monitor de sede activo para {profile?.assignedVenue}. Registra a tus invitados para automatizar campañas de retorno táctico."
+               "Monitor de sede activo para {effectiveVenueName}. Registra a tus invitados para automatizar campañas de retorno táctico."
              </p>
           </div>
 
@@ -269,12 +277,12 @@ export default function CustomersPage() {
             <CardHeader className="p-0 pb-8">
               <CardTitle className="text-lg font-black uppercase tracking-tighter flex items-center gap-3">
                 <Star className="h-5 w-5 text-secondary" />
-                Top Huéspedes {profile?.assignedVenue}
+                Top Huéspedes {effectiveVenueName}
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0 space-y-6">
               <div className="py-10 text-center text-[10px] font-black uppercase text-slate-400 italic">
-                Analizando preferencias en {profile?.assignedVenue}...
+                Analizando preferencias en {effectiveVenueName}...
               </div>
             </CardContent>
           </Card>

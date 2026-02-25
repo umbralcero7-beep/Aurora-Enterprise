@@ -81,6 +81,10 @@ export default function POSPage() {
 
   const categories = ["Todos", "Entradas", "Platos Fuertes", "Bebidas", "Postres"]
 
+  // Identificar Super-Usuario
+  const emailLower = user?.email?.toLowerCase();
+  const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
+
   // Obtener perfil para multi-sede
   const userProfileRef = useMemoFirebase(() => {
     if (!db || !user?.email) return null;
@@ -89,20 +93,24 @@ export default function POSPage() {
 
   const { data: profile } = useDoc(userProfileRef);
 
+  // Autoridad efectiva
+  const effectiveBusinessId = profile?.businessId || (isSuperUser ? 'matu' : null);
+  const effectiveVenueName = profile?.assignedVenue || (isSuperUser ? 'Matu' : 'Sede Central');
+
   // Filtrar menú e invitados por sede
   const menuQuery = useMemoFirebase(() => {
     if (!db) return null
-    return query(collection(db, "menu")) // En MVP todos comparten menú, o filtrar por businessId si existe
+    return query(collection(db, "menu"))
   }, [db])
 
   const customersQuery = useMemoFirebase(() => {
-    if (!db || !profile?.businessId) return null
+    if (!db || !effectiveBusinessId) return null
     return query(
       collection(db, "customers"), 
-      where("businessId", "==", profile.businessId),
+      where("businessId", "==", effectiveBusinessId),
       orderBy("name")
     )
-  }, [db, profile?.businessId])
+  }, [db, effectiveBusinessId])
 
   const { data: menuItems, loading } = useCollection(menuQuery)
   const { data: customers } = useCollection(customersQuery)
@@ -152,7 +160,7 @@ export default function POSPage() {
   const total = subtotal + tax
 
   const handleSendToKitchen = async () => {
-    if (!db || cart.length === 0 || !selectedTable || !profile?.businessId) {
+    if (!db || cart.length === 0 || !selectedTable || !effectiveBusinessId) {
       toast({ variant: "destructive", title: "Acción Requerida", description: "Selecciona una mesa y verifica tu conexión." })
       return
     }
@@ -164,15 +172,15 @@ export default function POSPage() {
         total: total,
         status: "Open",
         createdAt: new Date().toISOString(),
-        businessId: profile.businessId,
-        venueId: profile.businessId,
-        assignedVenue: profile.assignedVenue || "Sede Central",
+        businessId: effectiveBusinessId,
+        venueId: effectiveBusinessId,
+        assignedVenue: effectiveVenueName,
         waiterName: user?.displayName || user?.email?.split('@')[0] || 'Sistema'
       })
 
       toast({
         title: "Enviado a Cocina",
-        description: `Comanda Mesa ${selectedTable} en ${profile.assignedVenue}.`,
+        description: `Comanda Mesa ${selectedTable} en ${effectiveVenueName}.`,
       })
       setIsKitchenPreviewOpen(true)
     } catch (error) {
@@ -209,7 +217,7 @@ export default function POSPage() {
           <div className="flex justify-between items-center">
             <h1 className="text-2xl font-black tracking-tighter text-slate-900 uppercase flex items-center gap-3">
               <ClipboardList className="h-7 w-7 text-primary" />
-              Comandas • {profile?.assignedVenue || "..."}
+              Comandas • {effectiveVenueName}
             </h1>
             <Badge variant="outline" className="rounded-full border-slate-100 text-[8px] font-black uppercase px-3 py-1 tracking-widest hidden md:block">Validación de Stock Activa</Badge>
           </div>
@@ -255,7 +263,7 @@ export default function POSPage() {
               </DropdownMenuTrigger>
               <DropdownMenuContent className="w-64 rounded-2xl shadow-2xl p-2 bg-white">
                 <div className="p-3 border-b border-slate-50 mb-2">
-                  <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">CRM {profile?.assignedVenue}</p>
+                  <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">CRM {effectiveVenueName}</p>
                 </div>
                 {customers?.map(c => (
                   <DropdownMenuItem key={c.id} onClick={() => setSelectedCustomer(c)} className="rounded-xl py-3 font-bold text-xs uppercase px-4 cursor-pointer">
@@ -337,8 +345,8 @@ export default function POSPage() {
                <div className="flex items-center gap-3 relative z-10"><BrainCircuit className="h-5 w-5 text-primary" /><span className="text-[9px] font-black uppercase tracking-widest text-primary">Auditor de Sede</span></div>
                <div className="text-[10px] md:text-[11px] font-bold italic text-slate-300 relative z-10">
                  {selectedCustomer 
-                   ? `"Huésped ${selectedCustomer.name} vinculado a ${profile?.assignedVenue}."` 
-                   : `"Asigna una mesa y añade platos. Auditoría V3.0 activa para ${profile?.assignedVenue}."`}
+                   ? `"Huésped ${selectedCustomer.name} vinculado a ${effectiveVenueName}."` 
+                   : `"Asigna una mesa y añade platos. Auditoría V3.0 activa para ${effectiveVenueName}."`}
                </div>
             </div>
             {cart.length === 0 ? (
@@ -436,7 +444,7 @@ export default function POSPage() {
             <div className="bg-slate-50 p-8 rounded-3xl border border-slate-100 font-mono text-[11px] space-y-6 shadow-inner">
               <div className="text-center border-b border-slate-200 border-dashed pb-6">
                 <p className="font-black uppercase tracking-[0.3em] text-slate-900">AURORA KITCHEN OS</p>
-                <p className="text-[9px] opacity-60 uppercase mt-1">{profile?.assignedVenue} • Producción</p>
+                <p className="text-[9px] opacity-60 uppercase mt-1">{effectiveVenueName} • Producción</p>
               </div>
               
               <div className="grid grid-cols-2 gap-4 font-black">
@@ -477,7 +485,7 @@ export default function POSPage() {
               </div>
 
               <div className="text-center pt-8 opacity-30 text-[9px] font-black uppercase tracking-widest">
-                <p>--- PROTOCOLO {profile?.assignedVenue?.toUpperCase()} ---</p>
+                <p>--- PROTOCOLO {effectiveVenueName.toUpperCase()} ---</p>
               </div>
             </div>
           </div>
