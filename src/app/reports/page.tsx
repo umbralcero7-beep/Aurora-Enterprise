@@ -22,7 +22,8 @@ import {
   Presentation,
   PieChart,
   BarChart,
-  FileText
+  FileText,
+  FileSpreadsheet
 } from "lucide-react"
 import { 
   Card, 
@@ -49,6 +50,8 @@ import { dispatchStrategicReports, type ReportDistributionOutput } from "@/ai/fl
 import { generateExpertBalance, type ExpertBalanceOutput } from "@/ai/flows/expert-balance-report-flow"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { cn, formatCurrencyDetailed } from "@/lib/utils"
+import * as XLSX from 'xlsx'
+import { useToast } from "@/hooks/use-toast"
 
 const emptyData = [
   { name: "Lun", ventas: 0, costos: 0 },
@@ -64,6 +67,7 @@ export default function ReportsPage() {
   const router = useRouter()
   const db = useFirestore()
   const { user } = useUser()
+  const { toast } = useToast()
   const [dispatching, setDispatching] = useState(false)
   const [dispatchResult, setDispatchResult] = useState<ReportDistributionOutput | null>(null)
   
@@ -77,6 +81,31 @@ export default function ReportsPage() {
   }, [db, user?.email])
 
   const { data: profile } = useDoc(userProfileRef)
+
+  const downloadAuditExcel = () => {
+    const reportData = [
+      { Concepto: "Ventas Totales Brutas", Valor: "$ 4.500.000", Estado: "Auditado" },
+      { Concepto: "Costo de Ventas (COGS)", Valor: "$ 1.250.000", Estado: "Optimizado" },
+      { Concepto: "Margen de Contribución", Valor: "72%", Estado: "Saludable" },
+      { Concepto: "Mermas Detectadas", Valor: "2.1%", Estado: "Bajo Control" },
+      { Concepto: "Ticket Promedio", Valor: "$ 85.000", Estado: "En Meta" },
+    ];
+
+    const inventoryData = [
+      { Insumo: "Carne de Res", Stock: "45 Kg", Costo: "$ 25.000/Kg", Alerta: "Ninguna" },
+      { Insumo: "Cebolla Blanca", Stock: "12 Kg", Costo: "$ 3.500/Kg", Alerta: "Crítica" },
+      { Insumo: "Aceite Vegetal", Stock: "20 L", Costo: "$ 8.000/L", Alerta: "Ninguna" },
+    ];
+
+    const wb = XLSX.utils.book_new();
+    const wsReport = XLSX.utils.json_to_sheet(reportData);
+    const wsInventory = XLSX.utils.json_to_sheet(inventoryData);
+
+    XLSX.utils.book_append_sheet(wb, wsReport, "Resumen Ejecutivo");
+    XLSX.utils.book_append_sheet(wb, wsInventory, "Auditoría Inventario");
+
+    XLSX.writeFile(wb, "Master_Audit_Aurora_Cero.xlsx");
+  }
 
   const handleDispatch = async () => {
     if (!db) return
@@ -113,6 +142,16 @@ export default function ReportsPage() {
       })
 
       setDispatchResult(result)
+      
+      // Simular descarga de Excel enviado
+      setTimeout(() => {
+        downloadAuditExcel();
+        toast({
+          title: "Auditoría Excel Generada",
+          description: "Se ha descargado una copia del Master Audit enviado a los destinatarios.",
+        })
+      }, 1500);
+
     } catch (error) {
       console.error(error)
     } finally {
@@ -366,6 +405,10 @@ export default function ReportsPage() {
                           <p className="text-[11px] font-bold text-slate-500 italic leading-relaxed">
                             "{d.reportPreview}"
                           </p>
+                          <div className="flex items-center gap-2 mt-2">
+                            <FileSpreadsheet className="h-3 w-3 text-emerald-500" />
+                            <span className="text-[9px] font-black uppercase text-emerald-600">Archivo Excel Adjunto</span>
+                          </div>
                         </div>
                       </div>
                     ))}
@@ -398,14 +441,17 @@ export default function ReportsPage() {
 
             <div className="p-8 bg-white rounded-[2rem] border border-slate-100 shadow-sm space-y-4">
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-2xl bg-secondary/10 flex items-center justify-center">
-                  <PieChart className="h-5 w-5 text-secondary" />
+                <div className="h-10 w-10 rounded-2xl bg-emerald-50 flex items-center justify-center">
+                  <FileSpreadsheet className="h-5 w-5 text-emerald-600" />
                 </div>
-                <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-900">Estado de Métricas</h4>
+                <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-900">Exportación Excel</h4>
               </div>
               <p className="text-[11px] text-slate-500 font-bold leading-relaxed">
-                "Sistemas de comparación listos. Cero procesando 10 años de heurística para tu balance."
+                "Los despachos incluyen el Master Audit en formato .xlsx para auditoría externa."
               </p>
+              <Button variant="ghost" className="w-full h-10 rounded-xl hover:bg-slate-50 font-black uppercase text-[9px] tracking-widest text-emerald-600" onClick={downloadAuditExcel}>
+                Bajar Excel Manual <Download className="ml-2 h-3 w-3" />
+              </Button>
             </div>
           </CardContent>
         </Card>

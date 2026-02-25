@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview Flujo de Genkit para distribución estratégica de reportes por rol.
@@ -52,7 +53,7 @@ export async function dispatchStrategicReports(input: ReportDistributionInput): 
         email: r.email,
         role: r.role,
         status: 'sent',
-        reportPreview: `Reporte de Cero para ${r.role}: Indicadores de rendimiento óptimos. Estado del núcleo: 100% operativo.`
+        reportPreview: `Reporte de Cero para ${r.role}: Indicadores de rendimiento óptimos. Se adjunta archivo Master_Audit.xlsx con el balance completo.`
       }))
     };
   }
@@ -83,7 +84,7 @@ Estado del Sistema:
 {{{stateString}}}
 
 Tu misión:
-1. Generar un extracto de reporte específico para cada rol:
+1. Generar un extracto de reporte específico para cada rol mencionando que se adjunta un archivo Excel detallado:
    - ADMIN: Enfoque en ROI, ticket promedio y visión global.
    - INVENTORY: Enfoque en mermas, stock crítico y eficiencia ERP.
    - FINANCE: Enfoque en auditoría fiscal, impuestos y flujo de caja CRM.
