@@ -17,7 +17,8 @@ export const translations = {
       logout: "Exit",
       management: "Admin",
       philosophy: "Vision",
-      fiscalControl: "Tax Control"
+      fiscalControl: "Tax Control",
+      customers: "Customers"
     },
     inventory: {
       title: "Inventory & Supplies",
@@ -35,6 +36,15 @@ export const translations = {
         date: "Date",
         list: "Expense Log"
       }
+    },
+    crm: {
+      title: "Loyalty CRM",
+      subtitle: "Understand your guests and maximize loyalty.",
+      vip: "VIP Guest",
+      points: "Points Balance",
+      visits: "Visits",
+      lastVisit: "Last Visit",
+      topCustomers: "Priority Guests"
     },
     profile: {
       title: "My Profile",
@@ -84,7 +94,8 @@ export const translations = {
       logout: "Salir",
       management: "Gestión",
       philosophy: "Visión",
-      fiscalControl: "Control Fiscal"
+      fiscalControl: "Control Fiscal",
+      customers: "Clientes"
     },
     inventory: {
       title: "Inventario e Insumos",
@@ -102,6 +113,15 @@ export const translations = {
         date: "Fecha",
         list: "Historial de Gastos"
       }
+    },
+    crm: {
+      title: "Fidelización CRM",
+      subtitle: "Entiende a tus comensales y maximiza la lealtad.",
+      vip: "Cliente VIP",
+      points: "Balance de Puntos",
+      visits: "Visitas",
+      lastVisit: "Última Visita",
+      topCustomers: "Invitados Prioritarios"
     },
     profile: {
       title: "Mi Perfil",

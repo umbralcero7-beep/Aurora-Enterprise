@@ -16,7 +16,8 @@ import {
   BrainCircuit,
   Zap,
   ArrowUpRight,
-  UserCheck
+  UserCheck,
+  User
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -31,9 +32,15 @@ import { Badge } from "@/components/ui/badge"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { useLanguage } from "@/context/language-context"
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase"
-import { collection, query, where } from "firebase/firestore"
+import { collection, query, where, orderBy } from "firebase/firestore"
 import { useToast } from "@/hooks/use-toast"
 import { formatCurrencyDetailed } from "@/lib/utils"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 
 interface CartItem {
   id: string
@@ -52,6 +59,7 @@ export default function POSPage() {
   const [isBillingOpen, setIsBillingOpen] = useState(false)
   const [selectedTable, setSelectedTable] = useState<string | null>(null)
   const [activeCategory, setActiveCategory] = useState("Todos")
+  const [selectedCustomer, setSelectedCustomer] = useState<any>(null)
   const categories = ["Todos", "Entradas", "Platos Fuertes", "Bebidas", "Postres"]
 
   const menuQuery = useMemoFirebase(() => {
@@ -59,7 +67,13 @@ export default function POSPage() {
     return query(collection(db, "menu"), where("available", "==", true))
   }, [db])
 
+  const customersQuery = useMemoFirebase(() => {
+    if (!db) return null
+    return query(collection(db, "customers"), orderBy("name"))
+  }, [db])
+
   const { data: menuItems, loading } = useCollection(menuQuery)
+  const { data: customers } = useCollection(customersQuery)
 
   const filteredMenu = menuItems?.filter(item => {
     const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase())
@@ -124,9 +138,26 @@ export default function POSPage() {
               ))}
             </div>
           </div>
-          <div className="hidden lg:flex items-center gap-3">
-             <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-             <span className="text-[9px] font-black uppercase text-emerald-600 tracking-widest">Sincronización Aurora</span>
+          <div className="flex items-center gap-4">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="rounded-xl h-11 border-slate-200 font-black text-[10px] uppercase tracking-widest px-6 bg-white">
+                  <User className="mr-2 h-4 w-4 text-primary" />
+                  {selectedCustomer ? selectedCustomer.name : "Asignar Cliente"}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-64 rounded-2xl shadow-2xl p-2 bg-white">
+                <div className="p-3 border-b border-slate-50 mb-2">
+                  <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Base de Datos CRM</p>
+                </div>
+                {customers?.map(c => (
+                  <DropdownMenuItem key={c.id} onClick={() => setSelectedCustomer(c)} className="rounded-xl py-3 font-bold text-xs uppercase px-4 cursor-pointer">
+                    {c.name} {c.tier === 'VIP' && <Badge className="ml-2 bg-secondary text-[8px] px-2">VIP</Badge>}
+                  </DropdownMenuItem>
+                ))}
+                {(!customers || customers.length === 0) && <p className="p-4 text-[10px] text-slate-400 italic">No hay clientes registrados.</p>}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
 
@@ -166,14 +197,21 @@ export default function POSPage() {
             <CardTitle className="flex items-center gap-3 text-2xl font-black text-slate-900 uppercase tracking-tighter">
               <ShoppingCart className="h-7 w-7 text-primary" /> Comanda
             </CardTitle>
-            {selectedTable && <Badge className="bg-primary text-white font-black text-[10px] px-5 py-2 rounded-full shadow-lg">MESA {selectedTable}</Badge>}
+            <div className="flex flex-col items-end gap-2">
+              {selectedTable && <Badge className="bg-primary text-white font-black text-[10px] px-5 py-2 rounded-full shadow-lg">MESA {selectedTable}</Badge>}
+              {selectedCustomer && <Badge variant="outline" className="border-secondary text-secondary font-black text-[8px] px-3 rounded-full">{selectedCustomer.tier}</Badge>}
+            </div>
           </div>
         </CardHeader>
         <CardContent className="flex-1 p-0">
           <ScrollArea className="h-full">
             <div className="p-8 bg-slate-900 mx-8 mt-8 rounded-[1.8rem] text-white space-y-4 relative overflow-hidden">
-               <div className="flex items-center gap-3 relative z-10"><BrainCircuit className="h-5 w-5 text-primary" /><span className="text-[9px] font-black uppercase tracking-widest text-primary">Inteligencia Híbrida</span></div>
-               <p className="text-[11px] font-bold italic text-slate-300 relative z-10">"Cruza costos ERP con CRM. Sugiere un upselling de bebida premium para optimizar el ROI de este pedido."</p>
+               <div className="flex items-center gap-3 relative z-10"><BrainCircuit className="h-5 w-5 text-primary" /><span className="text-[9px] font-black uppercase tracking-widest text-primary">Cero CRM Inteligente</span></div>
+               <p className="text-[11px] font-bold italic text-slate-300 relative z-10">
+                 {selectedCustomer 
+                   ? `"El huésped ${selectedCustomer.name} suele pedir vino tinto. Sugiere un Malbec Reserva para elevar el ROI."` 
+                   : `"Asigna un cliente para que Cero personalice la oferta táctica y detecte patrones de lealtad."`}
+               </p>
             </div>
             {cart.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-32 opacity-30 text-slate-200">

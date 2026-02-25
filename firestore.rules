@@ -33,6 +33,10 @@ service cloud.firestore {
       allow read, write: if isSignedIn();
     }
 
+    match /customers/{customerId} {
+      allow read, write: if isSignedIn();
+    }
+
     match /invoices/{invoiceId} {
       allow read: if isSignedIn();
       allow write: if isSuperUser();
@@ -48,7 +52,6 @@ service cloud.firestore {
       allow write: if isSuperUser();
     }
 
-    // Reglas para colecciones de roles dinámicos
     match /roles_support/{email} { allow read, write: if isSuperUser(); }
     match /roles_admin/{email} { allow read, write: if isSuperUser(); }
     match /roles_waiter/{email} { allow read, write: if isSuperUser(); }

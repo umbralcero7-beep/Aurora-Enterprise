@@ -16,7 +16,8 @@ import {
   Package,
   TrendingUp,
   MapPin,
-  ChevronDown
+  ChevronDown,
+  Heart
 } from "lucide-react"
 
 import {
@@ -89,6 +90,12 @@ export function AppSidebar() {
       title: t.nav.pos,
       url: "/pos",
       icon: ShoppingCart,
+      roles: ['ADMIN', 'WAITER', 'CASHIER', 'SUPPORT']
+    },
+    {
+      title: t.nav.customers,
+      url: "/customers",
+      icon: Heart,
       roles: ['ADMIN', 'WAITER', 'CASHIER', 'SUPPORT']
     },
     {

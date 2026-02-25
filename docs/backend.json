@@ -57,10 +57,26 @@
         "id": { "type": "string" },
         "venueId": { "type": "string" },
         "tableNumber": { "type": "number" },
+        "customerId": { "type": "string" },
         "status": { "type": "string", "enum": ["Open", "Pending", "Closed"] },
         "total": { "type": "number" },
         "items": { "type": "array" },
         "createdAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Customer": {
+      "title": "Customer",
+      "type": "object",
+      "description": "Perfil de cliente para fidelización.",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "points": { "type": "number" },
+        "tier": { "type": "string", "enum": ["VIP", "Regular", "Nuevo"] },
+        "preferences": { "type": "array" },
+        "lastVisit": { "type": "string", "format": "date-time" }
       }
     }
   },
@@ -71,6 +87,7 @@
     "/menu/{itemId}": { "schema": { "$ref": "#/entities/MenuItem" }, "description": "Carta del restaurante." },
     "/supplies/{supplyId}": { "schema": { "$ref": "#/entities/Supply" }, "description": "Inventario de insumos." },
     "/expenses/{expenseId}": { "schema": { "$ref": "#/entities/Expense" }, "description": "Gastos y reparaciones." },
-    "/orders/{orderId}": { "schema": { "$ref": "#/entities/Order" }, "description": "Pedidos activos." }
+    "/orders/{orderId}": { "schema": { "$ref": "#/entities/Order" }, "description": "Pedidos activos." },
+    "/customers/{customerId}": { "schema": { "$ref": "#/entities/Customer" }, "description": "Base de datos CRM." }
   }
 }
