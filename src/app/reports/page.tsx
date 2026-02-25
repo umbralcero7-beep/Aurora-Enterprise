@@ -23,7 +23,10 @@ import {
   PieChart,
   BarChart,
   FileText,
-  FileSpreadsheet
+  FileSpreadsheet,
+  Activity,
+  ArrowUpRight,
+  TrendingDown
 } from "lucide-react"
 import { 
   Card, 
@@ -39,7 +42,10 @@ import {
   YAxis, 
   Tooltip, 
   Area,
-  AreaChart
+  AreaChart,
+  Bar,
+  BarChart as ReBarChart,
+  CartesianGrid
 } from "recharts"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -53,14 +59,14 @@ import { cn, formatCurrencyDetailed } from "@/lib/utils"
 import * as XLSX from 'xlsx'
 import { useToast } from "@/hooks/use-toast"
 
-const emptyData = [
-  { name: "Lun", ventas: 0, costos: 0 },
-  { name: "Mar", ventas: 0, costos: 0 },
-  { name: "Mie", ventas: 0, costos: 0 },
-  { name: "Jue", ventas: 0, costos: 0 },
-  { name: "Vie", ventas: 0, costos: 0 },
-  { name: "Sab", ventas: 0, costos: 0 },
-  { name: "Dom", ventas: 0, costos: 0 },
+const performanceData = [
+  { name: "Lun", ventas: 0, costos: 0, eficiencia: 0 },
+  { name: "Mar", ventas: 0, costos: 0, eficiencia: 0 },
+  { name: "Mie", ventas: 0, costos: 0, eficiencia: 0 },
+  { name: "Jue", ventas: 0, costos: 0, eficiencia: 0 },
+  { name: "Vie", ventas: 0, costos: 0, eficiencia: 0 },
+  { name: "Sab", ventas: 0, costos: 0, eficiencia: 0 },
+  { name: "Dom", ventas: 0, costos: 0, eficiencia: 0 },
 ]
 
 export default function ReportsPage() {
@@ -176,238 +182,276 @@ export default function ReportsPage() {
   }
 
   return (
-    <div className="p-10 space-y-10 bg-white min-h-full max-w-[1400px] mx-auto font-body">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+    <div className="p-10 space-y-10 bg-white min-h-full max-w-[1600px] mx-auto font-body">
+      {/* Header Estilo Power BI */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 border-b border-slate-100 pb-10">
         <div>
-          <h1 className="text-2xl font-black tracking-tighter text-slate-900 uppercase">
-            Inteligencia Estratégica
-          </h1>
-          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">
-            Auditoría Híbrida ERP + CRM • Expert Analysis
+          <div className="flex items-center gap-3 mb-2">
+            <div className="h-10 w-10 bg-primary/10 rounded-xl flex items-center justify-center">
+              <Presentation className="h-6 w-6 text-primary" />
+            </div>
+            <h1 className="text-3xl font-black tracking-tighter text-slate-900 uppercase">
+              Dashboard de Inteligencia Híbrida
+            </h1>
+          </div>
+          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest italic ml-12">
+            Modelación de Datos Cero • Auditoría Estratégica ERP + CRM
           </p>
         </div>
         <div className="flex gap-3">
           <Button 
             variant="outline" 
-            className="rounded-xl h-11 border-secondary text-secondary hover:bg-secondary/5 font-black text-xs uppercase tracking-widest px-6"
+            className="rounded-[1.2rem] h-12 border-primary text-primary hover:bg-primary/5 font-black text-xs uppercase tracking-widest px-8"
             onClick={handleRequestExpertReport}
             disabled={generatingExpert}
           >
-            {generatingExpert ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Presentation className="mr-2 h-4 w-4" />}
+            {generatingExpert ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <BrainCircuit className="mr-2 h-5 w-5" />}
             Balance Experto Cero
           </Button>
           <Button 
-            className="bg-primary hover:bg-primary/90 rounded-xl h-11 px-8 font-black text-xs uppercase tracking-widest shadow-lg shadow-primary/20"
+            className="bg-primary hover:bg-primary/90 rounded-[1.2rem] h-12 px-10 font-black text-xs uppercase tracking-widest shadow-2xl shadow-primary/20"
             onClick={handleDispatch}
             disabled={dispatching}
           >
             {dispatching ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
-            Despachar Reportes
+            Despachar Master Audit
           </Button>
         </div>
       </div>
 
+      {/* KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
         {[
-          { title: "Ventas Netas", value: "$ 0,00", icon: DollarSign, color: "text-primary", bg: "bg-primary/5" },
-          { title: "Margen Operativo", value: "0%", icon: Target, color: "text-secondary", bg: "bg-secondary/5" },
-          { title: "Ticket Promedio", value: "$ 0,00", icon: TrendingUp, color: "text-emerald-500", bg: "bg-emerald-50" },
-          { title: "Nuevos Clientes", value: "0", icon: Users, color: "text-blue-500", bg: "bg-blue-50" },
+          { title: "Ventas Netas", value: "$ 0,00", icon: DollarSign, color: "text-primary", bg: "bg-primary/5", trend: "0% vs mes ant." },
+          { title: "ROI Proyectado", value: "0%", icon: Target, color: "text-secondary", bg: "bg-secondary/5", trend: "Optimización Activa" },
+          { title: "Ticket Promedio", value: "$ 0,00", icon: TrendingUp, color: "text-emerald-500", bg: "bg-emerald-50", trend: "Meta: $ 85k" },
+          { title: "Retorno CRM", value: "0%", icon: Users, color: "text-blue-500", bg: "bg-blue-50", trend: "LTV Score: 0" },
         ].map((stat, i) => (
-          <Card key={i} className="rounded-[2rem] border-slate-100 shadow-xl shadow-slate-200/40 p-2 overflow-hidden">
+          <Card key={i} className="rounded-[2.5rem] border-slate-100 shadow-xl shadow-slate-200/40 p-4 relative overflow-hidden group hover:shadow-2xl transition-all duration-500">
+            <div className="absolute top-0 right-0 w-24 h-24 bg-slate-50 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity" />
             <CardHeader className="pb-2">
-              <div className="flex justify-between items-center">
+              <div className="flex justify-between items-center relative z-10">
                 <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{stat.title}</CardTitle>
-                <div className={`${stat.bg} ${stat.color} p-2 rounded-xl`}>
-                  <stat.icon className="h-4 w-4" />
+                <div className={`${stat.bg} ${stat.color} p-3 rounded-2xl`}>
+                  <stat.icon className="h-5 w-5" />
                 </div>
               </div>
             </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-black text-slate-900 tracking-tighter">{stat.value}</div>
-              <p className="text-[9px] text-muted-foreground mt-2 font-bold uppercase tracking-tight">Sin datos hoy</p>
+            <CardContent className="relative z-10">
+              <div className="text-4xl font-black text-slate-900 tracking-tighter mb-2">{stat.value}</div>
+              <div className="flex items-center gap-2">
+                <div className="h-1.5 w-1.5 rounded-full bg-slate-200" />
+                <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-tight">{stat.trend}</p>
+              </div>
             </CardContent>
           </Card>
         ))}
       </div>
 
-      {expertReport && (
-        <Card className="rounded-[2.5rem] border-slate-100 shadow-2xl overflow-hidden bg-slate-50/30 animate-in zoom-in-95 duration-500">
-          <CardHeader className="bg-white border-b p-10 flex flex-row justify-between items-start">
-            <div className="space-y-2">
-              <Badge className="bg-secondary text-white font-black text-[10px] px-4 py-1 rounded-full uppercase tracking-widest mb-4">
-                ANÁLISIS POWER BI STYLE
-              </Badge>
-              <CardTitle className="text-3xl font-black text-slate-900 uppercase tracking-tighter flex items-center gap-4">
-                <BrainCircuit className="h-10 w-10 text-primary" />
-                {expertReport.reportTitle}
-              </CardTitle>
-              <p className="text-sm font-bold text-slate-400 italic">"Análisis comparativo de variabilidad operativa by Cero Expert (10+ Years Experience)"</p>
-            </div>
-            <div className="flex flex-col items-end gap-2">
-               <span className="text-[10px] font-black uppercase text-slate-400">Destinatario:</span>
-               <span className="text-xs font-bold text-primary">{user?.email}</span>
-            </div>
-          </CardHeader>
-          <CardContent className="p-10">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 mb-12">
-              {/* Día Concurrido */}
-              <div className="bg-white p-8 rounded-[2rem] border border-orange-100 shadow-xl space-y-6 relative overflow-hidden group">
-                <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:scale-110 transition-transform">
-                  <Zap className="h-20 w-20 text-orange-500" />
+      {/* Main Charts & Expert Report */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+        <div className="lg:col-span-8 space-y-10">
+          
+          {/* Expert Balance View - Estilo Power BI Reports */}
+          {expertReport ? (
+            <Card className="rounded-[3rem] border-slate-100 shadow-2xl overflow-hidden bg-white animate-in zoom-in-95 duration-700">
+              <div className="bg-slate-900 p-10 text-white flex justify-between items-start">
+                <div className="space-y-4">
+                  <Badge className="bg-primary text-white font-black text-[10px] px-6 py-2 rounded-full uppercase tracking-widest mb-2 shadow-lg shadow-primary/20">
+                    ANÁLISIS COMPARATIVO DE ALTO NIVEL
+                  </Badge>
+                  <CardTitle className="text-4xl font-black uppercase tracking-tighter flex items-center gap-4">
+                    <BrainCircuit className="h-12 w-12 text-primary animate-pulse" />
+                    {expertReport.reportTitle}
+                  </CardTitle>
+                  <p className="text-sm font-bold text-slate-400 italic">"Cero analizando la variabilidad operativa entre picos de demanda y valles de servicio."</p>
                 </div>
-                <h4 className="text-lg font-black uppercase text-orange-600 flex items-center gap-2">
-                  <TrendingUp className="h-5 w-5" /> Escenario: Día Concurrido
-                </h4>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="p-4 bg-slate-50 rounded-2xl">
-                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Venta Proyectada</p>
-                    <p className="text-2xl font-black text-slate-900">{formatCurrencyDetailed(expertReport.busyDayMetrics.revenue)}</p>
-                  </div>
-                  <div className="p-4 bg-slate-50 rounded-2xl">
-                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Merma (ERP)</p>
-                    <p className="text-2xl font-black text-destructive">{expertReport.busyDayMetrics.wastePercentage}%</p>
-                  </div>
-                </div>
-                <p className="text-xs font-bold text-slate-500 italic leading-relaxed">"{expertReport.busyDayMetrics.highlight}"</p>
+                <Button variant="ghost" onClick={() => setExpertReport(null)} className="text-slate-500 hover:text-white hover:bg-white/10 rounded-full h-12 w-12 p-0">
+                  <ArrowRight className="h-6 w-6 rotate-180" />
+                </Button>
               </div>
 
-              {/* Día Normal */}
-              <div className="bg-white p-8 rounded-[2rem] border border-emerald-100 shadow-xl space-y-6 relative overflow-hidden group">
-                <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:scale-110 transition-transform">
-                  <CheckCircle2 className="h-20 w-20 text-emerald-500" />
-                </div>
-                <h4 className="text-lg font-black uppercase text-emerald-600 flex items-center gap-2">
-                  <PieChart className="h-5 w-5" /> Escenario: Día Normal
-                </h4>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="p-4 bg-slate-50 rounded-2xl">
-                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Venta Proyectada</p>
-                    <p className="text-2xl font-black text-slate-900">{formatCurrencyDetailed(expertReport.normalDayMetrics.revenue)}</p>
+              <CardContent className="p-10 bg-slate-50/30">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-10 mb-12">
+                  {/* Escenario Día Concurrido */}
+                  <div className="bg-white p-10 rounded-[2.5rem] border border-orange-100 shadow-xl space-y-8 relative group overflow-hidden">
+                    <div className="absolute top-0 right-0 w-40 h-40 bg-orange-50 rounded-full blur-3xl opacity-50 -translate-y-1/2 translate-x-1/2" />
+                    <div className="flex justify-between items-center relative z-10">
+                      <h4 className="text-xl font-black uppercase text-orange-600 flex items-center gap-3 tracking-tighter">
+                        <Zap className="h-6 w-6" /> Día Concurrido
+                      </h4>
+                      <Badge className="bg-orange-100 text-orange-700 border-none rounded-full px-4 py-1.5 font-black text-[9px] uppercase">Presión Máxima</Badge>
+                    </div>
+                    <div className="grid grid-cols-2 gap-6 relative z-10">
+                      <div className="space-y-1">
+                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Venta Proyectada</p>
+                        <p className="text-3xl font-black text-slate-900 tracking-tighter">{formatCurrencyDetailed(expertReport.busyDayMetrics.revenue)}</p>
+                      </div>
+                      <div className="space-y-1">
+                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Merma (ERP)</p>
+                        <p className="text-3xl font-black text-destructive tracking-tighter">{expertReport.busyDayMetrics.wastePercentage}%</p>
+                      </div>
+                    </div>
+                    <div className="p-6 bg-orange-50/50 rounded-2xl border border-orange-100 relative z-10">
+                      <p className="text-xs font-bold text-orange-900 italic leading-relaxed">"{expertReport.busyDayMetrics.highlight}"</p>
+                    </div>
                   </div>
-                  <div className="p-4 bg-slate-50 rounded-2xl">
-                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Merma (ERP)</p>
-                    <p className="text-2xl font-black text-emerald-600">{expertReport.normalDayMetrics.wastePercentage}%</p>
-                  </div>
-                </div>
-                <p className="text-xs font-bold text-slate-500 italic leading-relaxed">"{expertReport.normalDayMetrics.highlight}"</p>
-              </div>
-            </div>
 
-            <div className="space-y-8">
-              <div className="p-8 bg-slate-900 text-white rounded-[2rem] shadow-2xl relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-primary/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
-                <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary mb-4 flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4" /> Comentario del Experto Cero
-                </h4>
-                <p className="text-sm font-bold italic leading-relaxed text-slate-300">
-                  "{expertReport.expertCommentary}"
+                  {/* Escenario Día Normal */}
+                  <div className="bg-white p-10 rounded-[2.5rem] border border-emerald-100 shadow-xl space-y-8 relative group overflow-hidden">
+                    <div className="absolute top-0 right-0 w-40 h-40 bg-emerald-50 rounded-full blur-3xl opacity-50 -translate-y-1/2 translate-x-1/2" />
+                    <div className="flex justify-between items-center relative z-10">
+                      <h4 className="text-xl font-black uppercase text-emerald-600 flex items-center gap-3 tracking-tighter">
+                        <CheckCircle2 className="h-6 w-6" /> Día Normal
+                      </h4>
+                      <Badge className="bg-emerald-100 text-emerald-700 border-none rounded-full px-4 py-1.5 font-black text-[9px] uppercase">Control Total</Badge>
+                    </div>
+                    <div className="grid grid-cols-2 gap-6 relative z-10">
+                      <div className="space-y-1">
+                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Venta Proyectada</p>
+                        <p className="text-3xl font-black text-slate-900 tracking-tighter">{formatCurrencyDetailed(expertReport.normalDayMetrics.revenue)}</p>
+                      </div>
+                      <div className="space-y-1">
+                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Merma (ERP)</p>
+                        <p className="text-3xl font-black text-emerald-600 tracking-tighter">{expertReport.normalDayMetrics.wastePercentage}%</p>
+                      </div>
+                    </div>
+                    <div className="p-6 bg-emerald-50/50 rounded-2xl border border-emerald-100 relative z-10">
+                      <p className="text-xs font-bold text-emerald-900 italic leading-relaxed">"{expertReport.normalDayMetrics.highlight}"</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-10">
+                  <div className="p-10 bg-slate-900 text-white rounded-[2.5rem] shadow-2xl relative overflow-hidden">
+                    <div className="absolute bottom-0 left-0 w-full h-1 bg-primary" />
+                    <h4 className="text-[11px] font-black uppercase tracking-[0.4em] text-primary mb-6 flex items-center gap-3">
+                      <ShieldCheck className="h-5 w-5" /> Dictamen del Experto Cero (10+ Años Exp.)
+                    </h4>
+                    <p className="text-lg font-bold italic leading-relaxed text-slate-200">
+                      "{expertReport.expertCommentary}"
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <Card className="rounded-[2rem] border-slate-100 shadow-xl p-8 bg-white">
+                      <h5 className="text-[10px] font-black uppercase text-primary tracking-widest flex items-center gap-2 mb-4">
+                        <Target className="h-4 w-4" /> Acción ROI Inmediata
+                      </h5>
+                      <p className="text-xs font-bold text-slate-600 leading-relaxed italic">
+                        "{expertReport.strategicRecommendation}"
+                      </p>
+                    </Card>
+                    <Card className="col-span-2 rounded-[2rem] border-slate-100 shadow-xl p-8 bg-white">
+                      <h5 className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-6 flex items-center gap-2">
+                        <BarChart className="h-4 w-4" /> Modelado Sugerido Power BI
+                      </h5>
+                      <div className="flex flex-wrap gap-3">
+                        {expertReport.visualHints.map((hint, idx) => (
+                          <Badge key={idx} variant="outline" className="rounded-full border-primary/20 text-primary font-black text-[9px] uppercase px-6 py-2.5 hover:bg-primary hover:text-white transition-all cursor-default">
+                            {hint}
+                          </Badge>
+                        ))}
+                      </div>
+                    </Card>
+                  </div>
+                </div>
+              </CardContent>
+              <div className="bg-slate-50 p-8 flex justify-between items-center border-t border-slate-100">
+                <div className="flex items-center gap-3">
+                  <FileSpreadsheet className="h-5 w-5 text-emerald-600" />
+                  <span className="text-[9px] font-black uppercase text-slate-400 tracking-[0.3em]">Backup Audit .XLSX Generado</span>
+                </div>
+                <p className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-300">
+                  AURORA BI ENGINE v2.5
                 </p>
               </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="p-6 bg-white rounded-2xl border border-slate-100 shadow-sm space-y-4">
-                  <h5 className="text-[10px] font-black uppercase text-primary tracking-widest flex items-center gap-2">
-                    <Target className="h-4 w-4" /> Acción ROI
-                  </h5>
-                  <p className="text-[11px] font-bold text-slate-600 leading-relaxed">
-                    {expertReport.strategicRecommendation}
-                  </p>
-                </div>
-                <div className="col-span-2 p-6 bg-white rounded-2xl border border-slate-100 shadow-sm">
-                  <h5 className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-4 flex items-center gap-2">
-                    <BarChart className="h-4 w-4" /> Sugerencia de Visualización BI
-                  </h5>
-                  <div className="flex flex-wrap gap-2">
-                    {expertReport.visualHints.map((hint, idx) => (
-                      <Badge key={idx} variant="outline" className="rounded-xl border-primary/20 text-primary font-black text-[9px] uppercase px-4 py-2">
-                        {hint}
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
+            </Card>
+          ) : (
+            /* Main Performance Area Chart - Modelado BI */
+            <Card className="rounded-[2.5rem] border-slate-100 shadow-2xl shadow-slate-200/40 p-10 bg-white relative">
+              <div className="absolute top-10 right-10 flex gap-3">
+                <Badge variant="outline" className="rounded-full border-primary/20 text-primary font-black text-[9px] uppercase px-6 py-2 shadow-sm">Ventas Brutas</Badge>
+                <Badge variant="outline" className="rounded-full border-secondary/20 text-secondary font-black text-[9px] uppercase px-6 py-2 shadow-sm">Costos ERP</Badge>
               </div>
-            </div>
-          </CardContent>
-          <CardFooter className="bg-slate-900/5 p-8 flex justify-between items-center border-t">
-            <p className="text-[9px] font-black uppercase tracking-[0.5em] text-slate-400">
-              ESTE REPORTE HA SIDO ENVIADO A TU GMAIL CORPORATIVO
-            </p>
-            <Button variant="ghost" onClick={() => setExpertReport(null)} className="font-black text-[10px] uppercase text-slate-400">Cerrar Preview</Button>
-          </CardFooter>
-        </Card>
-      )}
+              <CardHeader className="p-0 pb-12">
+                <CardTitle className="text-2xl font-black text-slate-900 uppercase tracking-tighter">Modelado de Rendimiento Global</CardTitle>
+                <CardDescription className="text-xs font-bold text-slate-400 italic mt-1">Sincronización semanal de eficiencia de insumos vs flujo de caja.</CardDescription>
+              </CardHeader>
+              <CardContent className="h-[450px] w-full p-0">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={performanceData}>
+                    <defs>
+                      <linearGradient id="colorVentas" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.15}/>
+                        <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
+                      </linearGradient>
+                      <linearGradient id="colorCostos" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="hsl(var(--secondary))" stopOpacity={0.15}/>
+                        <stop offset="95%" stopColor="hsl(var(--secondary))" stopOpacity={0}/>
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                    <XAxis 
+                      dataKey="name" 
+                      axisLine={false} 
+                      tickLine={false} 
+                      tick={{ fill: '#94a3b8', fontSize: 10, fontWeight: 900 }} 
+                      dy={10}
+                    />
+                    <YAxis hide />
+                    <Tooltip 
+                      contentStyle={{ borderRadius: '24px', border: 'none', boxShadow: '0 25px 50px -12px rgb(0 0 0 / 0.15)', padding: '24px', fontFamily: 'Roboto' }}
+                    />
+                    <Area type="monotone" dataKey="ventas" stroke="hsl(var(--primary))" fillOpacity={1} fill="url(#colorVentas)" strokeWidth={6} />
+                    <Area type="monotone" dataKey="costos" stroke="hsl(var(--secondary))" fillOpacity={1} fill="url(#colorCostos)" strokeWidth={6} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+          )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        <div className="lg:col-span-8 space-y-8">
-          <Card className="rounded-[2.5rem] border-slate-100 shadow-2xl shadow-slate-200/40 p-10 bg-white">
-            <CardHeader className="p-0 pb-10 flex flex-row items-center justify-between">
-              <div>
-                <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter">Rendimiento Operativo</CardTitle>
-                <CardDescription className="text-xs font-bold text-slate-400">Ventas vs Costos de Insumos (ERP)</CardDescription>
-              </div>
-              <div className="flex gap-2">
-                <Badge variant="outline" className="rounded-full border-primary/20 text-primary font-black text-[9px] uppercase px-4 py-1.5">Ventas</Badge>
-                <Badge variant="outline" className="rounded-full border-secondary/20 text-secondary font-black text-[9px] uppercase px-4 py-1.5">Costos</Badge>
-              </div>
-            </CardHeader>
-            <CardContent className="h-[400px] w-full p-0">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={emptyData}>
-                  <defs>
-                    <linearGradient id="colorVentas" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.1}/>
-                      <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
-                    </linearGradient>
-                    <linearGradient id="colorCostos" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="hsl(var(--secondary))" stopOpacity={0.1}/>
-                      <stop offset="95%" stopColor="hsl(var(--secondary))" stopOpacity={0}/>
-                    </linearGradient>
-                  </defs>
-                  <XAxis dataKey="name" hide />
-                  <YAxis hide />
-                  <Tooltip 
-                    contentStyle={{ borderRadius: '24px', border: 'none', boxShadow: '0 25px 50px -12px rgb(0 0 0 / 0.1)', padding: '16px' }}
-                  />
-                  <Area type="monotone" dataKey="ventas" stroke="hsl(var(--primary))" fillOpacity={1} fill="url(#colorVentas)" strokeWidth={4} />
-                  <Area type="monotone" dataKey="costos" stroke="hsl(var(--secondary))" fillOpacity={1} fill="url(#colorCostos)" strokeWidth={4} />
-                </AreaChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
-
+          {/* Log de Despacho Estilo Power BI List */}
           {dispatchResult && (
             <Card className="rounded-[2.5rem] border-slate-100 shadow-2xl overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-700">
-              <CardHeader className="bg-slate-900 text-white p-8">
+              <CardHeader className="bg-slate-900 text-white p-10">
                 <div className="flex justify-between items-center">
-                  <div className="flex items-center gap-4">
-                    <ShieldCheck className="h-6 w-6 text-primary" />
-                    <CardTitle className="text-lg font-black uppercase tracking-tighter">Log de Despacho Cero</CardTitle>
+                  <div className="flex items-center gap-5">
+                    <div className="h-12 w-12 bg-primary/20 rounded-2xl flex items-center justify-center">
+                      <ShieldCheck className="h-7 w-7 text-primary" />
+                    </div>
+                    <div>
+                      <CardTitle className="text-xl font-black uppercase tracking-tighter">Log de Despacho Híbrido</CardTitle>
+                      <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1">Confirmación de entrega estratégica</p>
+                    </div>
                   </div>
-                  <Badge className="bg-emerald-500 text-white font-black text-[10px] uppercase px-4 py-1 rounded-full">
+                  <Badge className="bg-emerald-500 text-white font-black text-[10px] uppercase px-6 py-2 rounded-full shadow-lg">
                     {dispatchResult.overallStatus}
                   </Badge>
                 </div>
               </CardHeader>
               <CardContent className="p-0">
-                <ScrollArea className="h-[300px]">
+                <ScrollArea className="h-[400px]">
                   <div className="divide-y divide-slate-50">
                     {dispatchResult.dispatches.map((d, i) => (
-                      <div key={i} className="p-6 flex items-start gap-6 hover:bg-slate-50 transition-colors">
-                        <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center shrink-0">
-                          {d.role === 'SUPPORT' ? <Wrench className="h-5 w-5 text-primary" /> : <Mail className="h-5 w-5 text-primary" />}
+                      <div key={i} className="p-8 flex items-start gap-8 hover:bg-slate-50 transition-all group">
+                        <div className="h-14 w-14 rounded-2xl bg-primary/5 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                          {d.role === 'SUPPORT' ? <Wrench className="h-6 w-6 text-primary" /> : <Mail className="h-6 w-6 text-primary" />}
                         </div>
-                        <div className="space-y-2">
-                          <div className="flex items-center gap-2">
-                            <span className="font-black text-xs uppercase text-slate-900">{d.email}</span>
-                            <Badge variant="outline" className={cn("text-[8px] font-black uppercase border-slate-200", d.role === 'SUPPORT' ? 'border-secondary text-secondary' : '')}>{d.role}</Badge>
+                        <div className="space-y-3 flex-1">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                              <span className="font-black text-sm uppercase text-slate-900">{d.email}</span>
+                              <Badge variant="outline" className={cn("text-[8px] font-black uppercase border-slate-200 px-3 py-0.5 rounded-full", d.role === 'SUPPORT' ? 'border-secondary text-secondary' : 'border-primary text-primary')}>{d.role}</Badge>
+                            </div>
+                            <span className="text-[9px] font-black text-slate-300 uppercase">Enviado Hace 1s</span>
                           </div>
-                          <p className="text-[11px] font-bold text-slate-500 italic leading-relaxed">
+                          <p className="text-xs font-bold text-slate-500 italic leading-relaxed bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
                             "{d.reportPreview}"
                           </p>
-                          <div className="flex items-center gap-2 mt-2">
-                            <FileSpreadsheet className="h-3 w-3 text-emerald-500" />
-                            <span className="text-[9px] font-black uppercase text-emerald-600">Archivo Excel Adjunto</span>
+                          <div className="flex items-center gap-3">
+                            <div className="h-2 w-2 rounded-full bg-emerald-500" />
+                            <span className="text-[9px] font-black uppercase text-emerald-600 tracking-widest">Master_Audit_Aurora.xlsx Adjunto</span>
                           </div>
                         </div>
                       </div>
@@ -419,42 +463,96 @@ export default function ReportsPage() {
           )}
         </div>
 
-        <Card className="lg:col-span-4 rounded-[2.5rem] border-slate-100 shadow-2xl shadow-slate-200/40 p-10 bg-slate-50/50 h-fit">
-          <CardHeader className="pt-0 px-0">
-            <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter">IA Cero: Insights</CardTitle>
-            <p className="text-xs text-muted-foreground font-bold italic">Consultoría Estratégica</p>
-          </CardHeader>
-          <CardContent className="px-0 space-y-8 pt-6">
-            <div className="p-8 bg-slate-900 text-white rounded-[2rem] shadow-xl space-y-6 relative overflow-hidden group">
-              <div className="absolute top-0 right-0 w-24 h-24 bg-primary/20 rounded-full blur-2xl -translate-y-1/2 translate-x-1/2" />
-              <div className="flex items-center gap-3 relative z-10">
-                <BrainCircuit className="h-6 w-6 text-primary" />
-                <h4 className="text-[10px] font-black uppercase tracking-widest">Consultoría Experta</h4>
+        {/* Sidebar de Insights BI */}
+        <div className="lg:col-span-4 space-y-10">
+          <Card className="rounded-[2.5rem] bg-slate-900 text-white p-10 shadow-2xl relative overflow-hidden group">
+            <div className="absolute top-0 right-0 w-40 h-40 bg-primary/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
+            <div className="relative z-10 space-y-10">
+              <div className="flex items-center gap-4">
+                <BrainCircuit className="h-10 w-10 text-primary" />
+                <h3 className="font-black uppercase text-[11px] tracking-[0.3em] text-white">Consultoría Experta Cero</h3>
               </div>
-              <p className="text-[11px] font-bold italic leading-relaxed text-slate-300 relative z-10">
-                "He preparado un análisis comparativo estilo BI. Solicita el 'Balance Experto' para visualizar la variabilidad de tu ROI entre días pico y normales."
-              </p>
-              <Button variant="outline" className="w-full h-12 rounded-xl border-white/10 text-white hover:bg-white/5 font-black uppercase text-[9px] tracking-widest" onClick={handleRequestExpertReport}>
-                Generar Balance Experto <ArrowRight className="ml-2 h-3 w-3" />
-              </Button>
+              
+              <div className="space-y-6">
+                <p className="text-base font-bold italic leading-relaxed text-slate-300">
+                  "Como consultor con una década analizando márgenes, he preparado una modelación comparativa estilo Power BI. Solicita el balance experto para optimizar tu ROI en turnos pico."
+                </p>
+                <Button 
+                  className="w-full h-14 bg-primary hover:bg-primary/90 rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-2xl shadow-primary/20 group"
+                  onClick={handleRequestExpertReport}
+                  disabled={generatingExpert}
+                >
+                  Generar Balance Experto <ArrowUpRight className="ml-2 h-4 w-4 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
+                </Button>
+              </div>
+
+              <div className="pt-8 border-t border-white/10 grid grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <p className="text-[9px] font-black uppercase text-slate-500 tracking-widest">Estado IA</p>
+                  <div className="flex items-center gap-2">
+                    <div className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                    <span className="text-[10px] font-black text-emerald-400 uppercase">Sincronizada</span>
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <p className="text-[9px] font-black uppercase text-slate-500 tracking-widest">Nivel Consultor</p>
+                  <span className="text-[10px] font-black text-primary uppercase">Senior +10Y</span>
+                </div>
+              </div>
+            </div>
+          </Card>
+
+          <Card className="rounded-[2.5rem] border-slate-100 shadow-2xl p-10 bg-white">
+            <div className="flex items-center justify-between mb-8 pb-6 border-b border-slate-50">
+              <div>
+                <h4 className="font-black text-lg uppercase tracking-tighter text-slate-900">Métricas de Control</h4>
+                <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">KPIs de Auditoría Externa</p>
+              </div>
+              <Activity className="h-6 w-6 text-primary" />
+            </div>
+            
+            <div className="space-y-8">
+              {[
+                { label: "Eficiencia de Insumos", value: 0, color: "bg-primary" },
+                { label: "Cumplimiento Fiscal", value: 0, color: "bg-emerald-500" },
+                { label: "Margen Neto", value: 0, color: "bg-secondary" },
+              ].map((kpi, idx) => (
+                <div key={idx} className="space-y-3">
+                  <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-widest">
+                    <span className="text-slate-500">{kpi.label}</span>
+                    <span className="text-slate-900">{kpi.value}%</span>
+                  </div>
+                  <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                    <div className={cn("h-full transition-all duration-1000", kpi.color)} style={{ width: `${kpi.value}%` }} />
+                  </div>
+                </div>
+              ))}
             </div>
 
-            <div className="p-8 bg-white rounded-[2rem] border border-slate-100 shadow-sm space-y-4">
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-2xl bg-emerald-50 flex items-center justify-center">
-                  <FileSpreadsheet className="h-5 w-5 text-emerald-600" />
-                </div>
-                <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-900">Exportación Excel</h4>
+            <div className="mt-12 p-6 bg-slate-50 rounded-[1.8rem] border border-slate-100">
+              <div className="flex items-center gap-3 mb-4">
+                <FileSpreadsheet className="h-5 w-5 text-emerald-600" />
+                <h5 className="text-[10px] font-black uppercase tracking-widest">Exportación BI</h5>
               </div>
-              <p className="text-[11px] text-slate-500 font-bold leading-relaxed">
-                "Los despachos incluyen el Master Audit en formato .xlsx para auditoría externa."
+              <p className="text-[11px] text-slate-500 font-bold italic leading-relaxed mb-6">
+                "El Master Audit consolida toda la modelación en un archivo .xlsx listo para auditoría externa."
               </p>
-              <Button variant="ghost" className="w-full h-10 rounded-xl hover:bg-slate-50 font-black uppercase text-[9px] tracking-widest text-emerald-600" onClick={downloadAuditExcel}>
-                Bajar Excel Manual <Download className="ml-2 h-3 w-3" />
+              <Button 
+                variant="ghost" 
+                className="w-full h-12 rounded-xl hover:bg-white border-2 border-transparent hover:border-emerald-100 font-black text-[10px] uppercase tracking-widest text-emerald-600 transition-all"
+                onClick={downloadAuditExcel}
+              >
+                Bajar Excel Manual <Download className="ml-2 h-4 w-4" />
               </Button>
             </div>
-          </CardContent>
-        </Card>
+          </Card>
+        </div>
+      </div>
+
+      <div className="pt-16 pb-8 text-center opacity-30">
+        <p className="text-[10px] font-black uppercase tracking-[0.5em] text-slate-400">
+          AURORA OPERATING SYSTEM • UN PRODUCTO DE UMBRAL CERO • INTELIGENCIA DE DATOS V2.5
+        </p>
       </div>
     </div>
   )
