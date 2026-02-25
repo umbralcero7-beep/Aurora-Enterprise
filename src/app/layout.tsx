@@ -42,6 +42,9 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  const emailLower = user?.email?.toLowerCase();
+  const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
+
   const userProfileRef = useMemoFirebase(() => {
     if (!db || !user?.email) return null;
     return doc(db, "users", user.email.toLowerCase());
@@ -76,7 +79,8 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
 
   if (!isMounted) return null;
 
-  if (isUserLoading || (user && isProfileLoading && !profile)) {
+  // No bloqueamos a superusuarios si el perfil de doc no existe
+  if (isUserLoading || (user && isProfileLoading && !profile && !isSuperUser)) {
     return (
       <div className="h-screen w-full flex flex-col items-center justify-center gap-6 bg-white">
         <div className="relative h-20 w-20">

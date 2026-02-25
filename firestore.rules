@@ -11,18 +11,5 @@ service cloud.firestore {
     match /{document=**} {
       allow read, write: if request.auth != null;
     }
-
-    // Reglas explícitas para colecciones críticas para asegurar el listado (list)
-    match /users/{userId} { allow read, write: if request.auth != null; }
-    match /businesses/{bizId} { allow read, write: if request.auth != null; }
-    match /customers/{docId} { allow read, write: if request.auth != null; }
-    match /menu/{docId} { allow read, write: if request.auth != null; }
-    match /supplies/{docId} { allow read, write: if request.auth != null; }
-    match /expenses/{docId} { allow read, write: if request.auth != null; }
-    match /orders/{docId} { allow read, write: if request.auth != null; }
-    match /deliveries/{docId} { allow read, write: if request.auth != null; }
-    match /invoices/{docId} { allow read, write: if request.auth != null; }
-    match /fiscal_reports/{docId} { allow read, write: if request.auth != null; }
-    match /config/{docId} { allow read, write: if request.auth != null; }
   }
 }
