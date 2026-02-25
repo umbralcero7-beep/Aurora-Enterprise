@@ -1,7 +1,7 @@
 'use server';
 /**
  * @fileOverview Flujo de Genkit para distribución estratégica de reportes por rol.
- * Cero genera informes personalizados para ADMIN, INVENTORY y FINANCE.
+ * Cero genera informes personalizados para ADMIN, INVENTORY, FINANCE y SUPPORT.
  */
 
 import { ai } from '@/ai/genkit';
@@ -47,12 +47,12 @@ export async function dispatchStrategicReports(input: ReportDistributionInput): 
   if (!process.env.GOOGLE_GENAI_API_KEY || process.env.GOOGLE_GENAI_API_KEY.length < 10) {
     return {
       overallStatus: 'completed',
-      summary: "Cero (Simulación): Despacho estratégico completado. Se han generado reportes de ROI para Admin, Auditoría de Mermas para Stock y Flujo de Caja para Finanzas.",
+      summary: "Cero (Simulación): Despacho estratégico completado. Se han generado reportes de ROI para Admin, Auditoría de Mermas para Stock, Flujo de Caja para Finanzas y Salud de Sistema para Soporte.",
       dispatches: input.recipients.map(r => ({
         email: r.email,
         role: r.role,
         status: 'sent',
-        reportPreview: `Reporte de Cero para ${r.role}: Los indicadores de rendimiento están alineados con la meta de ROI del 15%. No se detectan fugas de capital.`
+        reportPreview: `Reporte de Cero para ${r.role}: Indicadores de rendimiento óptimos. Estado del núcleo: 100% operativo.`
       }))
     };
   }
@@ -84,9 +84,10 @@ Estado del Sistema:
 
 Tu misión:
 1. Generar un extracto de reporte específico para cada rol:
-   - ADMIN: Enfoque en ROI y visión global.
+   - ADMIN: Enfoque en ROI, ticket promedio y visión global.
    - INVENTORY: Enfoque en mermas, stock crítico y eficiencia ERP.
    - FINANCE: Enfoque en auditoría fiscal, impuestos y flujo de caja CRM.
+   - SUPPORT: Enfoque en integridad de datos, latencia de base de datos y salud del motor de IA.
 2. Confirmar el estado de "envío" para cada uno.
 
 Usa un tono ejecutivo, tecnológico y proactivo.`,

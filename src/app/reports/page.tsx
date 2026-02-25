@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState } from "react"
@@ -17,7 +16,8 @@ import {
   CheckCircle2,
   ShieldCheck,
   Zap,
-  Mail
+  Mail,
+  Wrench
 } from "lucide-react"
 import { 
   Card, 
@@ -79,9 +79,9 @@ export default function ReportsPage() {
     setDispatchResult(null)
 
     try {
-      // 1. Obtener usuarios clave
+      // 1. Obtener usuarios clave (Incluyendo SUPPORT)
       const usersRef = collection(db, "users")
-      const q = query(usersRef, where("role", "in", ["ADMIN", "INVENTORY", "FINANCE"]))
+      const q = query(usersRef, where("role", "in", ["ADMIN", "INVENTORY", "FINANCE", "SUPPORT"]))
       const snapshot = await getDocs(q)
       
       const recipients = snapshot.docs.map(doc => ({
@@ -91,11 +91,12 @@ export default function ReportsPage() {
       }))
 
       if (recipients.length === 0) {
-        // Fallback para pruebas si no hay usuarios registrados
+        // Fallback para pruebas con el nuevo rol
         recipients.push(
           { email: 'admin@aurora.com', role: 'ADMIN', displayName: 'Admin Ejecutivo' },
           { email: 'stock@aurora.com', role: 'INVENTORY', displayName: 'Jefe de Stock' },
-          { email: 'finance@aurora.com', role: 'FINANCE', displayName: 'Auditor Finanzas' }
+          { email: 'finance@aurora.com', role: 'FINANCE', displayName: 'Auditor Finanzas' },
+          { email: 'sistemas@aurora.com', role: 'SUPPORT', displayName: 'Líder Sistemas' }
         )
       }
 
@@ -227,12 +228,12 @@ export default function ReportsPage() {
                     {dispatchResult.dispatches.map((d, i) => (
                       <div key={i} className="p-6 flex items-start gap-6 hover:bg-slate-50 transition-colors">
                         <div className="h-12 w-12 rounded-2xl bg-primary/10 flex items-center justify-center shrink-0">
-                          <Mail className="h-5 w-5 text-primary" />
+                          {d.role === 'SUPPORT' ? <Wrench className="h-5 w-5 text-primary" /> : <Mail className="h-5 w-5 text-primary" />}
                         </div>
                         <div className="space-y-2">
                           <div className="flex items-center gap-2">
                             <span className="font-black text-xs uppercase text-slate-900">{d.email}</span>
-                            <Badge variant="outline" className="text-[8px] font-black uppercase border-slate-200">{d.role}</Badge>
+                            <Badge variant="outline" className={cn("text-[8px] font-black uppercase border-slate-200", d.role === 'SUPPORT' ? 'border-secondary text-secondary' : '')}>{d.role}</Badge>
                           </div>
                           <p className="text-[11px] font-bold text-slate-500 italic leading-relaxed">
                             "{d.reportPreview}"
