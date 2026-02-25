@@ -14,7 +14,8 @@ import {
   CheckCircle2,
   FileSpreadsheet,
   ArrowUpRight,
-  TrendingDown
+  TrendingDown,
+  Scale
 } from "lucide-react"
 import { 
   Card, 
@@ -72,18 +73,30 @@ export default function ReportsPage() {
   const downloadAuditExcel = () => {
     const wb = XLSX.utils.book_new();
     
-    // Sheet 1: Resumen Ejecutivo (KPIs)
+    // Sheet 1: Resumen Ejecutivo (KPIs Globales)
     const summaryData = [
-      { Concepto: "Ventas Totales Brutas", Valor: "$ 4.500.000,00", Estado: "Auditado", Tendencia: "+12%" },
-      { Concepto: "Costo de Ventas (COGS)", Valor: "$ 1.200.000,00", Estado: "Optimizado", Tendencia: "-4%" },
+      { Concepto: "Ventas Totales Brutas", Valor: 4500000, Estado: "Auditado", Tendencia: "+12%" },
+      { Concepto: "Costo de Ventas (COGS)", Valor: 1200000, Estado: "Optimizado", Tendencia: "-4%" },
       { Concepto: "Margen de Contribución", Valor: "73%", Estado: "Saludable", Tendencia: "+2%" },
       { Concepto: "Mermas Detectadas", Valor: "2.1%", Estado: "Bajo Control", Tendencia: "-0.5%" },
-      { Concepto: "Ticket Promedio", Valor: "$ 42.000,00", Estado: "En Meta", Tendencia: "+5%" },
+      { Concepto: "Ticket Promedio", Valor: 42000, Estado: "En Meta", Tendencia: "+5%" },
     ];
     const wsSummary = XLSX.utils.json_to_sheet(summaryData);
     XLSX.utils.book_append_sheet(wb, wsSummary, "Resumen Ejecutivo");
 
-    // Sheet 2: Modelado de Ventas (Para Gráficas de Líneas/Área)
+    // Sheet 2: Modelado de Inventario (BI Ready)
+    // Este reporte permite a Power BI graficar niveles críticos y valor de stock
+    const inventoryData = [
+      { SKU: "PRO-001", Insumo: "Lomo de Res", Categoria: "Proteínas", Stock: 45, Unidad: "Kg", CostoUnit: 25000, ValorTotal: 1125000, NivelCritico: 10, Estatus: "OK" },
+      { SKU: "VEG-012", Insumo: "Tomate Chonto", Categoria: "Vegetales", Stock: 8, Unidad: "Kg", CostoUnit: 3500, ValorTotal: 28000, NivelCritico: 15, Estatus: "CRÍTICO" },
+      { SKU: "BEB-099", Insumo: "Cerveza Premium", Categoria: "Bebidas", Stock: 120, Unidad: "Und", CostoUnit: 4500, ValorTotal: 540000, NivelCritico: 24, Estatus: "OK" },
+      { SKU: "AB-005", Insumo: "Aceite Vegetal", Categoria: "Abarrotes", Stock: 5, Unidad: "L", CostoUnit: 12000, ValorTotal: 60000, NivelCritico: 10, Estatus: "REABASTECER" },
+      { SKU: "LAC-022", Insumo: "Queso Mozzarella", Categoria: "Lácteos", Stock: 18, Unidad: "Kg", CostoUnit: 18000, ValorTotal: 324000, NivelCritico: 5, Estatus: "OK" },
+    ];
+    const wsInv = XLSX.utils.json_to_sheet(inventoryData);
+    XLSX.utils.book_append_sheet(wb, wsInv, "Auditoría Inventario");
+
+    // Sheet 3: Modelado de Ventas (Para Gráficas de Líneas)
     const salesHistory = [
       { Fecha: "2024-05-01", Dia: "Lun", Ventas: 1200000, Costos: 400000, ROI: 3.0 },
       { Fecha: "2024-05-02", Dia: "Mar", Ventas: 1500000, Costos: 450000, ROI: 3.3 },
@@ -96,27 +109,16 @@ export default function ReportsPage() {
     const wsSales = XLSX.utils.json_to_sheet(salesHistory);
     XLSX.utils.book_append_sheet(wb, wsSales, "Modelado Ventas");
 
-    // Sheet 3: Modelado de Inventario (Para Gráficas de Barras)
-    const inventoryData = [
-      { Categoria: "Carnes", Sku: "RES-001", Insumo: "Proteína Res", Stock: 50, Critico: 10, Valor_Activo: 1250000 },
-      { Categoria: "Vegetales", Sku: "VEG-012", Insumo: "Vegetales Mix", Stock: 20, Critico: 5, Valor_Activo: 150000 },
-      { Categoria: "Bebidas", Sku: "BEB-99", Insumo: "Bebidas Premium", Stock: 100, Critico: 20, Valor_Activo: 2000000 },
-      { Categoria: "Abarrotes", Sku: "ACE-05", Insumo: "Aceites", Stock: 15, Critico: 10, Valor_Activo: 450000 },
+    // Sheet 4: Instrucciones para Gráficas
+    const instruct = [
+      { Paso: "1. Seleccionar Tabla Auditoría Inventario", Accion: "Insertar -> Gráfico de Barras para ValorTotal por Categoria" },
+      { Paso: "2. Seleccionar Tabla Modelado Ventas", Accion: "Insertar -> Gráfico de Área para Ventas vs Costos por Fecha" },
+      { Paso: "3. Cargar en Power BI", Accion: "Usar 'Obtener Datos' para crear un dashboard ejecutivo dinámico" }
     ];
-    const wsInv = XLSX.utils.json_to_sheet(inventoryData);
-    XLSX.utils.book_append_sheet(wb, wsInv, "Modelado Inventario");
+    const wsInst = XLSX.utils.json_to_sheet(instruct);
+    XLSX.utils.book_append_sheet(wb, wsInst, "Guía de Visualización");
 
-    // Sheet 4: Modelado CRM (Para Gráficas de Pastel/LTV)
-    const crmData = [
-      { Segmento: "Clientes VIP", Cantidad: 45, LTV_Promedio: 850000, Retorno: "Alto" },
-      { Segmento: "Frecuentes", Cantidad: 120, LTV_Promedio: 320000, Retorno: "Medio" },
-      { Segmento: "Nuevos", Cantidad: 85, LTV_Promedio: 45000, Retorno: "Bajo" },
-      { Segmento: "Inactivos", Cantidad: 30, LTV_Promedio: 12000, Retorno: "Nulo" },
-    ];
-    const wsCRM = XLSX.utils.json_to_sheet(crmData);
-    XLSX.utils.book_append_sheet(wb, wsCRM, "Modelado CRM");
-
-    XLSX.writeFile(wb, "Master_Audit_Aurora_Cero_PowerBI_Ready.xlsx");
+    XLSX.writeFile(wb, "Master_Audit_Aurora_Cero_BI_Ready.xlsx");
   }
 
   const handleDispatch = async () => {
@@ -211,7 +213,7 @@ export default function ReportsPage() {
               <div className="bg-slate-900 p-10 text-white flex justify-between items-start">
                 <div className="space-y-4">
                   <Badge className="bg-primary text-white font-black text-[10px] px-6 py-2 rounded-full uppercase tracking-widest mb-2">DIAGNÓSTICO SENIOR (10+ AÑOS EXP)</Badge>
-                  <CardTitle className="text-2xl font-black uppercase tracking-tighter">{expertReport.reportTitle}</CardTitle>
+                  <CardTitle className="text-xl font-black uppercase tracking-tighter">{expertReport.reportTitle}</CardTitle>
                 </div>
                 <Button variant="ghost" onClick={() => setExpertReport(null)} className="text-slate-500 hover:text-white rounded-full h-12 w-12 p-0">
                   <ArrowRight className="h-6 w-6 rotate-180" />
@@ -313,21 +315,24 @@ export default function ReportsPage() {
             </div>
           </Card>
 
-          <Card className="rounded-[2.5rem] border-slate-100 shadow-2xl p-10 bg-white">
-            <h4 className="font-black text-[10px] uppercase tracking-widest text-slate-400 mb-8 pb-6 border-b border-slate-50">Métricas de Control BI</h4>
+          <Card className="rounded-[2.5rem] border-slate-100 shadow-xl p-10 bg-slate-50/50">
+            <div className="flex items-center gap-3 mb-8">
+               <Scale className="h-6 w-6 text-primary" />
+               <h4 className="font-black text-[10px] uppercase tracking-widest text-slate-900">Salud de Inventario</h4>
+            </div>
             <div className="space-y-8">
               {[
-                { label: "Eficiencia de Insumos", val: 88 },
-                { label: "Cumplimiento Fiscal", val: 100 },
-                { label: "Margen Neto", val: 73 }
+                { label: "Eficiencia de Stock", val: 88, color: "bg-primary" },
+                { label: "Precisión de Auditoría", val: 100, color: "bg-emerald-500" },
+                { label: "Mermas (Meta < 3%)", val: 2.1, color: "bg-orange-500" }
               ].map((m, idx) => (
                 <div key={idx} className="space-y-3">
                   <div className="flex justify-between items-center text-[9px] font-black uppercase tracking-widest">
                     <span className="text-slate-500">{m.label}</span>
                     <span className="text-slate-900">{m.val}%</span>
                   </div>
-                  <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-                    <div className="h-full bg-primary transition-all duration-1000" style={{ width: `${m.val}%` }} />
+                  <div className="h-1.5 w-full bg-slate-200 rounded-full overflow-hidden">
+                    <div className={cn("h-full transition-all duration-1000", m.color)} style={{ width: `${m.val}%` }} />
                   </div>
                 </div>
               ))}
@@ -338,7 +343,7 @@ export default function ReportsPage() {
             <Card className="rounded-[2.5rem] bg-emerald-50 border-emerald-100 p-8 animate-in slide-in-from-bottom-4">
               <div className="flex items-center gap-3 mb-4">
                 <FileSpreadsheet className="h-5 w-5 text-emerald-600" />
-                <h4 className="text-[10px] font-black uppercase tracking-widest text-emerald-700">Audit Despachado</h4>
+                <h4 className="text-[10px] font-black uppercase tracking-widest text-emerald-700">Audit BI Ready</h4>
               </div>
               <p className="text-[11px] font-bold italic text-emerald-800 leading-relaxed">
                 "{dispatchResult.summary}"
