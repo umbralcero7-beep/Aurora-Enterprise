@@ -1,3 +1,4 @@
+
 'use client';
 
 import './globals.css';
@@ -11,6 +12,7 @@ import { useUser, useDoc, useFirestore, useMemoFirebase } from "@/firebase";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { doc } from "firebase/firestore";
+import { AIChatButton } from "@/components/inventory/ai-chat-button";
 
 const roboto = Roboto({
   weight: ['100', '300', '400', '500', '700', '900'],
@@ -59,6 +61,7 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
         const restrictions: Record<string, string[]> = {
           '/settings/users': ['ADMIN', 'SUPPORT'],
           '/settings': ['ADMIN', 'SUPPORT'],
+          '/marketplace': ['ADMIN', 'SUPPORT'],
           '/reports': ['ADMIN', 'SUPPORT', 'FINANCE'],
           '/inventory': ['ADMIN', 'SUPPORT', 'INVENTORY'],
           '/fiscal-control': ['ADMIN', 'SUPPORT', 'CASHIER', 'FINANCE'],
@@ -101,6 +104,7 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
         <AppSidebar />
         <main className="flex-1 overflow-auto relative">
           {children}
+          <AIChatButton />
         </main>
       </div>
     </SidebarProvider>

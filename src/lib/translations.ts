@@ -18,7 +18,9 @@ export const translations = {
       management: "Admin",
       philosophy: "Vision",
       fiscalControl: "Tax Control",
-      customers: "Customers"
+      customers: "Customers",
+      marketplace: "Extensions",
+      help: "Help Center"
     },
     inventory: {
       title: "Inventory & Supplies",
@@ -45,6 +47,13 @@ export const translations = {
       visits: "Visits",
       lastVisit: "Last Visit",
       topCustomers: "Priority Guests"
+    },
+    marketplace: {
+      title: "Extensions Marketplace",
+      subtitle: "Scale Aurora with professional integrations.",
+      onlyAdmin: "Access restricted to Admin & Support only.",
+      install: "Activate",
+      installed: "Active"
     },
     profile: {
       title: "My Profile",
@@ -76,7 +85,9 @@ export const translations = {
       spanish: "Spanish",
       new: "Add New",
       loading: "Loading...",
-      stayConnected: "Stay Logged In"
+      stayConnected: "Stay Logged In",
+      syncing: "Cloud Syncing...",
+      synced: "Data Synced"
     }
   },
   es: {
@@ -95,7 +106,9 @@ export const translations = {
       management: "Gestión",
       philosophy: "Visión",
       fiscalControl: "Control Fiscal",
-      customers: "Clientes"
+      customers: "Clientes",
+      marketplace: "Extensiones",
+      help: "Centro de Ayuda"
     },
     inventory: {
       title: "Inventario e Insumos",
@@ -122,6 +135,13 @@ export const translations = {
       visits: "Visitas",
       lastVisit: "Última Visita",
       topCustomers: "Invitados Prioritarios"
+    },
+    marketplace: {
+      title: "Marketplace de Extensiones",
+      subtitle: "Escala Aurora con integraciones profesionales.",
+      onlyAdmin: "Acceso exclusivo para Admin y Soporte.",
+      install: "Activar",
+      installed: "Activa"
     },
     profile: {
       title: "Mi Perfil",
@@ -153,7 +173,9 @@ export const translations = {
       spanish: "Español",
       new: "Nuevo",
       loading: "Cargando...",
-      stayConnected: "Mantener Sesión"
+      stayConnected: "Mantener Sesión",
+      syncing: "Sincronizando...",
+      synced: "Datos Sincronizados"
     }
   }
 };

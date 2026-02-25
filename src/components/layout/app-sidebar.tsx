@@ -17,7 +17,9 @@ import {
   TrendingUp,
   MapPin,
   ChevronDown,
-  Heart
+  Heart,
+  Puzzle,
+  RefreshCw
 } from "lucide-react"
 
 import {
@@ -123,6 +125,12 @@ export function AppSidebar() {
       roles: ['ADMIN', 'CASHIER', 'SUPPORT', 'FINANCE']
     },
     {
+      title: t.nav.marketplace,
+      url: "/marketplace",
+      icon: Puzzle,
+      roles: ['ADMIN', 'SUPPORT']
+    },
+    {
       title: t.nav.users,
       url: "/settings/users",
       icon: Users,
@@ -178,8 +186,8 @@ export function AppSidebar() {
         <div className="flex flex-col gap-4">
           <div className="flex items-center justify-between px-2">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-primary" />
-              <span className="text-[9px] font-black uppercase tracking-widest text-slate-500">Sesión Persistente</span>
+              <RefreshCw className="h-4 w-4 text-emerald-500 animate-spin-slow" />
+              <span className="text-[9px] font-black uppercase tracking-widest text-slate-500">Cloud Sync</span>
             </div>
             <Switch defaultChecked className="scale-75 data-[state=checked]:bg-primary" />
           </div>

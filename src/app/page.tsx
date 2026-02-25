@@ -1,6 +1,7 @@
 
 "use client"
 
+import { useState } from "react"
 import { 
   BrainCircuit, 
   Search,
@@ -13,7 +14,11 @@ import {
   Zap,
   ArrowUpRight,
   Receipt,
-  LayoutDashboard
+  LayoutDashboard,
+  Sparkles,
+  ArrowRight,
+  CheckCircle2,
+  Puzzle
 } from "lucide-react"
 import { 
   Card, 
@@ -35,6 +40,14 @@ import { Input } from "@/components/ui/input"
 import { useRouter } from "next/navigation"
 import { Checkbox } from "@/components/ui/checkbox"
 import { useLanguage } from "@/context/language-context"
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle,
+  DialogDescription,
+  DialogFooter
+} from "@/components/ui/dialog"
 
 const salesData = [
   { name: "Lun", value: 0 },
@@ -49,10 +62,11 @@ const salesData = [
 export default function Dashboard() {
   const router = useRouter();
   const { t } = useLanguage();
+  const [showTutorial, setShowTutorial] = useState(false);
 
   return (
     <div className="p-10 space-y-10 bg-white min-h-full max-w-[1400px] mx-auto font-body">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div>
           <h1 className="text-2xl font-black tracking-tighter text-slate-900 uppercase flex items-center gap-3">
             <LayoutDashboard className="h-7 w-7 text-primary" />
@@ -60,15 +74,15 @@ export default function Dashboard() {
           </h1>
           <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">V3.0 • Standard Global de Alto Rendimiento</p>
         </div>
-        <div className="flex items-center gap-6">
-          <div className="relative w-96">
+        <div className="flex items-center gap-4 w-full md:w-auto">
+          <div className="relative flex-1 md:w-96">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <Input 
               placeholder="Consulta el estado del ecosistema..." 
               className="pl-12 bg-slate-50 border-slate-100 h-14 rounded-[1.5rem] shadow-none font-medium focus:ring-primary/20" 
             />
           </div>
-          <Button variant="ghost" size="icon" className="rounded-[1.5rem] bg-slate-50 h-14 w-14 border border-slate-100">
+          <Button variant="ghost" size="icon" className="rounded-[1.5rem] bg-slate-50 h-14 w-14 border border-slate-100 shrink-0">
             <Bell className="h-6 w-6 text-slate-500" />
           </Button>
         </div>
@@ -115,9 +129,12 @@ export default function Dashboard() {
           </div>
 
           <Card className="shadow-2xl shadow-slate-200/20 border-slate-100 rounded-[2rem] p-10 bg-white relative overflow-hidden">
-            <CardHeader className="p-0 pb-10">
-              <CardTitle className="text-xl font-black text-slate-900 uppercase tracking-tighter">Flujo de Caja Semanal</CardTitle>
-              <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1">Sincronización de Ventas V3.0</p>
+            <CardHeader className="p-0 pb-10 flex flex-row justify-between items-start">
+              <div>
+                <CardTitle className="text-xl font-black text-slate-900 uppercase tracking-tighter">Flujo de Caja Semanal</CardTitle>
+                <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1">Sincronización de Ventas V3.0</p>
+              </div>
+              <Badge variant="outline" className="rounded-full border-slate-100 text-[8px] font-black uppercase px-3 py-1 tracking-widest">Global Cloud Sync</Badge>
             </CardHeader>
             <CardContent className="h-[350px] w-full p-0">
               <ResponsiveContainer width="100%" height="100%">
@@ -170,17 +187,18 @@ export default function Dashboard() {
             </div>
             <div className="space-y-6 relative z-10">
               <p className="text-sm text-slate-300 leading-relaxed font-bold italic">
-                "Auditoría V3.0 activa. Sincroniza tu inventario vía Excel para comenzar el modelado estratégico de rentabilidad."
+                "Auditoría V3.0 activa. ¿Eres nuevo? Permíteme guiarte a través de los módulos operativos."
               </p>
-              <Button className="w-full h-12 rounded-xl bg-primary hover:bg-primary/90 font-black text-[10px] uppercase tracking-widest shadow-lg shadow-primary/20" onClick={() => router.push('/inventory')}>
-                Registrar Gasto Técnico <ArrowUpRight className="ml-2 h-3 w-3" />
+              <Button className="w-full h-12 rounded-xl bg-primary hover:bg-primary/90 font-black text-[10px] uppercase tracking-widest shadow-lg shadow-primary/20" onClick={() => setShowTutorial(true)}>
+                <Sparkles className="mr-2 h-4 w-4" /> Iniciar Tutorial Interactivo
               </Button>
             </div>
           </div>
 
           <Card className="shadow-2xl shadow-slate-200/20 border-slate-100 rounded-[2rem] p-10 bg-white">
-            <CardHeader className="pt-0 px-0 pb-8 border-b border-slate-50">
+            <CardHeader className="pt-0 px-0 pb-8 border-b border-slate-50 flex flex-row justify-between items-center">
               <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter">Prioridades de Sede</CardTitle>
+              <Puzzle className="h-5 w-5 text-slate-200" />
             </CardHeader>
             <CardContent className="space-y-6 px-0 pt-8">
               {[
@@ -200,6 +218,53 @@ export default function Dashboard() {
           </Card>
         </div>
       </div>
+
+      {/* Tutorial Dialog */}
+      <Dialog open={showTutorial} onOpenChange={setShowTutorial}>
+        <DialogContent className="max-w-2xl rounded-[2.5rem] p-0 overflow-hidden bg-white border-none shadow-2xl">
+          <div className="bg-slate-900 p-12 text-white relative">
+            <div className="absolute top-0 right-0 w-64 h-64 bg-primary/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
+            <DialogHeader className="relative z-10">
+              <div className="flex items-center gap-4 mb-6">
+                <BrainCircuit className="h-10 w-10 text-primary" />
+                <Badge className="bg-primary text-white font-black text-[10px] px-4 py-1 rounded-full uppercase tracking-widest">Tutorial Aurora</Badge>
+              </div>
+              <DialogTitle className="text-3xl font-black uppercase tracking-tighter">Bienvenido a la Élite</DialogTitle>
+              <DialogDescription className="text-slate-400 text-sm font-bold italic mt-4 leading-relaxed">
+                "Soy Cero. He diseñado este recorrido para que domines Aurora V3.0 en menos de 5 minutos. ¿Comenzamos la auditoría guiada?"
+              </DialogDescription>
+            </DialogHeader>
+          </div>
+          
+          <div className="p-12 space-y-10">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              {[
+                { title: "Smart POS", desc: "Gestión táctica de mesas y fidelización CRM.", icon: ShoppingCart },
+                { title: "Deep ERP", desc: "Control de insumos y gastos de mantenimiento.", icon: Package },
+                { title: "Audit BI", desc: "Reportes expertos y Master Audit Excel.", icon: TrendingUp },
+                { title: "Cloud Sync", desc: "Sincronización multi-sede garantizada.", icon: RefreshCw }
+              ].map((step, i) => (
+                <div key={i} className="flex gap-4 p-4 rounded-2xl hover:bg-slate-50 transition-all border border-transparent hover:border-slate-100">
+                  <div className="h-10 w-10 rounded-xl bg-slate-50 flex items-center justify-center border border-slate-100 shrink-0">
+                    <step.icon className="h-5 w-5 text-primary" />
+                  </div>
+                  <div>
+                    <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-900">{step.title}</h4>
+                    <p className="text-xs text-slate-400 font-bold leading-snug mt-1">{step.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <DialogFooter className="p-12 pt-0 flex gap-4">
+            <Button variant="ghost" onClick={() => setShowTutorial(false)} className="flex-1 h-14 rounded-2xl font-black text-[10px] uppercase tracking-widest">Omitir</Button>
+            <Button className="flex-[2] h-14 bg-primary hover:bg-primary/90 text-white rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20" onClick={() => setShowTutorial(false)}>
+              Comenzar Entrenamiento <ArrowRight className="ml-2 h-4 w-4" />
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
