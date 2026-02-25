@@ -7,3 +7,4 @@ import '@/ai/flows/anomaly-detection-flow.ts';
 import '@/ai/flows/inventory-analyst-flow.ts';
 import '@/ai/flows/excel-analysis-flow.ts';
 import '@/ai/flows/user-validation-flow.ts';
+import '@/ai/flows/report-distribution-flow.ts';
