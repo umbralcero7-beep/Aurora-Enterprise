@@ -16,7 +16,7 @@ export const translations = {
       profile: "Profile",
       logout: "Exit",
       management: "Admin",
-      philosophy: "Philosophy",
+      philosophy: "Vision",
       fiscalControl: "Tax Control"
     },
     inventory: {
@@ -35,6 +35,17 @@ export const translations = {
         date: "Date",
         list: "Expense Log"
       }
+    },
+    profile: {
+      title: "My Profile",
+      role: "Assigned Role",
+      status: "Account Status",
+      note: "Your security and password are managed directly by Google."
+    },
+    login: {
+      keepSession: "Stay Logged In",
+      corporateAccess: "Corporate Access",
+      welcome: "Welcome to Aurora"
     },
     common: {
       search: "Find something...",
@@ -65,7 +76,7 @@ export const translations = {
       profile: "Mi Perfil",
       logout: "Salir",
       management: "Gestión",
-      philosophy: "Filosofía",
+      philosophy: "Visión",
       fiscalControl: "Control Fiscal"
     },
     inventory: {
@@ -84,6 +95,17 @@ export const translations = {
         date: "Fecha",
         list: "Historial de Gastos"
       }
+    },
+    profile: {
+      title: "Mi Perfil",
+      role: "Rol Asignado",
+      status: "Estado de Cuenta",
+      note: "Tu seguridad y contraseña son gestionadas directamente por Google."
+    },
+    login: {
+      keepSession: "Mantener Sesión",
+      corporateAccess: "Acceso Corporativo",
+      welcome: "Bienvenido a Aurora"
     },
     common: {
       search: "Buscar...",
