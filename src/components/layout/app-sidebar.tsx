@@ -15,6 +15,8 @@ import {
   ShieldCheck,
   Package,
   TrendingUp,
+  MapPin,
+  ChevronDown
 } from "lucide-react"
 
 import {
@@ -41,6 +43,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Logo } from "@/components/ui/logo"
 import { Switch } from "@/components/ui/switch"
+import { Badge } from "@/components/ui/badge"
 
 export function AppSidebar() {
   const pathname = usePathname()
@@ -60,6 +63,7 @@ export function AppSidebar() {
   const emailLower = user?.email?.toLowerCase();
   const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
   const role = profile?.role || (isSuperUser ? 'SUPPORT' : 'WAITER');
+  const venue = profile?.assignedVenue || "Sede Central";
 
   const handleLogout = async () => {
     if (auth) {
@@ -132,8 +136,15 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon" className="border-r border-slate-100 bg-white">
-      <SidebarHeader className="h-24 flex items-center px-6 border-b border-slate-50">
+      <SidebarHeader className="h-32 flex flex-col items-center justify-center px-6 border-b border-slate-50 gap-4">
         <Logo className="scale-90" />
+        <div className="flex items-center gap-2 bg-slate-50 px-4 py-1.5 rounded-full border border-slate-100 w-full justify-between">
+          <div className="flex items-center gap-2 overflow-hidden">
+            <MapPin className="h-3 w-3 text-primary shrink-0" />
+            <span className="text-[9px] font-black uppercase text-slate-500 truncate tracking-tighter">{venue}</span>
+          </div>
+          {isSuperUser && <ChevronDown className="h-3 w-3 text-slate-300" />}
+        </div>
       </SidebarHeader>
       <SidebarContent className="px-2 pt-6">
         <SidebarGroup>
@@ -178,9 +189,9 @@ export function AppSidebar() {
               </Avatar>
               <div className="flex flex-col overflow-hidden">
                 <span className="text-xs font-bold truncate text-slate-900 uppercase tracking-tighter">{user?.displayName || "Usuario"}</span>
-                <span className="text-[9px] uppercase font-bold text-slate-400">
+                <Badge variant="outline" className="text-[7px] font-black uppercase px-2 py-0 h-4 border-slate-200 text-slate-400 w-fit">
                   {role}
-                </span>
+                </Badge>
               </div>
             </div>
           </SidebarMenuItem>

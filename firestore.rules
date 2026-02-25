@@ -1,3 +1,4 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -16,6 +17,10 @@ service cloud.firestore {
       );
     }
 
+    function getProfile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.token.email.lower())).data;
+    }
+
     function isOwner(userId) {
       return isSignedIn() && (request.auth.uid == userId || request.auth.token.email.lower() == userId.lower());
     }
@@ -25,6 +30,10 @@ service cloud.firestore {
         exists(/databases/$(database)/documents/$(roleName)/$(request.auth.uid)) ||
         exists(/databases/$(database)/documents/$(roleName)/$(request.auth.token.email.lower()))
       );
+    }
+
+    function isMemberOfVenue(venueId) {
+      return isSuperUser() || getProfile().assignedVenue == venueId;
     }
 
     // Role-specific helpers
@@ -53,33 +62,33 @@ service cloud.firestore {
     match /roles_support/{userId} { allow get: if isOwner(userId) || isSupport(); allow list, write: if isSupport(); }
 
     match /menu/{itemId} {
-      allow get, list: if isSignedIn();
-      allow create, update: if isInventory() || isSupport();
+      allow get, list: if isSignedIn() && isMemberOfVenue(resource.data.venueId);
+      allow create, update: if (isInventory() || isSupport()) && isMemberOfVenue(request.resource.data.venueId);
       allow delete: if isSupport();
     }
 
     match /supplies/{supplyId} {
-      allow get, list: if isInventory() || isFinance() || isSupport();
-      allow create, update: if isInventory() || isSupport();
+      allow get, list: if (isInventory() || isFinance() || isSupport()) && isMemberOfVenue(resource.data.venueId);
+      allow create, update: if (isInventory() || isSupport()) && isMemberOfVenue(request.resource.data.venueId);
       allow delete: if isSupport();
     }
 
     match /orders/{orderId} {
-      allow get, list: if isSignedIn();
-      allow create: if isWaiter() || isCashier() || isSupport();
-      allow update: if isWaiter() || isCashier() || isSupport();
+      allow get, list: if isSignedIn() && isMemberOfVenue(resource.data.venueId);
+      allow create: if (isWaiter() || isCashier() || isSupport()) && isMemberOfVenue(request.resource.data.venueId);
+      allow update: if (isWaiter() || isCashier() || isSupport()) && isMemberOfVenue(request.resource.data.venueId);
       allow delete: if isSupport();
     }
 
     match /invoices/{invoiceId} {
-      allow get, list: if isCashier() || isFinance() || isSupport();
-      allow create: if isCashier() || isSupport();
+      allow get, list: if (isCashier() || isFinance() || isSupport()) && isMemberOfVenue(resource.data.venueId);
+      allow create: if (isCashier() || isSupport()) && isMemberOfVenue(request.resource.data.venueId);
       allow update, delete: if isSupport();
     }
 
     match /fiscal_reports/{reportId} {
-      allow get, list: if isCashier() || isFinance() || isSupport();
-      allow create: if isCashier() || isSupport();
+      allow get, list: if (isCashier() || isFinance() || isSupport()) && isMemberOfVenue(resource.data.venueId);
+      allow create: if (isCashier() || isSupport()) && isMemberOfVenue(request.resource.data.venueId);
       allow update, delete: if isSupport();
     }
 
