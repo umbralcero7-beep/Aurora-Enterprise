@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -23,7 +24,8 @@ import {
   UtensilsCrossed,
   Wifi,
   WifiOff,
-  Store
+  Store,
+  ClipboardList
 } from "lucide-react"
 
 import {
@@ -108,7 +110,7 @@ export function AppSidebar() {
     {
       title: t.nav.pos,
       url: "/pos",
-      icon: ShoppingCart,
+      icon: ClipboardList,
       roles: ['ADMIN', 'WAITER', 'CASHIER', 'SUPPORT', 'RECEPTIONIST']
     },
     {
@@ -230,7 +232,7 @@ export function AppSidebar() {
           <SidebarMenuItem>
             <div className="flex items-center gap-3 p-2 bg-white rounded-xl md:rounded-2xl border border-slate-100 shadow-sm group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:border-none group-data-[collapsible=icon]:shadow-none">
               <Avatar className="h-8 w-8 md:h-10 md:w-10 border-2 border-white shadow-sm ring-1 ring-slate-100">
-                <AvatarFallback className={`${role === 'SUPPORT' ? 'bg-secondary' : 'bg-primary'} text-white text-[10px] md:text-xs font-black uppercase`}>
+                <AvatarFallback className={cn("text-white text-[10px] md:text-xs font-black uppercase", role === 'SUPPORT' ? 'bg-secondary' : 'bg-primary')}>
                   {user?.displayName?.charAt(0).toUpperCase() || 'U'}
                 </AvatarFallback>
               </Avatar>

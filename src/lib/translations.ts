@@ -5,7 +5,7 @@ export const translations = {
   en: {
     nav: {
       dashboard: "Home",
-      pos: "Sales",
+      pos: "Orders",
       menu: "Menu",
       products: "Supplies",
       orders: "Kitchen",
@@ -108,7 +108,7 @@ export const translations = {
   es: {
     nav: {
       dashboard: "Inicio",
-      pos: "Ventas",
+      pos: "Comandas",
       menu: "Carta",
       products: "Insumos",
       orders: "Cocina",

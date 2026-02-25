@@ -19,7 +19,8 @@ import {
   ArrowRight,
   CheckCircle2,
   Puzzle,
-  RefreshCw
+  RefreshCw,
+  ClipboardList
 } from "lucide-react"
 import { 
   Card, 
@@ -160,7 +161,7 @@ export default function Dashboard() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {[
-              { icon: ShoppingCart, label: t.nav.pos, path: "/pos", bg: "bg-primary/5", color: "text-primary" },
+              { icon: ClipboardList, label: t.nav.pos, path: "/pos", bg: "bg-primary/5", color: "text-primary" },
               { icon: Package, label: t.nav.products, path: "/inventory", bg: "bg-secondary/5", color: "text-secondary" },
               { icon: Activity, label: t.nav.fiscalControl, path: "/fiscal-control", bg: "bg-slate-50", color: "text-slate-500" },
             ].map((item, i) => (

@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect } from "react"
@@ -123,7 +124,7 @@ export default function ReportsPage() {
 
   const handleDispatch = async () => {
     if (!db || !isOnline) {
-      toast({ variant: "destructive", title: "Sin Conexión", description: "Se requiere internet." })
+      toast({ variant: "destructive", title: "Sin Conexión", description: "Se requiere internet para el despacho BI." })
       return
     }
     setDispatching(true)
@@ -157,7 +158,9 @@ export default function ReportsPage() {
       setMessages(prev => [...prev, { role: 'assistant', content: res.response }])
     } catch (error) {
       setMessages(prev => [...prev, { role: 'assistant', content: "Interrupción en el enlace. Protocolo local activo." }])
-    } finally { setChatLoading(false) }
+    } finally {
+      setChatLoading(false)
+    }
   }
 
   return (
@@ -171,7 +174,7 @@ export default function ReportsPage() {
           <div className={cn("flex-1 lg:flex-none px-4 py-3 rounded-[1.2rem] border flex items-center justify-center gap-3", isOnline ? "bg-primary/10 border-primary/20" : "bg-orange-500/10 border-orange-500/20")}>
             {isOnline ? <ShieldCheck className="h-4 w-4 text-primary" /> : <WifiOff className="h-4 w-4 text-orange-500" />}
             <span className={cn("text-[9px] font-black uppercase tracking-[0.2em]", isOnline ? "text-primary" : "text-orange-500")}>
-              {isOnline ? "Online" : "Offline"}
+              {isOnline ? "Engine Online" : "Protocolo Local"}
             </span>
           </div>
           <Button 
@@ -332,10 +335,10 @@ export default function ReportsPage() {
                     Limpiar
                   </Button>
                 </div>
-                <form onSubmit={handleChatSend} className="flex gap-2 md:gap-3">
+                <form onSubmit={(e) => { e.preventDefault(); handleChatSend(); }} className="flex gap-2 md:gap-3">
                   <div className="relative flex-1">
                     <Input 
-                      placeholder={isOnline ? "Consulta..." : "Offline"} 
+                      placeholder={isOnline ? "Consultar estado..." : "Sin Conexión"} 
                       value={chatInput}
                       onChange={(e) => setChatInput(e.target.value)}
                       className="bg-white/5 border-white/10 h-12 md:h-14 pl-4 md:pl-12 rounded-2xl text-white text-xs"
