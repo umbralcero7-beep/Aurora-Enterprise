@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -99,15 +98,16 @@ export default function UserManagementPage() {
       const selectedVenue = venues?.find(v => v.id === businessId);
       const venueName = selectedVenue?.name || 'Sede Aurora';
 
-      // CRITICAL: Non-blocking setDoc pattern
-      setDoc(userRef, {
+      const updateData: any = {
         email: email,
         displayName: displayName || email.split('@')[0] || 'Nuevo Usuario',
         role: role,
         businessId: businessId,
         assignedVenue: venueName,
         updatedAt: serverTimestamp(),
-      }, { merge: true }).catch(err => {
+      };
+
+      setDoc(userRef, updateData, { merge: true }).catch(err => {
         console.error("Error writing user:", err);
         toast({ variant: "destructive", title: "Error Cloud", description: "No se pudo sincronizar el permiso." });
       });

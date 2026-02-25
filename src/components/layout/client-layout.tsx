@@ -21,16 +21,16 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setIsMounted(true);
-    setIsOnline(navigator.onLine);
-
-    const handleStatus = () => setIsOnline(navigator.onLine);
-    window.addEventListener('online', handleStatus);
-    window.addEventListener('offline', handleStatus);
-
-    return () => {
-      window.removeEventListener('online', handleStatus);
-      window.removeEventListener('offline', handleStatus);
-    };
+    if (typeof navigator !== 'undefined') {
+      setIsOnline(navigator.onLine);
+      const handleStatus = () => setIsOnline(navigator.onLine);
+      window.addEventListener('online', handleStatus);
+      window.addEventListener('offline', handleStatus);
+      return () => {
+        window.removeEventListener('online', handleStatus);
+        window.removeEventListener('offline', handleStatus);
+      };
+    }
   }, []);
 
   const emailLower = user?.email?.toLowerCase();
@@ -51,7 +51,7 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (isMounted && user && profile && pathname === '/') {
-      const role = profile.role;
+      const role = profile.role || 'WAITER';
       const landingPages: Record<string, string> = {
         'WAITER': '/pos?tab=menu',
         'INVENTORY': '/inventory',
@@ -61,10 +61,8 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
         'ADMIN': '/reports',
         'SUPPORT': '/reports'
       };
-      const target = landingPages[role];
-      if (target && target !== '/') {
-        router.push(target);
-      }
+      const target = landingPages[role] || '/pos';
+      router.push(target);
     }
   }, [user, profile, pathname, router, isMounted]);
 

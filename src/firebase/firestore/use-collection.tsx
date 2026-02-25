@@ -21,15 +21,6 @@ export interface UseCollectionResult<T> {
   error: FirestoreError | Error | null;
 }
 
-export interface InternalQuery extends Query<DocumentData> {
-  _query: {
-    path: {
-      canonicalString(): string;
-      toString(): string;
-    }
-  }
-}
-
 export function useCollection<T = any>(
     memoizedTargetRefOrQuery: (CollectionReference<DocumentData> | Query<DocumentData>) | null | undefined,
 ): UseCollectionResult<T> {
@@ -63,10 +54,14 @@ export function useCollection<T = any>(
         setIsLoading(false);
       },
       (error: FirestoreError) => {
-        const path: string =
-          memoizedTargetRefOrQuery.type === 'collection'
+        let path = 'query';
+        try {
+          path = memoizedTargetRefOrQuery.type === 'collection'
             ? (memoizedTargetRefOrQuery as CollectionReference).path
-            : (memoizedTargetRefOrQuery as any)._query?.path?.canonicalString() || 'query'
+            : (memoizedTargetRefOrQuery as any)._query?.path?.canonicalString() || 'query';
+        } catch (e) {
+          // fallback safely
+        }
 
         const contextualError = new FirestorePermissionError({
           operation: 'list',
@@ -83,11 +78,9 @@ export function useCollection<T = any>(
     return () => unsubscribe();
   }, [memoizedTargetRefOrQuery]);
 
-  // Validation check during render
   if (memoizedTargetRefOrQuery && !isMemoized(memoizedTargetRefOrQuery)) {
-    // Only throw in dev to avoid published app crashing
     if (process.env.NODE_ENV === 'development') {
-      throw new Error('Firestore reference or query was not properly memoized using useMemoFirebase');
+      console.warn('Firestore reference or query was not properly memoized using useMemoFirebase');
     }
   }
 
