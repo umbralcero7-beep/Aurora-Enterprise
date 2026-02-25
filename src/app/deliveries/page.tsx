@@ -20,7 +20,9 @@ import {
   MessageSquare,
   Printer,
   Hash,
-  TrendingUp
+  TrendingUp,
+  Eye,
+  Receipt
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -69,6 +71,8 @@ export default function DeliveriesPage() {
   const [searchTerm, setSearchTerm] = useState("")
   const [menuSearch, setMenuSearch] = useState("")
   const [isRegisterOpen, setIsRegisterOpen] = useState(false)
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false)
+  const [selectedOrder, setSelectedOrder] = useState<any>(null)
   const [loading, setLoading] = useState(false)
 
   // Form State
@@ -92,7 +96,7 @@ export default function DeliveriesPage() {
 
   const isSupport = profile?.role === 'SUPPORT' || isSuperUser;
   const effectiveBusinessId = profile?.businessId || (isSuperUser ? 'matu' : null);
-  const effectiveVenueName = isSupport ? 'TODAS LAS SEDES' : (profile?.assignedVenue || 'Sede Central');
+  const effectiveVenueName = isSupport ? 'AURORA GLOBAL HQ' : (profile?.assignedVenue || 'Sede Central');
 
   const deliveriesRef = useMemoFirebase(() => {
     if (!db) return null
@@ -119,7 +123,6 @@ export default function DeliveriesPage() {
 
   const dateLocale = language === 'es' ? es : enUS
 
-  // Calculo de Domicilios Hoy
   const todayCount = useMemo(() => {
     if (!deliveries) return 0
     const startOfToday = new Date()
@@ -159,9 +162,6 @@ export default function DeliveriesPage() {
   const total = selectedItems.reduce((acc, i) => acc + (i.price * i.quantity), 0)
 
   const handlePrint = (order: any) => {
-    const printContent = document.getElementById(`print-order-${order.id}`);
-    if (!printContent) return;
-
     const windowPrint = window.open('', '', 'width=600,height=600');
     if (windowPrint) {
       windowPrint.document.write(`
@@ -169,28 +169,30 @@ export default function DeliveriesPage() {
           <head>
             <title>Ticket Domicilio</title>
             <style>
-              body { font-family: 'Courier New', Courier, monospace; padding: 20px; color: #000; }
+              body { font-family: 'Courier New', Courier, monospace; padding: 20px; color: #000; width: 300px; margin: 0 auto; }
               .header { text-align: center; border-bottom: 1px dashed #000; padding-bottom: 10px; margin-bottom: 10px; }
               .order-num { font-size: 24px; font-weight: bold; }
-              .details { margin-bottom: 10px; font-size: 14px; }
-              .items { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
-              .items td { padding: 5px 0; font-size: 12px; }
+              .details { margin-bottom: 15px; font-size: 13px; line-height: 1.4; }
+              .items { width: 100%; border-collapse: collapse; margin-bottom: 15px; }
+              .items td { padding: 5px 0; font-size: 12px; vertical-align: top; }
               .total { text-align: right; font-size: 18px; font-weight: bold; border-top: 1px dashed #000; padding-top: 10px; }
-              .footer { text-align: center; margin-top: 20px; font-size: 10px; opacity: 0.7; }
+              .footer { text-align: center; margin-top: 25px; font-size: 10px; opacity: 0.7; border-top: 1px solid #eee; padding-top: 10px; }
+              @media print { body { margin: 0; padding: 10px; } }
             </style>
           </head>
           <body>
             <div class="header">
               <div class="order-num">#DOM-${order.orderNumber}</div>
-              <div>${effectiveVenueName}</div>
-              <div>${format(new Date(), 'dd/MM/yyyy HH:mm')}</div>
+              <div style="text-transform: uppercase; font-weight: bold; margin-top: 5px;">${order.assignedVenue || effectiveVenueName}</div>
+              <div style="font-size: 10px; margin-top: 2px;">${format(new Date(), 'dd/MM/yyyy HH:mm')}</div>
             </div>
             <div class="details">
               <strong>CLIENTE:</strong> ${order.customerName}<br>
               <strong>TEL:</strong> ${order.phone}<br>
-              <strong>DIRECCIÓN:</strong> ${order.address}<br>
+              <strong>DIR:</strong> ${order.address}<br>
               ${order.notes ? `<strong>NOTAS:</strong> ${order.notes}` : ''}
             </div>
+            <div style="border-bottom: 1px dashed #000; margin-bottom: 5px; font-weight: bold; font-size: 11px;">PRODUCTOS</div>
             <table class="items">
               ${order.items.map((i: any) => `
                 <tr>
@@ -203,7 +205,8 @@ export default function DeliveriesPage() {
               TOTAL: $${order.total.toLocaleString()}
             </div>
             <div class="footer">
-              AURORA OS - PROTOCOLO DE DESPACHO
+              AURORA OS - PROTOCOLO DE DESPACHO<br>
+              Gracias por su preferencia
             </div>
           </body>
         </html>
@@ -248,7 +251,6 @@ export default function DeliveriesPage() {
       
       toast({ title: "Domicilio Registrado", description: `Comanda #${orderNumber} enviada a despacho.` })
       
-      // Auto-Print
       handlePrint({ id: docRef.id, ...orderData });
 
       setIsRegisterOpen(false)
@@ -269,6 +271,11 @@ export default function DeliveriesPage() {
     } catch (error) {
       console.error(error)
     }
+  }
+
+  const openPreview = (order: any) => {
+    setSelectedOrder(order)
+    setIsPreviewOpen(true)
   }
 
   const filteredDeliveries = deliveries?.filter(d => 
@@ -523,9 +530,14 @@ export default function DeliveriesPage() {
                       <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Total cobrado</p>
                       <p className="text-2xl font-black text-primary tracking-tighter">{formatCurrencyDetailed(delivery.total)}</p>
                     </div>
-                    <Button variant="ghost" size="icon" className="rounded-xl h-10 w-10 text-slate-200 hover:text-primary transition-all" onClick={() => handlePrint(delivery)}>
-                      <Printer className="h-5 w-5" />
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button variant="ghost" size="icon" className="rounded-xl h-10 w-10 text-slate-200 hover:text-primary transition-all" onClick={() => openPreview(delivery)}>
+                        <Eye className="h-5 w-5" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="rounded-xl h-10 w-10 text-slate-200 hover:text-primary transition-all" onClick={() => handlePrint(delivery)}>
+                        <Printer className="h-5 w-5" />
+                      </Button>
+                    </div>
                   </div>
                 </CardContent>
                 <CardFooter className="p-8 pt-0 bg-white">
@@ -555,6 +567,64 @@ export default function DeliveriesPage() {
           )}
         </div>
       )}
+
+      {/* Ticket Preview Dialog */}
+      <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
+        <DialogContent className="max-w-[400px] p-0 overflow-hidden bg-slate-100 border-none shadow-2xl rounded-[2rem]">
+          <div className="p-8 bg-slate-900 text-white flex justify-between items-center">
+            <div className="flex items-center gap-3">
+              <Receipt className="h-6 w-6 text-primary" />
+              <h3 className="text-xl font-black uppercase tracking-tighter">Vista Previa</h3>
+            </div>
+            <button onClick={() => setIsPreviewOpen(false)}><X className="h-5 w-5 opacity-50 hover:opacity-100" /></button>
+          </div>
+          
+          <ScrollArea className="max-h-[70vh] bg-white m-6 mt-0 rounded-2xl shadow-inner">
+            <div className="p-8 font-mono text-[11px] text-slate-900 space-y-4">
+              <div className="text-center border-b border-dashed border-slate-300 pb-4 mb-4">
+                <p className="font-black text-sm uppercase">#DOM-{selectedOrder?.orderNumber}</p>
+                <p className="uppercase font-bold mt-1">{selectedOrder?.assignedVenue || effectiveVenueName}</p>
+                <p className="text-[9px] opacity-60 uppercase">{selectedOrder?.createdAt ? format(new Date(selectedOrder.createdAt), 'dd/MM/yyyy HH:mm') : '---'}</p>
+              </div>
+
+              <div className="space-y-1">
+                <p><strong>CLIENTE:</strong> {selectedOrder?.customerName}</p>
+                <p><strong>TEL:</strong> {selectedOrder?.phone}</p>
+                <p><strong>DIR:</strong> {selectedOrder?.address}</p>
+                {selectedOrder?.notes && <p className="italic"><strong>NOTAS:</strong> {selectedOrder?.notes}</p>}
+              </div>
+
+              <div className="border-y border-dashed border-slate-300 py-4 my-4 space-y-2">
+                <p className="font-black uppercase tracking-widest text-[9px]">PRODUCTOS</p>
+                {selectedOrder?.items?.map((item: any, idx: number) => (
+                  <div key={idx} className="flex justify-between">
+                    <span>{item.quantity}x {item.name}</span>
+                    <span>${(item.price * item.quantity).toLocaleString()}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="text-right pt-2">
+                <p className="text-lg font-black">TOTAL: ${selectedOrder?.total?.toLocaleString()}</p>
+              </div>
+
+              <div className="text-center pt-8 opacity-30 text-[8px] font-bold uppercase tracking-widest">
+                <p>AURORA OPERATING SYSTEM</p>
+                <p>--- FIN DE COMANDA ---</p>
+              </div>
+            </div>
+          </ScrollArea>
+
+          <div className="p-6 pt-0">
+            <Button 
+              className="w-full h-14 bg-primary hover:bg-primary/90 rounded-xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20 flex gap-3"
+              onClick={() => handlePrint(selectedOrder)}
+            >
+              <Printer className="h-5 w-5" /> Imprimir Documento
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
