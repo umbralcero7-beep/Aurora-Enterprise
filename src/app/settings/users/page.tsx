@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirestore, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collection, doc, setDoc, serverTimestamp, deleteDoc } from 'firebase/firestore';
 import { useLanguage } from '@/context/language-context';
 import { Button } from '@/components/ui/button';
@@ -54,10 +54,13 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { validateUserAuthority } from "@/ai/flows/user-validation-flow";
 import { cn } from '@/lib/utils';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 export default function UserManagementPage() {
   const { t } = useLanguage();
   const db = useFirestore();
+  const { user: currentUser } = useUser();
   const { toast } = useToast();
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -68,6 +71,9 @@ export default function UserManagementPage() {
   const [displayName, setDisplayName] = useState('');
   const [role, setRole] = useState('WAITER');
   const [businessId, setBusinessId] = useState('');
+
+  const emailLower = currentUser?.email?.toLowerCase();
+  const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
 
   const usersRef = useMemoFirebase(() => {
     if (!db) return null;
@@ -96,20 +102,24 @@ export default function UserManagementPage() {
       const userRef = doc(db, 'users', email);
       
       const selectedVenue = venues?.find(v => v.id === businessId);
-      const venueName = selectedVenue?.name || 'Sede Aurora';
+      const venueName = role === 'SUPPORT' ? 'AURORA GLOBAL HQ' : (selectedVenue?.name || 'Sede Aurora');
 
       const updateData: any = {
         email: email,
         displayName: displayName || email.split('@')[0] || 'Nuevo Usuario',
         role: role,
-        businessId: businessId,
+        businessId: role === 'SUPPORT' ? 'global' : businessId,
         assignedVenue: venueName,
         updatedAt: serverTimestamp(),
       };
 
-      setDoc(userRef, updateData, { merge: true }).catch(err => {
-        console.error("Error writing user:", err);
-        toast({ variant: "destructive", title: "Error Cloud", description: "No se pudo sincronizar el permiso." });
+      setDoc(userRef, updateData, { merge: true }).catch(async (err) => {
+        const pError = new FirestorePermissionError({
+          path: userRef.path,
+          operation: 'write',
+          requestResourceData: updateData
+        });
+        errorEmitter.emit('permission-error', pError);
       });
 
       toast({
@@ -138,7 +148,14 @@ export default function UserManagementPage() {
   const handleDeleteUser = async (userEmail: string) => {
     if (!db || !userEmail) return;
     try {
-      await deleteDoc(doc(db, 'users', userEmail));
+      const uRef = doc(db, 'users', userEmail);
+      await deleteDoc(uRef).catch(async (err) => {
+        const pError = new FirestorePermissionError({
+          path: uRef.path,
+          operation: 'delete'
+        });
+        errorEmitter.emit('permission-error', pError);
+      });
       toast({
         title: "Acceso Revocado",
         description: `El usuario ya no tiene permiso de entrada.`,
@@ -187,7 +204,7 @@ export default function UserManagementPage() {
             Autoridad Personal
           </h1>
           <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">
-            Gestión de White-list Multi-Sede • Aurora V3.0
+            Gestión de White-list Multi-Sede • Aurora V3.2
           </p>
         </div>
         
@@ -251,14 +268,15 @@ export default function UserManagementPage() {
                         <SelectItem value="WAITER" className="font-bold text-xs uppercase py-3">Mesero</SelectItem>
                         <SelectItem value="CASHIER" className="font-bold text-xs uppercase py-3">Cajero</SelectItem>
                         <SelectItem value="RECEPTIONIST" className="font-bold text-xs uppercase py-3">Recepcionista</SelectItem>
+                        {isSuperUser && <SelectItem value="SUPPORT" className="font-bold text-xs uppercase py-3 text-secondary">Soporte Global</SelectItem>}
                       </SelectContent>
                     </Select>
                   </div>
                   <div className="space-y-2">
                     <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Sede Asignada</Label>
-                    <Select value={businessId} onValueChange={setBusinessId}>
+                    <Select value={businessId} onValueChange={setBusinessId} disabled={role === 'SUPPORT'}>
                       <SelectTrigger className="h-12 rounded-xl bg-slate-50 border-none px-5 font-bold text-xs">
-                        <SelectValue placeholder="Seleccionar Sede" />
+                        <SelectValue placeholder={role === 'SUPPORT' ? "GLOBAL HQ" : "Seleccionar Sede"} />
                       </SelectTrigger>
                       <SelectContent className="rounded-2xl shadow-2xl border-slate-100 bg-white">
                         {venues && venues.length > 0 ? (
@@ -321,7 +339,7 @@ export default function UserManagementPage() {
                   <TableCell>
                     <Badge variant="outline" className="font-black text-[9px] px-3 py-1 uppercase rounded-full border-slate-200 text-slate-500 flex w-fit items-center gap-2">
                       <Store className="h-3 w-3 text-primary" />
-                      {u.role === 'SUPPORT' ? 'GLOBAL HQ' : (u.assignedVenue || 'Sede Central')}
+                      {u.role === 'SUPPORT' ? 'AURORA GLOBAL HQ' : (u.assignedVenue || 'Sede Central')}
                     </Badge>
                   </TableCell>
                   <TableCell>

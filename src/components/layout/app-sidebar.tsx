@@ -85,16 +85,19 @@ export function AppSidebar() {
   
   const emailLower = user?.email?.toLowerCase();
   const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
-  const role = profile?.role || (isSuperUser ? 'SUPPORT' : 'WAITER');
-  const isSupport = role === 'SUPPORT' || isSuperUser;
-  const businessId = profile?.businessId || (isSuperUser ? 'matu' : null);
   
-  const venue = isSupport ? "Aurora Global HQ" : (profile?.assignedVenue || "Aurora Sede Central");
+  // SUPPORT Role Logic: Email match OR explicitly set role
+  const role = isSuperUser ? 'SUPPORT' : (profile?.role || 'WAITER');
+  const isSupport = role === 'SUPPORT';
+  const businessId = profile?.businessId || (isSuperUser ? 'global' : null);
+  
+  const venueDisplay = isSupport ? "Aurora Global HQ" : (profile?.assignedVenue || "Aurora Sede Central");
 
-  // Notification Listener
+  // Notification Listener: Super User sees everything, others see venue-only
   const notificationsRef = useMemoFirebase(() => {
-    if (!db || !businessId) return null
+    if (!db) return null
     if (isSupport) return query(collection(db, "notifications"), where("status", "==", "unread"), limit(5))
+    if (!businessId) return null
     return query(
       collection(db, "notifications"), 
       where("businessId", "==", businessId),
@@ -222,7 +225,7 @@ export function AppSidebar() {
         <div className="flex items-center gap-2 bg-slate-50 px-3 md:px-4 py-1.5 rounded-full border border-slate-100 w-full justify-between group-data-[collapsible=icon]:hidden">
           <div className="flex items-center gap-2 overflow-hidden">
             {isSupport ? <ShieldCheck className="h-3.5 w-3.5 text-secondary shrink-0" /> : <Store className="h-3.5 w-3.5 text-primary shrink-0" />}
-            <span className="text-[8px] md:text-[9px] font-black uppercase text-slate-900 truncate tracking-tighter">{venue}</span>
+            <span className="text-[8px] md:text-[9px] font-black uppercase text-slate-900 truncate tracking-tighter">{venueDisplay}</span>
           </div>
           {isSupport && <ChevronDown className="h-2.5 w-2.5 text-slate-300" />}
         </div>

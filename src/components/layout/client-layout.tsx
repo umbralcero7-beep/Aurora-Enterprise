@@ -34,6 +34,7 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
   }, []);
 
   const emailLower = user?.email?.toLowerCase();
+  // Support/SuperUser identified by email
   const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
 
   const userProfileRef = useMemoFirebase(() => {
@@ -50,25 +51,34 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
   }, [user, isUserLoading, pathname, router, isMounted]);
 
   useEffect(() => {
-    if (isMounted && user && profile && pathname === '/') {
-      const role = profile.role || 'WAITER';
-      const landingPages: Record<string, string> = {
-        'WAITER': '/pos?tab=menu',
-        'INVENTORY': '/inventory',
-        'RECEPTIONIST': '/deliveries',
-        'FINANCE': '/fiscal-control',
-        'CASHIER': '/pos?tab=billing',
-        'ADMIN': '/reports',
-        'SUPPORT': '/reports'
-      };
-      const target = landingPages[role] || '/pos';
-      router.push(target);
+    if (isMounted && user && pathname === '/') {
+      // Logic for SuperUser or standard user landing
+      if (isSuperUser) {
+        router.push('/reports');
+        return;
+      }
+      
+      if (profile) {
+        const role = profile.role || 'WAITER';
+        const landingPages: Record<string, string> = {
+          'WAITER': '/pos?tab=menu',
+          'INVENTORY': '/inventory',
+          'RECEPTIONIST': '/deliveries',
+          'FINANCE': '/fiscal-control',
+          'CASHIER': '/pos?tab=billing',
+          'ADMIN': '/reports',
+          'SUPPORT': '/reports'
+        };
+        const target = landingPages[role] || '/pos';
+        router.push(target);
+      }
     }
-  }, [user, profile, pathname, router, isMounted]);
+  }, [user, profile, pathname, router, isMounted, isSuperUser]);
 
   if (!isMounted) return null;
 
-  if (isUserLoading || (user && isProfileLoading && !profile && !isSuperUser)) {
+  // Global loading state: SuperUser bypasses profile loading for initial access
+  if (isUserLoading || (user && !isSuperUser && isProfileLoading && !profile)) {
     return (
       <div className="h-svh w-full flex flex-col items-center justify-center gap-6 bg-white overflow-hidden">
         <div className="relative h-20 w-20">

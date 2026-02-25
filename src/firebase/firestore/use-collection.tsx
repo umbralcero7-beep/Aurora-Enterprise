@@ -53,24 +53,25 @@ export function useCollection<T = any>(
         setError(null);
         setIsLoading(false);
       },
-      (error: FirestoreError) => {
-        let path = 'query';
+      (err: FirestoreError) => {
+        // Safe path calculation to avoid Application Error crashes
+        let safePath = 'query';
         try {
-          path = memoizedTargetRefOrQuery.type === 'collection'
-            ? (memoizedTargetRefOrQuery as CollectionReference).path
-            : (memoizedTargetRefOrQuery as any)._query?.path?.canonicalString() || 'query';
+          if (memoizedTargetRefOrQuery.type === 'collection') {
+            safePath = (memoizedTargetRefOrQuery as CollectionReference).path;
+          }
         } catch (e) {
-          // fallback safely
+          // maintain default
         }
 
         const contextualError = new FirestorePermissionError({
           operation: 'list',
-          path,
-        })
+          path: safePath,
+        });
 
-        setError(contextualError)
-        setData(null)
-        setIsLoading(false)
+        setError(contextualError);
+        setData(null);
+        setIsLoading(false);
         errorEmitter.emit('permission-error', contextualError);
       }
     );
