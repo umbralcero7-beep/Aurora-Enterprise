@@ -1,4 +1,3 @@
-
 "use client"
 
 import { 
@@ -9,7 +8,8 @@ import {
   Target,
   Download,
   Filter,
-  BrainCircuit
+  BrainCircuit,
+  ArrowRight
 } from "lucide-react"
 import { 
   Card, 
@@ -44,19 +44,19 @@ export default function ReportsPage() {
     <div className="p-10 space-y-10 bg-white min-h-full max-w-[1400px] mx-auto">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div>
-          <h1 className="text-2xl font-bold tracking-tighter text-slate-900 uppercase font-michroma">
+          <h1 className="text-2xl font-black tracking-tighter text-slate-900 uppercase font-michroma">
             Inteligencia Estratégica
           </h1>
-          <p className="text-xs text-muted-foreground font-bold italic">Auditoría Híbrida ERP + CRM</p>
+          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1">Auditoría Híbrida ERP + CRM</p>
         </div>
         <div className="flex gap-3">
-          <Button variant="outline" className="rounded-xl h-11 border-slate-200 font-bold text-xs uppercase tracking-widest">
+          <Button variant="outline" className="rounded-xl h-11 border-slate-200 font-bold text-xs uppercase tracking-widest px-6 hover:bg-slate-50">
             <Filter className="mr-2 h-4 w-4" /> Filtros
           </Button>
-          <Button variant="outline" className="rounded-xl h-11 border-slate-200 font-bold text-xs uppercase tracking-widest">
+          <Button variant="outline" className="rounded-xl h-11 border-slate-200 font-bold text-xs uppercase tracking-widest px-6 hover:bg-slate-50">
             <Download className="mr-2 h-4 w-4" /> Exportar PDF
           </Button>
-          <Button className="bg-primary hover:bg-primary/90 rounded-xl h-11 px-8 font-bold text-xs uppercase tracking-widest shadow-lg shadow-primary/20">
+          <Button className="bg-primary hover:bg-primary/90 rounded-xl h-11 px-8 font-black text-xs uppercase tracking-widest shadow-lg shadow-primary/20">
             Generar Reporte IA
           </Button>
         </div>
@@ -69,7 +69,7 @@ export default function ReportsPage() {
           { title: "Ticket Promedio", value: "$0.00", icon: TrendingUp, color: "text-emerald-500", bg: "bg-emerald-50" },
           { title: "Nuevos Clientes", value: "0", icon: Users, color: "text-blue-500", bg: "bg-blue-50" },
         ].map((stat, i) => (
-          <Card key={i} className="rounded-[2rem] border-slate-100 shadow-xl shadow-slate-200/40 p-2">
+          <Card key={i} className="rounded-[2rem] border-slate-100 shadow-xl shadow-slate-200/40 p-2 overflow-hidden">
             <CardHeader className="pb-2">
               <div className="flex justify-between items-center">
                 <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{stat.title}</CardTitle>
@@ -89,7 +89,7 @@ export default function ReportsPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        <Card className="lg:col-span-8 rounded-[2.5rem] border-slate-100 shadow-2xl shadow-slate-200/40 p-8">
+        <Card className="lg:col-span-8 rounded-[2.5rem] border-slate-100 shadow-2xl shadow-slate-200/40 p-10 bg-white">
           <CardHeader className="p-0 pb-10 flex flex-row items-center justify-between">
             <div>
               <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter font-michroma">Rendimiento Operativo</CardTitle>
@@ -100,7 +100,7 @@ export default function ReportsPage() {
               <Badge variant="outline" className="rounded-full border-secondary/20 text-secondary font-black text-[9px] uppercase px-4 py-1.5">Costos</Badge>
             </div>
           </CardHeader>
-          <CardContent className="h-[350px] w-full p-0">
+          <CardContent className="h-[400px] w-full p-0">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={emptyData}>
                 <defs>
@@ -116,7 +116,7 @@ export default function ReportsPage() {
                 <XAxis dataKey="name" hide />
                 <YAxis hide />
                 <Tooltip 
-                  contentStyle={{ borderRadius: '24px', border: 'none', boxShadow: '0 20px 25px -5px rgb(0 0 0 / 0.1)', padding: '16px' }}
+                  contentStyle={{ borderRadius: '24px', border: 'none', boxShadow: '0 25px 50px -12px rgb(0 0 0 / 0.1)', padding: '16px' }}
                 />
                 <Area type="monotone" dataKey="ventas" stroke="hsl(var(--primary))" fillOpacity={1} fill="url(#colorVentas)" strokeWidth={4} />
                 <Area type="monotone" dataKey="costos" stroke="hsl(var(--secondary))" fillOpacity={1} fill="url(#colorCostos)" strokeWidth={4} />
@@ -125,39 +125,43 @@ export default function ReportsPage() {
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-4 rounded-[2.5rem] border-slate-100 shadow-2xl shadow-slate-200/40 p-8 bg-slate-50/50">
+        <Card className="lg:col-span-4 rounded-[2.5rem] border-slate-100 shadow-2xl shadow-slate-200/40 p-10 bg-slate-50/50">
           <CardHeader className="pt-0 px-0">
-            <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter font-michroma">Cero: Insights</CardTitle>
-            <p className="text-xs text-muted-foreground font-bold italic">Análisis Estratégico de IA</p>
+            <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter font-michroma">IA Cero: Insights</CardTitle>
+            <p className="text-xs text-muted-foreground font-bold italic">Consultoría Estratégica</p>
           </CardHeader>
           <CardContent className="px-0 space-y-8 pt-6">
-            <div className="p-6 bg-primary text-white rounded-[2rem] shadow-xl space-y-4">
-              <div className="flex items-center gap-3">
-                <BrainCircuit className="h-6 w-6 text-white" />
-                <h4 className="text-xs font-black uppercase tracking-widest">Motor de ROI</h4>
+            <div className="p-8 bg-slate-900 text-white rounded-[2rem] shadow-xl space-y-6 relative overflow-hidden group">
+              <div className="absolute top-0 right-0 w-24 h-24 bg-primary/20 rounded-full blur-2xl -translate-y-1/2 translate-x-1/2" />
+              <div className="flex items-center gap-3 relative z-10">
+                <BrainCircuit className="h-6 w-6 text-primary" />
+                <h4 className="text-[10px] font-black uppercase tracking-widest">Estado del Motor ROI</h4>
               </div>
-              <p className="text-[11px] font-bold italic leading-relaxed">
-                "Sin datos de carta. Por favor, sube tu menú vía Excel en Configuración para activar la Ingeniería de Menú y el análisis CRM."
+              <p className="text-[11px] font-bold italic leading-relaxed text-slate-300 relative z-10">
+                "Sin datos de menú cargados. Sube tu archivo Excel en Configuración para activar el análisis de márgenes y lealtad CRM."
               </p>
+              <Button variant="outline" className="w-full h-12 rounded-xl border-white/10 text-white hover:bg-white/5 font-black uppercase text-[9px] tracking-widest" onClick={() => router.push('/settings')}>
+                Ir a Importación <ArrowRight className="ml-2 h-3 w-3" />
+              </Button>
             </div>
 
-            <div className="p-6 bg-white rounded-3xl border border-slate-200 shadow-sm space-y-4">
+            <div className="p-8 bg-white rounded-[2rem] border border-slate-100 shadow-sm space-y-4">
               <div className="flex items-center gap-3">
                 <div className="h-10 w-10 rounded-2xl bg-secondary/10 flex items-center justify-center">
                   <Target className="h-5 w-5 text-secondary" />
                 </div>
-                <h4 className="text-xs font-black uppercase tracking-widest text-slate-900">Objetivo CRM</h4>
+                <h4 className="text-[10px] font-black uppercase tracking-widest text-slate-900">Métrica CRM</h4>
               </div>
               <p className="text-[11px] text-slate-500 font-bold leading-relaxed">
-                "Base de datos de fidelización lista para el primer registro de cliente."
+                "Base de datos de fidelización inicializada. Listo para capturar datos en POS."
               </p>
             </div>
 
-            <div className="pt-6 border-t border-slate-200">
-              <p className="text-[9px] font-black uppercase tracking-[0.3em] text-primary mb-2">Estado del Motor</p>
+            <div className="pt-6 border-t border-slate-100">
+              <p className="text-[9px] font-black uppercase tracking-[0.3em] text-primary mb-2">Supervisión Activa</p>
               <div className="flex items-center gap-2">
                 <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-widest">Sincronización Activa</span>
+                <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-widest">Sincronización Aurora</span>
               </div>
             </div>
           </CardContent>

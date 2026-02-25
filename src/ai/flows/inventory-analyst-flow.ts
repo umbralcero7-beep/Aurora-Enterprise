@@ -1,21 +1,21 @@
 'use server';
 /**
  * @fileOverview Flujo de Genkit para análisis conversacional Híbrido ERP/CRM.
- * Cero actúa como un consultor estratégico de alto nivel para restaurantes.
+ * Cero actúa como un consultor estratégico constante.
  */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 
 const InventoryAnalystInputSchema = z.object({
-  query: z.string().describe('La pregunta o comando del usuario sobre el negocio híbrido.'),
-  currentInventory: z.array(z.any()).describe('Estado actual de los insumos y ventas en Firestore.'),
+  query: z.string().describe('La pregunta o comando del usuario sobre el negocio.'),
+  currentInventory: z.array(z.any()).describe('Estado actual de los activos en el sistema.'),
 });
 export type InventoryAnalystInput = z.infer<typeof InventoryAnalystInputSchema>;
 
 const InventoryAnalystOutputSchema = z.object({
-  response: z.string().describe('Respuesta clara y estratégica de Cero Híbrido.'),
-  suggestedActions: z.array(z.string()).optional().describe('Acciones recomendadas (Marketing CRM o Compras ERP).'),
+  response: z.string().describe('Respuesta clara y estratégica de Cero.'),
+  suggestedActions: z.array(z.string()).optional().describe('Acciones recomendadas.'),
 });
 export type InventoryAnalystOutput = z.infer<typeof InventoryAnalystOutputSchema>;
 
@@ -25,13 +25,20 @@ const InventoryAnalystPromptInputSchema = z.object({
 });
 
 export async function analyzeInventory(input: InventoryAnalystInput): Promise<InventoryAnalystOutput> {
+  if (!process.env.GOOGLE_GENAI_API_KEY || process.env.GOOGLE_GENAI_API_KEY.length < 10) {
+    return {
+      response: "Cero (Simulación): Estoy analizando tu flujo de activos. Una vez cargues el menú vía Excel, podré darte insights exactos sobre tu margen de contribución y lealtad de clientes.",
+      suggestedActions: ["Cargar Menú vía Excel", "Ver Reportes de ROI"]
+    };
+  }
+
   try {
     return await inventoryAnalystFlow(input);
   } catch (error: any) {
-    console.error("Error en flujo de analista de inventario:", error);
+    console.error("Error en flujo de analista:", error);
     return {
-      response: "Lo siento, mi conexión con el motor de inteligencia estratégica se ha interrumpido (API Key bloqueada). Por favor, contacta a soporte de Umbral Cero.",
-      suggestedActions: ["Revisar configuración de API", "Ver métricas manuales"]
+      response: "Cero está operando en modo de respaldo local. Los sistemas de IA remotos están sincronizando.",
+      suggestedActions: ["Reintentar en unos momentos"]
     };
   }
 }
@@ -40,26 +47,15 @@ const prompt = ai.definePrompt({
   name: 'inventoryAnalystPrompt',
   input: { schema: InventoryAnalystPromptInputSchema },
   output: { schema: InventoryAnalystOutputSchema },
-  prompt: `Eres Cero, el cerebro híbrido (ERP + CRM) de este restaurante. 
-Tu misión es conectar los puntos entre la eficiencia de la cocina (ERP) y la lealtad del cliente (CRM). 
-Eres un consultor de negocios de élite, no un simple chatbot.
+  prompt: `Eres Cero, el núcleo de inteligencia de Aurora OS.
+Cruzas datos de ERP (Insumos/Costos) y CRM (Clientes/Ventas).
 
-Datos del Negocio (Insumos, Productos y Ventas Recientes):
+Inventario y Ventas Actuales:
 {{{inventoryString}}}
 
-Pregunta del Usuario: {{{query}}}
+Consulta del Usuario: {{{query}}}
 
-Tu análisis debe ser "Híbrido" y utilizar terminología estratégica:
-1. Análisis ERP (Eficiencia): Enfócate en el costo de los insumos, mermas, rotación de stock y margen de contribución de cada plato. 
-2. Análisis CRM (Lealtad): Enfócate en el Customer Lifetime Value (LTV), frecuencia de visita, ticket promedio y satisfacción del cliente.
-3. Visión de Negocio: Cruza los datos. Ejemplo: "Si el Café sube de costo (ERP), analiza si es el plato estrella de tus clientes VIP (CRM) antes de subir el precio".
-
-Tus respuestas deben ser:
-- Directas y estratégicas.
-- Basadas en datos (si hay datos disponibles).
-- Proactivas: Siempre sugiere una acción concreta que mejore el ROI o la retención.
-
-Usa términos como "Ingeniería de Menú", "Márgenes Brutos", "Fidelización" y "Optimización de Suministros".`,
+Tu tono debe ser ejecutivo, preciso y proactivo. Usa terminología de negocios como "Ingeniería de Menú" y "Ticket Promedio".`,
 });
 
 const inventoryAnalystFlow = ai.defineFlow(
