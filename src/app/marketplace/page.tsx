@@ -16,7 +16,9 @@ import {
   Settings2,
   Loader2,
   Smartphone,
-  Check
+  Check,
+  Send,
+  Bot
 } from "lucide-react"
 import { 
   Card, 
@@ -29,8 +31,8 @@ import {
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { useLanguage } from "@/context/language-context"
-import { useUser, useDoc, useFirestore, useMemoFirebase } from "@/firebase"
-import { doc } from "firebase/firestore"
+import { useUser, useDoc, useFirestore, useMemoFirebase, useCollection } from "@/firebase"
+import { doc, collection, addDoc, query, where, limit } from "firebase/firestore"
 import {
   Dialog,
   DialogContent,
@@ -53,13 +55,20 @@ export default function MarketplacePage() {
   const [configuring, setConfiguring] = useState<string | null>(null)
   const [activating, setActivating] = useState<string | null>(null)
   const [whatsappData, setWhatsappData] = useState({ number: "", autoReply: true })
+  const [isSimulating, setIsSimulating] = useState(false)
 
   const userProfileRef = useMemoFirebase(() => {
     if (!db || !user?.email) return null
     return doc(db, "users", user.email.toLowerCase())
   }, [db, user?.email])
 
+  const menuRef = useMemoFirebase(() => {
+    if (!db) return null
+    return query(collection(db, "menu"), where("available", "==", true), limit(3))
+  }, [db])
+
   const { data: profile } = useDoc(userProfileRef)
+  const { data: menuPreview } = useCollection(menuRef)
   
   const emailLower = user?.email?.toLowerCase()
   const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com'
@@ -106,7 +115,6 @@ export default function MarketplacePage() {
 
   const handleInstall = async (id: string) => {
     setActivating(id)
-    // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 1500))
     setExtensions(prev => prev.map(ext => ext.id === id ? { ...ext, installed: true } : ext))
     setActivating(null)
@@ -115,6 +123,46 @@ export default function MarketplacePage() {
       description: "El módulo ha sido inyectado en el ecosistema Aurora.",
     })
     if (id === 'whatsapp') setConfiguring(id)
+  }
+
+  const simulateWhatsappOrder = async () => {
+    if (!db || !menuPreview || menuPreview.length === 0) {
+      toast({ variant: "destructive", title: "Configura tu Menú", description: "Cero necesita platos cargados para simular una orden." })
+      return
+    }
+    
+    setIsSimulating(true)
+    try {
+      const demoItems = menuPreview.map(item => ({
+        id: item.id,
+        name: item.name,
+        price: Number(item.price),
+        quantity: 1
+      }))
+      const total = demoItems.reduce((acc, i) => acc + (i.price * i.quantity), 0)
+
+      await addDoc(collection(db, "deliveries"), {
+        customerName: "Simulacro WhatsApp",
+        phone: "+57 300 000 0000",
+        address: "Calle de Prueba #123 (Simulación Bot)",
+        items: demoItems,
+        total: total,
+        status: "Pendiente",
+        source: "whatsapp",
+        venueId: "central",
+        createdAt: new Date().toISOString(),
+        notes: "Pedido automático generado por Cero AI Bot."
+      })
+
+      toast({
+        title: "Orden Inyectada",
+        description: "El bot de WhatsApp ha enviado un nuevo pedido a Domicilios.",
+      })
+    } catch (error) {
+      console.error(error)
+    } finally {
+      setIsSimulating(false)
+    }
   }
 
   const saveWhatsappConfig = async () => {
@@ -260,11 +308,22 @@ export default function MarketplacePage() {
               />
             </div>
 
-            <div className="p-4 bg-blue-50 border border-blue-100 rounded-xl flex gap-3">
-              <Zap className="h-4 w-4 text-blue-600 shrink-0" />
-              <p className="text-[9px] text-blue-800 font-bold leading-relaxed uppercase">
-                Al activar el Bot, los pedidos entrarán automáticamente al flujo de "Domicilios" con el estatus "Pendiente".
+            <div className="p-6 bg-slate-900 rounded-3xl space-y-4">
+              <div className="flex items-center gap-2">
+                <Bot className="h-4 w-4 text-primary" />
+                <span className="text-[9px] font-black uppercase text-primary tracking-widest">Simulador de Pruebas</span>
+              </div>
+              <p className="text-[9px] text-slate-400 leading-relaxed uppercase font-bold italic">
+                ¿Quieres ver cómo entra un pedido del Bot? Pulsa el botón para inyectar una orden de prueba basada en tu carta.
               </p>
+              <Button 
+                onClick={simulateWhatsappOrder} 
+                disabled={isSimulating}
+                className="w-full bg-white/5 hover:bg-white/10 text-white h-10 rounded-xl font-black text-[8px] uppercase tracking-widest border border-white/10"
+              >
+                {isSimulating ? <Loader2 className="animate-spin h-3 w-3 mr-2" /> : <Send className="h-3 w-3 mr-2 text-primary" />}
+                Simular Pedido Entrante
+              </Button>
             </div>
           </div>
 

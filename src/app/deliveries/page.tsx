@@ -16,7 +16,8 @@ import {
   DollarSign,
   UtensilsCrossed,
   X,
-  Minus
+  Minus,
+  MessageSquare
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -140,6 +141,7 @@ export default function DeliveriesPage() {
         items: selectedItems,
         total: total,
         status: "Pendiente",
+        source: "manual",
         venueId: "central",
         createdAt: new Date().toISOString(),
         registeredBy: user?.email || "System"
@@ -332,12 +334,19 @@ export default function DeliveriesPage() {
               <Card key={delivery.id} className="rounded-[2rem] border-slate-100 shadow-xl hover:shadow-2xl transition-all duration-500 overflow-hidden flex flex-col bg-white">
                 <CardHeader className="bg-slate-50/50 p-8 border-b border-slate-100">
                   <div className="flex justify-between items-start mb-4">
-                    <Badge className={cn("font-black text-[9px] px-4 py-1 rounded-full uppercase tracking-widest", 
-                      delivery.status === 'Pendiente' ? "bg-orange-500" : 
-                      delivery.status === 'En Camino' ? "bg-primary" : "bg-emerald-500"
-                    )}>
-                      {delivery.status}
-                    </Badge>
+                    <div className="flex gap-2">
+                      <Badge className={cn("font-black text-[9px] px-4 py-1 rounded-full uppercase tracking-widest", 
+                        delivery.status === 'Pendiente' ? "bg-orange-500" : 
+                        delivery.status === 'En Camino' ? "bg-primary" : "bg-emerald-500"
+                      )}>
+                        {delivery.status}
+                      </Badge>
+                      {delivery.source === 'whatsapp' && (
+                        <Badge variant="outline" className="bg-emerald-50 border-emerald-200 text-emerald-600 font-black text-[9px] px-3 py-1 rounded-full uppercase tracking-widest flex items-center gap-1.5">
+                          <MessageSquare className="h-2.5 w-2.5" /> WhatsApp Bot
+                        </Badge>
+                      )}
+                    </div>
                     <span className="text-[10px] font-black text-slate-400 uppercase flex items-center gap-2">
                       <Clock className="h-3 w-3" />
                       {delivery.createdAt ? formatDistanceToNow(new Date(delivery.createdAt), { locale: dateLocale }) : "---"}
@@ -361,7 +370,7 @@ export default function DeliveriesPage() {
                         <li key={idx} className="flex justify-between items-center">
                           <div className="flex items-center gap-2">
                             <span className="h-5 w-5 rounded-md bg-slate-50 flex items-center justify-center text-[9px] font-black text-slate-500">{item.quantity}</span>
-                            <span className="text-[10px] font-bold text-slate-600 uppercase truncate max-w-[140px]">{item.name}</span>
+                            <span className="text-[10px] font-bold text-slate-600 uppercase truncate max-w-[1400px]">{item.name}</span>
                           </div>
                           <span className="text-[10px] font-black text-slate-400">{formatCurrencyDetailed(item.price * item.quantity)}</span>
                         </li>
