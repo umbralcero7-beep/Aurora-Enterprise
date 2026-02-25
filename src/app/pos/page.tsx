@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect } from "react"
@@ -109,18 +110,22 @@ export default function POSPage() {
   }, [searchParams, isCashier, isWaiter]);
 
   const menuQuery = useMemoFirebase(() => {
-    if (!db || !effectiveBusinessId) return null
+    if (!db) return null
+    if (role === 'SUPPORT') return query(collection(db, "menu"))
+    if (!effectiveBusinessId) return null
     return query(collection(db, "menu"), where("businessId", "==", effectiveBusinessId))
-  }, [db, effectiveBusinessId])
+  }, [db, effectiveBusinessId, role])
 
   const openOrdersQuery = useMemoFirebase(() => {
-    if (!db || !effectiveBusinessId) return null
+    if (!db) return null
+    if (role === 'SUPPORT') return query(collection(db, "orders"), where("status", "==", "Open"))
+    if (!effectiveBusinessId) return null
     return query(
       collection(db, "orders"),
       where("businessId", "==", effectiveBusinessId),
       where("status", "==", "Open")
     )
-  }, [db, effectiveBusinessId])
+  }, [db, effectiveBusinessId, role])
 
   const { data: rawMenu, isLoading: menuLoading } = useCollection(menuQuery)
   const { data: openOrders, isLoading: ordersLoading } = useCollection(openOrdersQuery)
@@ -318,8 +323,13 @@ export default function POSPage() {
               >
                 <div className="aspect-[4/3] relative overflow-hidden">
                   <img src={item.imageUrl || `https://picsum.photos/seed/${item.id}/400/300`} alt={item.name} className="object-cover w-full h-full group-hover:scale-110 transition-transform duration-700" />
-                  <div className="absolute top-3 right-3">
+                  <div className="absolute top-3 right-3 flex flex-col gap-2 items-end">
                     <Badge className="bg-white text-primary font-black px-4 py-1.5 shadow-xl border-none rounded-full text-xs">{formatCurrencyDetailed(item.price)}</Badge>
+                    {role === 'SUPPORT' && (
+                      <Badge variant="outline" className="bg-slate-900/80 text-white border-none font-black text-[7px] uppercase px-2 py-0.5">
+                        {item.assignedVenue || 'Sede Central'}
+                      </Badge>
+                    )}
                   </div>
                 </div>
                 <CardContent className="p-4 md:p-6 bg-white">
@@ -397,7 +407,10 @@ export default function POSPage() {
                           <CardContent className="p-6 flex justify-between items-center">
                             <div>
                               <p className="text-xl font-black uppercase">Mesa #{order.tableNumber}</p>
-                              <p className="text-[9px] font-bold text-slate-400 uppercase">{new Date(order.createdAt).toLocaleTimeString()} • {order.items.length} Platos</p>
+                              <p className="text-[9px] font-bold text-slate-400 uppercase">
+                                {order.waiterName || 'Staff'} • {order.items.length} Platos
+                              </p>
+                              {role === 'SUPPORT' && <Badge variant="outline" className="text-[7px] mt-1 uppercase border-slate-200">{order.assignedVenue}</Badge>}
                             </div>
                             <div className="text-right">
                               <p className="text-lg font-black text-primary">{formatCurrencyDetailed(order.total)}</p>

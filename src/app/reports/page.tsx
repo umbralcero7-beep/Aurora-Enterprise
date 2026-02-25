@@ -179,7 +179,6 @@ export default function ReportsPage() {
   const handleDispatch = async () => {
     setDispatching(true)
     try {
-      // Simular auditoría de Cero AI
       await new Promise(resolve => setTimeout(resolve, 1800));
       downloadAuditExcel();
       toast({ 
