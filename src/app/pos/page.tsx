@@ -73,7 +73,7 @@ export default function POSPage() {
   const { toast } = useToast()
   
   const [searchTerm, setSearchTerm] = useState("")
-  const [cart, setCart] = useState<CartItem[]>([])
+  const [cart, setSearchCart] = useState<CartItem[]>([])
   const [isBillingOpen, setIsBillingOpen] = useState(false)
   const [isKitchenPreviewOpen, setIsKitchenPreviewOpen] = useState(false)
   const [isFinishing, setIsFinishing] = useState(false)
@@ -82,7 +82,6 @@ export default function POSPage() {
   const [selectedCustomer, setSelectedCustomer] = useState<any>(null)
   const [paymentMethod, setPaymentMethod] = useState<string | null>(null)
   
-  // Note editing state
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null)
   const [tempNote, setTempNote] = useState("")
 
@@ -108,7 +107,7 @@ export default function POSPage() {
   }) || []
 
   const addToCart = (item: any) => {
-    setCart(prev => {
+    setSearchCart(prev => {
       const existing = prev.find(i => i.id === item.id)
       if (existing) {
         return prev.map(i => i.id === item.id ? { ...i, quantity: i.quantity + 1 } : i)
@@ -119,16 +118,16 @@ export default function POSPage() {
   }
 
   const updateQuantity = (id: string, delta: number) => {
-    setCart(prev => prev.map(i => i.id === id ? { ...i, quantity: Math.max(1, i.quantity + delta) } : i))
+    setSearchCart(prev => prev.map(i => i.id === id ? { ...i, quantity: Math.max(1, i.quantity + delta) } : i))
   }
 
   const removeFromCart = (id: string) => {
-    setCart(prev => prev.filter(i => i.id !== id))
+    setSearchCart(prev => prev.filter(i => i.id !== id))
   }
 
   const saveNote = () => {
     if (!editingNoteId) return
-    setCart(prev => prev.map(i => i.id === editingNoteId ? { ...i, notes: tempNote } : i))
+    setSearchCart(prev => prev.map(i => i.id === editingNoteId ? { ...i, notes: tempNote } : i))
     setEditingNoteId(null)
     setTempNote("")
   }
@@ -167,6 +166,25 @@ export default function POSPage() {
     }
   }
 
+  const handlePrint = () => {
+    const printContent = document.getElementById('printable-ticket');
+    if (!printContent) return;
+    
+    const originalContent = document.body.innerHTML;
+    const printWindow = window.open('', '', 'height=600,width=800');
+    
+    if (printWindow) {
+      printWindow.document.write('<html><head><title>Imprimir Comanda</title>');
+      printWindow.document.write('<style>@media print { body { font-family: monospace; padding: 20px; } .no-print { display: none; } hr { border: 1px dashed #000; margin: 10px 0; } }</style>');
+      printWindow.document.write('</head><body>');
+      printWindow.document.write(printContent.innerHTML);
+      printWindow.document.write('</body></html>');
+      printWindow.document.close();
+      printWindow.print();
+      printWindow.close();
+    }
+  };
+
   const handleFinishSale = async () => {
     if (!db || !paymentMethod || cart.length === 0) return
     setIsFinishing(true)
@@ -187,7 +205,7 @@ export default function POSPage() {
         description: `Cobro por ${paymentMethod} registrado correctamente.`,
       })
       
-      setCart([])
+      setSearchCart([])
       setPaymentMethod(null)
       setSelectedTable(null)
       setSelectedCustomer(null)
@@ -392,17 +410,17 @@ export default function POSPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Kitchen Ticket Preview */}
+      {/* Kitchen Ticket Preview & Print */}
       <Dialog open={isKitchenPreviewOpen} onOpenChange={setIsKitchenPreviewOpen}>
         <DialogContent className="max-w-md p-0 overflow-hidden bg-white rounded-[2.5rem] border-none shadow-2xl">
-          <div className="bg-slate-900 p-8 text-white flex justify-between items-center">
+          <div className="bg-slate-900 p-8 text-white flex justify-between items-center no-print">
             <div className="flex items-center gap-3">
               <Printer className="h-6 w-6 text-primary" />
               <h3 className="text-xl font-black uppercase tracking-tighter">Ticket de Cocina</h3>
             </div>
             <button onClick={() => setIsKitchenPreviewOpen(false)} className="text-slate-500 hover:text-white"><X className="h-5 w-5" /></button>
           </div>
-          <div className="p-10">
+          <div className="p-10" id="printable-ticket">
             <div className="bg-slate-50 p-8 rounded-3xl border border-slate-100 font-mono text-[11px] space-y-6">
               <div className="text-center border-b border-slate-200 border-dashed pb-6">
                 <p className="font-black uppercase tracking-[0.3em] text-slate-900">AURORA KITCHEN</p>
@@ -415,7 +433,7 @@ export default function POSPage() {
                   <span className="text-2xl tracking-tighter">#{selectedTable}</span>
                 </div>
                 <div className="text-right">
-                  <span className="opacity-40 uppercase block text-[8px]">Mesero</span>
+                  <span className="opacity-40 uppercase block text-[8px]">Cajero / Mesero</span>
                   <span className="text-xs truncate block">{user?.displayName || user?.email?.split('@')[0]}</span>
                 </div>
               </div>
@@ -448,9 +466,12 @@ export default function POSPage() {
               </div>
             </div>
           </div>
-          <DialogFooter className="p-10 pt-0">
-            <Button className="w-full bg-primary h-14 rounded-2xl font-black text-[10px] uppercase tracking-widest" onClick={() => { setIsKitchenPreviewOpen(false); setCart([]); setSelectedTable(null); }}>
-              Finalizar y Continuar
+          <DialogFooter className="p-10 pt-0 no-print flex gap-3">
+            <Button variant="outline" className="flex-1 h-14 rounded-2xl font-black text-[10px] uppercase tracking-widest" onClick={() => setIsKitchenPreviewOpen(false)}>
+              Cerrar
+            </Button>
+            <Button className="flex-1 bg-primary h-14 rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20" onClick={handlePrint}>
+              <Printer className="mr-2 h-4 w-4" /> Imprimir Comanda
             </Button>
           </DialogFooter>
         </DialogContent>
