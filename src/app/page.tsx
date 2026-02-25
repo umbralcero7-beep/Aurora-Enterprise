@@ -32,7 +32,6 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { useRouter } from "next/navigation"
 import { Checkbox } from "@/components/ui/checkbox"
-import { ScrollArea } from "@/components/ui/scroll-area"
 
 const salesData = [
   { name: "Lun", value: 0 },
@@ -51,7 +50,7 @@ export default function Dashboard() {
     <div className="p-10 space-y-10 bg-white min-h-full max-w-[1400px] mx-auto font-body">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-3xl font-black tracking-tighter text-slate-900 uppercase">Aurora Hub</h1>
+          <h1 className="text-2xl font-black tracking-tighter text-slate-900 uppercase">Aurora Hub</h1>
           <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Inteligencia Híbrida ERP + CRM</p>
         </div>
         <div className="flex items-center gap-6">
@@ -70,7 +69,6 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
         <div className="lg:col-span-8 space-y-10">
-          {/* Cero Strategic Cards - The edge over legacy ERPs */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             <Card className="shadow-xl shadow-slate-200/40 border-slate-100 rounded-[2rem] p-4 bg-primary text-white overflow-hidden relative group">
               <div className="absolute top-0 right-0 w-24 h-24 bg-white/10 rounded-full blur-2xl -translate-y-1/2 translate-x-1/2" />
@@ -166,7 +164,6 @@ export default function Dashboard() {
         </div>
 
         <div className="lg:col-span-4 space-y-10">
-          {/* Cero Command Center - Decision Engine */}
           <div className="bg-slate-900 p-10 rounded-[2.5rem] shadow-2xl relative overflow-hidden group">
             <div className="absolute top-0 right-0 w-32 h-32 bg-primary/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
             <div className="flex items-center gap-4 mb-6 relative z-10">

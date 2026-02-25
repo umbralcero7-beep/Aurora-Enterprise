@@ -79,7 +79,7 @@ export default function InventoryPage() {
     <div className="p-10 space-y-10 bg-white min-h-full font-body">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-black tracking-tighter text-slate-900 uppercase">Activos Aurora</h1>
+          <h1 className="text-2xl font-black tracking-tighter text-slate-900 uppercase">Activos Aurora</h1>
           <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Gestión de Insumos ERP + Ingeniería de Menú</p>
         </div>
         <div className="flex gap-3">
@@ -193,7 +193,6 @@ export default function InventoryPage() {
         </div>
 
         <div className="w-[400px] space-y-10">
-          {/* Cero Predictive Panel - Beating Odoo/SAP with proactivity */}
           <Card className="rounded-[2.5rem] bg-slate-900 text-white p-10 shadow-2xl overflow-hidden relative group">
             <div className="absolute top-0 right-0 w-32 h-32 bg-primary/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
             <div className="relative z-10 space-y-8">
