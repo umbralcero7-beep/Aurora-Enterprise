@@ -38,7 +38,9 @@ export const translations = {
       title: "Aurora OS",
       subtitle: "Hybrid ERP + CRM Intelligence powered by Cero. Auth via Google.",
       button: "Continue with Google",
-      error: "Authorization failed. Please contact your administrator."
+      error: "Authorization failed. Please contact your administrator.",
+      keepSession: "Stay signed in",
+      corporateAccess: "Corporate Access"
     },
     profile: {
       title: "My Identity",
@@ -104,7 +106,8 @@ export const translations = {
       english: "English",
       spanish: "Spanish",
       newProduct: "New Sku/Dish",
-      loading: "Syncing Hybrid Core..."
+      loading: "Syncing Hybrid Core...",
+      stayConnected: "Stay Connected"
     }
   },
   es: {
@@ -143,7 +146,9 @@ export const translations = {
       title: "Aurora OS",
       subtitle: "Inteligencia Híbrida ERP + CRM impulsada por Cero. Google Auth.",
       button: "Continuar con Google",
-      error: "Acceso denegado. Contacta al administrador."
+      error: "Acceso denegado. Contacta al administrador.",
+      keepSession: "Mantener sesión abierta",
+      corporateAccess: "Acceso Corporativo"
     },
     profile: {
       title: "Mi Identidad",
@@ -209,7 +214,8 @@ export const translations = {
       english: "Inglés",
       spanish: "Español",
       newProduct: "Nuevo Sku/Plato",
-      loading: "Sincronizando Núcleo Híbrido..."
+      loading: "Sincronizando Núcleo Híbrido...",
+      stayConnected: "Sesión Persistente"
     }
   }
 };

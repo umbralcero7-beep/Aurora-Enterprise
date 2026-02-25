@@ -7,7 +7,8 @@ import {
   signInWithEmailAndPassword, 
   createUserWithEmailAndPassword,
   setPersistence,
-  browserLocalPersistence
+  browserLocalPersistence,
+  browserSessionPersistence
 } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
@@ -30,17 +31,19 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 
 export default function LoginPage() {
   const auth = useAuth();
   const db = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguage, t } = useLanguage();
   
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [showRegister, setShowRegister] = useState(false);
+  const [keepSession, setKeepSession] = useState(true);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -52,15 +55,18 @@ export default function LoginPage() {
     setError(null);
 
     try {
-      await setPersistence(auth, browserLocalPersistence);
+      // Establecer persistencia según la elección del usuario
+      await setPersistence(
+        auth, 
+        keepSession ? browserLocalPersistence : browserSessionPersistence
+      );
       await signInWithEmailAndPassword(auth, email.trim(), password);
       router.push('/');
     } catch (err: any) {
-      // Eliminamos el console.error que disparaba el overlay de NextJS
       if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
         setError(language === 'es' 
-          ? "Credenciales no válidas. Asegúrate de estar registrado e intenta de nuevo." 
-          : "Invalid credentials. Please make sure you are registered and try again.");
+          ? "Credenciales no válidas. Asegúrate de que tu cuenta esté registrada e intenta de nuevo." 
+          : "Invalid credentials. Please make sure your account is registered and try again.");
       } else {
         setError(language === 'es' ? "Error de conexión. Intenta más tarde." : "Connection error. Try again later.");
       }
@@ -88,6 +94,10 @@ export default function LoginPage() {
         return;
       }
 
+      await setPersistence(
+        auth, 
+        keepSession ? browserLocalPersistence : browserSessionPersistence
+      );
       await createUserWithEmailAndPassword(auth, emailLower, password);
       toast({ 
         title: language === 'es' ? "Acceso Concedido" : "Access Granted", 
@@ -107,7 +117,7 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen w-full flex flex-col items-center justify-center bg-[#050b1a] relative overflow-hidden font-body selection:bg-emerald-500/30">
-      {/* Aurora Boreal Background: Blue Deep -> Purple -> Forest Green */}
+      {/* Aurora Boreal Background */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute inset-0 bg-[#020617]" />
         <div className="absolute -top-[20%] -left-[10%] w-[120%] h-[120%] bg-[radial-gradient(circle_at_50%_50%,rgba(16,185,129,0.12)_0%,transparent_50%)] animate-pulse" />
@@ -119,8 +129,8 @@ export default function LoginPage() {
       <div className="relative z-10 w-full max-w-[420px] px-6 flex flex-col items-center">
         {/* Logo Section */}
         <div className="flex flex-col items-center mb-10 text-center">
-          <div className="h-20 w-20 bg-white/10 backdrop-blur-2xl rounded-[2rem] flex items-center justify-center mb-6 shadow-[0_0_40px_rgba(16,185,129,0.15)] border border-white/20 transition-transform duration-700 hover:rotate-12">
-            <svg viewBox="0 0 24 24" fill="none" className="w-12 h-12 text-emerald-400">
+          <div className="h-24 w-24 bg-white/10 backdrop-blur-2xl rounded-[2.5rem] flex items-center justify-center mb-6 shadow-[0_0_60px_rgba(16,185,129,0.15)] border border-white/20">
+             <svg viewBox="0 0 24 24" fill="none" className="w-14 h-14 text-emerald-400">
               <path d="M12 2L13.5 8.5L20 10L13.5 11.5L12 18L10.5 11.5L4 10L10.5 8.5L12 2Z" fill="currentColor" />
             </svg>
           </div>
@@ -142,11 +152,11 @@ export default function LoginPage() {
           {error && (
             <Alert variant="destructive" className="bg-red-500/10 border-red-500/20 text-red-200 mb-6 py-3 rounded-2xl relative z-10 animate-in fade-in slide-in-from-top-2">
               <AlertCircle className="h-4 w-4" />
-              <AlertDescription className="text-xs font-medium">{error}</AlertDescription>
+              <AlertDescription className="text-xs font-medium leading-relaxed">{error}</AlertDescription>
             </Alert>
           )}
 
-          <form onSubmit={showRegister ? handleRegister : handleEmailLogin} className="space-y-4 relative z-10">
+          <form onSubmit={showRegister ? handleRegister : handleEmailLogin} className="space-y-6 relative z-10">
             <div className="space-y-1.5">
               <Label className="text-[10px] font-black uppercase tracking-widest text-emerald-400/50 ml-2">Email</Label>
               <Input 
@@ -171,9 +181,21 @@ export default function LoginPage() {
               />
             </div>
 
+            <div className="flex items-center space-x-3 px-2">
+              <Switch 
+                id="keep-session" 
+                checked={keepSession} 
+                onCheckedChange={setKeepSession}
+                className="data-[state=checked]:bg-emerald-500"
+              />
+              <Label htmlFor="keep-session" className="text-[10px] text-white/50 font-black uppercase tracking-widest cursor-pointer hover:text-white/70 transition-colors">
+                {t.login.keepSession}
+              </Label>
+            </div>
+
             <Button 
               type="submit" 
-              className="w-full h-12 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-black text-xs uppercase tracking-[0.2em] transition-all shadow-xl shadow-emerald-900/10 active:scale-95 mt-4" 
+              className="w-full h-14 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-black text-xs uppercase tracking-[0.2em] transition-all shadow-xl shadow-emerald-900/10 active:scale-95" 
               disabled={loading}
             >
               {loading ? (
@@ -185,17 +207,17 @@ export default function LoginPage() {
               )}
             </Button>
 
-            <div className="flex flex-col gap-3 mt-6">
+            <div className="flex flex-col gap-3">
               <Button 
                 type="button"
                 variant="outline" 
                 className="w-full h-11 bg-white/5 border-white/5 text-white/50 hover:bg-white/10 rounded-xl text-[9px] font-black uppercase tracking-widest transition-all"
               >
-                Acceso Corporativo
+                {t.login.corporateAccess}
               </Button>
             </div>
 
-            <div className="flex justify-between items-center mt-8 pt-4 border-t border-white/5">
+            <div className="flex justify-between items-center mt-4 pt-4 border-t border-white/5">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" className="h-8 px-3 bg-white/5 hover:bg-white/10 text-white/40 text-[9px] border border-white/5 rounded-lg font-black uppercase tracking-widest">

@@ -13,7 +13,9 @@ import {
   Settings,
   LogOut,
   Languages,
-  Wrench
+  Wrench,
+  ShieldCheck,
+  Zap
 } from "lucide-react"
 
 import {
@@ -39,6 +41,8 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Logo } from "@/components/ui/logo"
+import { Switch } from "@/components/ui/switch"
+import { Label } from "@/components/ui/label"
 
 export function AppSidebar() {
   const pathname = usePathname()
@@ -46,7 +50,7 @@ export function AppSidebar() {
   const auth = useAuth()
   const db = useFirestore()
   const { user } = useUser()
-  const { language, setLanguage } = useLanguage()
+  const { language, setLanguage, t } = useLanguage()
 
   const isSuperUser = user?.email?.toLowerCase() === 'umbralcero7@gmail.com';
 
@@ -70,52 +74,52 @@ export function AppSidebar() {
 
   const navigation = [
     {
-      title: "Reportes",
+      title: t.nav.reports,
       url: "/reports",
       icon: Home,
       roles: ['ADMIN', 'SUPPORT', 'FINANCE']
     },
     {
-      title: "Dashboard",
+      title: t.nav.dashboard,
       subtitle: "Vista General",
       url: "/",
       icon: LayoutDashboard,
       roles: ['ADMIN', 'SUPPORT', 'FINANCE', 'INVENTORY']
     },
     {
-      title: "Punto de Servicio",
+      title: t.nav.pos,
       url: "/pos",
       icon: ShoppingCart,
       roles: ['ADMIN', 'WAITER', 'CASHIER', 'SUPPORT']
     },
     {
-      title: "Flujo de Cocina",
+      title: t.nav.orders,
       subtitle: "Comandas",
       url: "/orders",
       icon: Clock,
       roles: ['ADMIN', 'WAITER', 'SUPPORT']
     },
     {
-      title: "Facturación CRM",
+      title: t.nav.invoices,
       url: "/invoices",
       icon: Receipt,
       roles: ['ADMIN', 'CASHIER', 'SUPPORT', 'FINANCE']
     },
     {
-      title: "Control Fiscal",
+      title: t.nav.fiscalControl,
       url: "/fiscal-control",
       icon: FileText,
       roles: ['ADMIN', 'CASHIER', 'SUPPORT', 'FINANCE']
     },
     {
-      title: "Gestión de Personal",
+      title: t.nav.users,
       subtitle: "Autoridad",
       url: "/settings/users",
       icon: Users,
       roles: ['ADMIN', 'SUPPORT']
     },
     {
-      title: "Configuración",
+      title: t.nav.settings,
       url: "/settings",
       icon: Settings,
       roles: ['ADMIN', 'SUPPORT']
@@ -157,7 +161,22 @@ export function AppSidebar() {
           </SidebarMenu>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter className="border-t border-slate-50 p-4 space-y-2">
+      <SidebarFooter className="border-t border-slate-50 p-6 space-y-6">
+        <div className="flex flex-col gap-4">
+          <div className="flex items-center justify-between px-2">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-primary" />
+              <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">{t.common.stayConnected}</span>
+            </div>
+            <Switch defaultChecked className="scale-75 data-[state=checked]:bg-primary" />
+          </div>
+          
+          <div className="bg-slate-50 p-3 rounded-2xl border border-slate-100 flex items-center gap-3">
+             <div className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+             <span className="text-[9px] font-black uppercase tracking-widest text-emerald-600">Conexión Segura</span>
+          </div>
+        </div>
+
         <SidebarMenu>
           <SidebarMenuItem>
             <div className="flex items-center gap-3 p-2 group-data-[collapsible=icon]:hidden">
