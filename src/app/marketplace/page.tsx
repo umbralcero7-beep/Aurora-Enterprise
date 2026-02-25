@@ -1,6 +1,7 @@
 
 "use client"
 
+import { useState } from "react"
 import { 
   Puzzle, 
   Globe, 
@@ -11,7 +12,11 @@ import {
   CheckCircle2, 
   ArrowUpRight,
   ShieldCheck,
-  Lock
+  Lock,
+  Settings2,
+  Loader2,
+  Smartphone,
+  Check
 } from "lucide-react"
 import { 
   Card, 
@@ -26,11 +31,28 @@ import { Badge } from "@/components/ui/badge"
 import { useLanguage } from "@/context/language-context"
 import { useUser, useDoc, useFirestore, useMemoFirebase } from "@/firebase"
 import { doc } from "firebase/firestore"
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Switch } from "@/components/ui/switch"
+import { useToast } from "@/hooks/use-toast"
 
 export default function MarketplacePage() {
   const { t } = useLanguage()
   const db = useFirestore()
   const { user } = useUser()
+  const { toast } = useToast()
+
+  const [configuring, setConfiguring] = useState<string | null>(null)
+  const [activating, setActivating] = useState<string | null>(null)
+  const [whatsappData, setWhatsappData] = useState({ number: "", autoReply: true })
 
   const userProfileRef = useMemoFirebase(() => {
     if (!db || !user?.email) return null
@@ -43,14 +65,14 @@ export default function MarketplacePage() {
   const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com'
   const isAdmin = profile?.role === 'ADMIN' || profile?.role === 'SUPPORT' || isSuperUser
 
-  const extensions = [
+  const [extensions, setExtensions] = useState([
     {
       id: "whatsapp",
       title: "WhatsApp Bot Order",
       description: "Permite que tus clientes pidan directamente vía WhatsApp. Sincronización automática con el POS.",
       icon: MessageSquare,
       category: "Ventas",
-      installed: true,
+      installed: false,
       price: "FREE"
     },
     {
@@ -80,7 +102,31 @@ export default function MarketplacePage() {
       installed: false,
       price: "PRO"
     }
-  ]
+  ])
+
+  const handleInstall = async (id: string) => {
+    setActivating(id)
+    // Simulate API call
+    await new Promise(resolve => setTimeout(resolve, 1500))
+    setExtensions(prev => prev.map(ext => ext.id === id ? { ...ext, installed: true } : ext))
+    setActivating(null)
+    toast({
+      title: "Extensión Activada",
+      description: "El módulo ha sido inyectado en el ecosistema Aurora.",
+    })
+    if (id === 'whatsapp') setConfiguring(id)
+  }
+
+  const saveWhatsappConfig = async () => {
+    setActivating('whatsapp-save')
+    await new Promise(resolve => setTimeout(resolve, 1000))
+    setConfiguring(null)
+    setActivating(null)
+    toast({
+      title: "Sincronización Exitosa",
+      description: "El bot de WhatsApp está ahora bajo el control de Cero.",
+    })
+  }
 
   if (!isAdmin) {
     return (
@@ -134,17 +180,28 @@ export default function MarketplacePage() {
                 <span className="text-[10px] font-black text-primary uppercase tracking-widest">{ext.price}</span>
               </div>
             </CardContent>
-            <CardFooter className="p-8 pt-4 bg-slate-50/30 border-t border-slate-50">
-              <Button 
-                className={ext.installed ? "w-full bg-emerald-50 text-emerald-600 border-emerald-100 hover:bg-emerald-100 rounded-xl font-black text-[10px] uppercase tracking-widest h-12" : "w-full bg-primary hover:bg-primary/90 text-white rounded-xl font-black text-[10px] uppercase tracking-widest h-12 shadow-lg shadow-primary/20"}
-                disabled={ext.installed}
-              >
-                {ext.installed ? (
-                  <><CheckCircle2 className="mr-2 h-4 w-4" /> {t.marketplace.installed}</>
-                ) : (
-                  <><Zap className="mr-2 h-4 w-4" /> {t.marketplace.install}</>
-                )}
-              </Button>
+            <CardFooter className="p-8 pt-4 bg-slate-50/30 border-t border-slate-50 gap-3">
+              {ext.installed ? (
+                <Button 
+                  variant="outline"
+                  className="w-full bg-white text-slate-900 border-slate-200 hover:bg-slate-50 rounded-xl font-black text-[10px] uppercase tracking-widest h-12"
+                  onClick={() => setConfiguring(ext.id)}
+                >
+                  <Settings2 className="mr-2 h-4 w-4" /> Configurar
+                </Button>
+              ) : (
+                <Button 
+                  className="w-full bg-primary hover:bg-primary/90 text-white rounded-xl font-black text-[10px] uppercase tracking-widest h-12 shadow-lg shadow-primary/20"
+                  disabled={activating === ext.id}
+                  onClick={() => handleInstall(ext.id)}
+                >
+                  {activating === ext.id ? (
+                    <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Vinculando...</>
+                  ) : (
+                    <><Zap className="mr-2 h-4 w-4" /> {t.marketplace.install}</>
+                  )}
+                </Button>
+              )}
             </CardFooter>
           </Card>
         ))}
@@ -162,6 +219,67 @@ export default function MarketplacePage() {
           </Button>
         </div>
       </div>
+
+      {/* WhatsApp Configuration Dialog */}
+      <Dialog open={configuring === 'whatsapp'} onOpenChange={(open) => !open && setConfiguring(null)}>
+        <DialogContent className="max-w-md rounded-[2.5rem] p-10 bg-white border-none shadow-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-3 text-2xl font-black uppercase tracking-tighter text-slate-900">
+              <div className="h-10 w-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center">
+                <MessageSquare className="h-6 w-6" />
+              </div>
+              WhatsApp Bot Setup
+            </DialogTitle>
+            <DialogDescription className="text-xs font-bold text-slate-400 italic">
+              Vincula tu número corporativo para recibir comandas vía IA.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-8 py-8">
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Número de WhatsApp (Internacional)</Label>
+              <div className="relative">
+                <Smartphone className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300" />
+                <Input 
+                  placeholder="+57 300 000 0000" 
+                  value={whatsappData.number}
+                  onChange={(e) => setWhatsappData({...whatsappData, number: e.target.value})}
+                  className="h-12 pl-12 rounded-xl bg-slate-50 border-none font-bold"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between p-6 bg-slate-50 rounded-2xl border border-slate-100">
+              <div className="space-y-1">
+                <p className="text-xs font-black uppercase text-slate-900">IA Auto-Pilot</p>
+                <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest">Cero gestiona el chat.</p>
+              </div>
+              <Switch 
+                checked={whatsappData.autoReply} 
+                onCheckedChange={(v) => setWhatsappData({...whatsappData, autoReply: v})} 
+              />
+            </div>
+
+            <div className="p-4 bg-blue-50 border border-blue-100 rounded-xl flex gap-3">
+              <Zap className="h-4 w-4 text-blue-600 shrink-0" />
+              <p className="text-[9px] text-blue-800 font-bold leading-relaxed uppercase">
+                Al activar el Bot, los pedidos entrarán automáticamente al flujo de "Domicilios" con el estatus "Pendiente".
+              </p>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button 
+              className="w-full bg-primary hover:bg-primary/90 h-14 rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20"
+              disabled={activating === 'whatsapp-save'}
+              onClick={saveWhatsappConfig}
+            >
+              {activating === 'whatsapp-save' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />}
+              Guardar y Vincular
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
