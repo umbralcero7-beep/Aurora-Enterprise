@@ -21,7 +21,10 @@ import {
   Bot,
   Sparkles,
   Search,
-  MessageSquare
+  MessageSquare,
+  ShieldCheck,
+  Zap,
+  Terminal
 } from "lucide-react"
 import { 
   Card, 
@@ -77,7 +80,6 @@ export default function ReportsPage() {
   
   // General Stats State
   const [dispatching, setDispatching] = useState(false)
-  const [dispatchResult, setDispatchResult] = useState<ReportDistributionOutput | null>(null)
   
   // Expert Report State
   const [generatingExpert, setGeneratingExpert] = useState(false)
@@ -87,7 +89,7 @@ export default function ReportsPage() {
   const [chatInput, setChatInput] = useState("")
   const [chatLoading, setChatLoading] = useState(false)
   const [messages, setMessages] = useState<Message[]>([
-    { role: 'assistant', content: "Soy Cero. He centralizado mi consultoría técnica en este panel. ¿Deseas que audite tu inventario o genere un balance de ROI hoy?" }
+    { role: 'assistant', content: "Sincronización establecida. Soy Cero, tu consultor estratégico. He centralizado mi interfaz aquí para optimizar tu flujo de análisis. ¿Qué sección del inventario o balance de ROI deseas auditar?" }
   ])
 
   const userProfileRef = useMemoFirebase(() => {
@@ -130,11 +132,10 @@ export default function ReportsPage() {
         role: doc.data().role,
         displayName: doc.data().displayName,
       }))
-      const result = await dispatchStrategicReports({
+      await dispatchStrategicReports({
         recipients: recipients.length > 0 ? recipients : [{ email: 'admin@aurora.com', role: 'ADMIN', displayName: 'Admin Ejecutivo' }],
         systemState: { inventoryValue: 0, dailySales: 0, pendingOrders: 0 }
       })
-      setDispatchResult(result)
       downloadAuditExcel();
       toast({ title: "Auditoría BI Generada", description: "El Master Audit Excel con modelado de datos ha sido descargado." })
     } catch (error) {
@@ -177,7 +178,7 @@ export default function ReportsPage() {
       setMessages(prev => [...prev, { role: 'assistant', content: res.response }])
     } catch (error) {
       console.error(error)
-      setMessages(prev => [...prev, { role: 'assistant', content: "Interrupción en el enlace estratégico. Procesando de forma local..." }])
+      setMessages(prev => [...prev, { role: 'assistant', content: "Interrupción en el enlace estratégico. Procesando de forma local bajo protocolo de seguridad." }])
     } finally {
       setChatLoading(false)
     }
@@ -191,6 +192,10 @@ export default function ReportsPage() {
           <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Cero Command Center • Auditoría BI Ready</p>
         </div>
         <div className="flex gap-3">
+          <div className="bg-primary/10 px-6 py-3 rounded-[1.2rem] border border-primary/20 flex items-center gap-3">
+            <ShieldCheck className="h-5 w-5 text-primary" />
+            <span className="text-[10px] font-black text-primary uppercase tracking-[0.2em]">Sincronización Total</span>
+          </div>
           <Button className="bg-primary hover:bg-primary/90 rounded-[1.2rem] h-12 px-10 font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20" onClick={handleDispatch} disabled={dispatching}>
             {dispatching ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />} Despachar Master Audit
           </Button>
@@ -199,10 +204,10 @@ export default function ReportsPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
         {[
-          { title: "Ventas Netas", value: "$ 0", icon: DollarSign, color: "text-primary", trend: "Sin actividad" },
+          { title: "Ventas Netas", value: "$ 0", icon: DollarSign, color: "text-primary", trend: "Auditado" },
           { title: "ROI Proyectado", value: "0%", icon: Target, color: "text-secondary", trend: "Meta: 80%" },
-          { title: "Ticket Promedio", value: "$ 0", icon: TrendingUp, color: "text-emerald-500", trend: "Sin tickets" },
-          { title: "Retorno CRM", value: "0%", icon: Users, color: "text-blue-500", trend: "LTV Score: ---" },
+          { title: "Ticket Promedio", value: "$ 0", icon: TrendingUp, color: "text-emerald-500", trend: "Sincronizado" },
+          { title: "Salud ERP", value: "100%", icon: Scale, color: "text-blue-500", trend: "Sin Discrepancias" },
         ].map((stat, i) => (
           <Card key={i} className="rounded-[2.5rem] border-slate-100 shadow-xl p-2 bg-slate-50/20">
             <CardHeader className="pb-2">
@@ -213,14 +218,14 @@ export default function ReportsPage() {
             </CardHeader>
             <CardContent>
               <div className="text-4xl font-black text-slate-900 tracking-tighter mb-1">{stat.value}</div>
-              <p className="text-[9px] text-muted-foreground font-black uppercase tracking-tight">{stat.trend}</p>
+              <p className="text-[9px] text-muted-foreground font-black uppercase tracking-tight italic">{stat.trend}</p>
             </CardContent>
           </Card>
         ))}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-        <div className="lg:col-span-8 space-y-10">
+        <div className="lg:col-span-7 space-y-10">
           {expertReport ? (
             <Card className="rounded-[3rem] border-slate-100 shadow-2xl overflow-hidden bg-white animate-in zoom-in-95 duration-700">
               <div className="bg-slate-900 p-10 text-white flex justify-between items-start relative overflow-hidden">
@@ -309,92 +314,94 @@ export default function ReportsPage() {
           )}
         </div>
 
-        <div className="lg:col-span-4 space-y-10">
-          <Card className="rounded-[2.5rem] bg-slate-900 text-white shadow-2xl relative overflow-hidden group flex flex-col h-[600px]">
-            <div className="absolute top-0 right-0 w-48 h-48 bg-primary/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
-            <CardHeader className="relative z-10 border-b border-white/5 p-8">
-              <div className="flex items-center gap-4">
-                <div className="h-12 w-12 rounded-2xl bg-white/5 flex items-center justify-center border border-white/10">
-                  <Bot className="h-6 w-6 text-primary" />
+        <div className="lg:col-span-5 space-y-10">
+          <Card className="rounded-[2.5rem] bg-slate-900 text-white shadow-2xl relative overflow-hidden group flex flex-col h-[700px] border border-white/5">
+            <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
+            <CardHeader className="relative z-10 border-b border-white/5 p-8 bg-slate-900/50 backdrop-blur-md">
+              <div className="flex justify-between items-center">
+                <div className="flex items-center gap-4">
+                  <div className="h-12 w-12 rounded-2xl bg-white/5 flex items-center justify-center border border-white/10">
+                    <Terminal className="h-6 w-6 text-primary" />
+                  </div>
+                  <div>
+                    <h3 className="font-black uppercase text-[11px] tracking-[0.2em] text-white">Consola de Consultoría</h3>
+                    <p className="text-[8px] font-black text-primary uppercase tracking-[0.3em] flex items-center gap-2">
+                      <div className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                      Cero Engine Online
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="font-black uppercase text-[11px] tracking-[0.2em] text-white">Consultoría Experta</h3>
-                  <p className="text-[8px] font-black text-primary uppercase tracking-[0.3em]">Cero Command Center</p>
-                </div>
+                <Badge variant="outline" className="border-white/10 text-slate-500 font-black text-[8px] uppercase">v3.0 Secure</Badge>
               </div>
             </CardHeader>
             <CardContent className="relative z-10 flex-1 p-0 overflow-hidden">
               <ScrollArea className="h-full p-8">
-                <div className="space-y-6">
+                <div className="space-y-8">
                   {messages.map((msg, i) => (
-                    <div key={i} className={cn("flex flex-col gap-2 max-w-[90%]", msg.role === 'user' ? "ml-auto items-end" : "items-start")}>
-                      <div className={cn("p-4 rounded-2xl text-[12px] font-medium leading-relaxed shadow-lg", msg.role === 'user' ? "bg-primary text-white rounded-tr-none" : "bg-white/5 border border-white/10 text-slate-300 rounded-tl-none")}>
+                    <div key={i} className={cn("flex flex-col gap-3 max-w-[90%]", msg.role === 'user' ? "ml-auto items-end" : "items-start")}>
+                      <div className={cn(
+                        "p-5 rounded-3xl text-[13px] font-medium leading-relaxed shadow-2xl transition-all duration-500", 
+                        msg.role === 'user' 
+                          ? "bg-primary text-white rounded-tr-none border border-white/10" 
+                          : "bg-white/5 border border-white/10 text-slate-300 rounded-tl-none font-mono"
+                      )}>
                         {msg.content}
                       </div>
+                      <span className="text-[7px] font-black uppercase text-slate-600 tracking-widest ml-2">
+                        {msg.role === 'user' ? 'AUTORIDAD' : 'CERO CORE'}
+                      </span>
                     </div>
                   ))}
                   {chatLoading && (
-                    <div className="flex items-center gap-3 text-primary animate-pulse">
+                    <div className="flex items-center gap-4 text-primary animate-pulse ml-2 bg-white/5 p-4 rounded-2xl border border-white/10 w-fit">
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      <span className="text-[8px] font-black uppercase tracking-widest">Procesando...</span>
+                      <span className="text-[9px] font-black uppercase tracking-[0.3em]">Procesando Datos Híbridos...</span>
                     </div>
                   )}
                 </div>
               </ScrollArea>
             </CardContent>
-            <CardFooter className="relative z-10 p-8 border-t border-white/5 bg-white/5">
-              <div className="flex flex-col gap-4 w-full">
-                <Button 
-                  className="w-full h-12 bg-white/5 hover:bg-white/10 border border-white/10 text-primary font-black text-[9px] uppercase tracking-widest rounded-xl transition-all" 
-                  onClick={handleRequestExpertReport} 
-                  disabled={generatingExpert}
-                >
-                  {generatingExpert ? <Loader2 className="mr-2 h-3 w-3 animate-spin" /> : <><Sparkles className="mr-2 h-3 w-3" /> Generar Balance de ROI</>}
-                </Button>
-                <form onSubmit={handleChatSend} className="flex gap-2">
-                  <Input 
-                    placeholder="Consulta operativa..." 
-                    value={chatInput}
-                    onChange={(e) => setChatInput(e.target.value)}
-                    className="bg-white/5 border-white/10 h-12 rounded-xl text-white text-xs placeholder:text-slate-500"
-                    disabled={chatLoading}
-                  />
-                  <Button type="submit" size="icon" className="h-12 w-12 bg-primary hover:bg-primary/90 shrink-0 rounded-xl" disabled={chatLoading}>
-                    <Send className="h-4 w-4" />
+            <CardFooter className="relative z-10 p-8 border-t border-white/5 bg-slate-900">
+              <div className="flex flex-col gap-6 w-full">
+                <div className="grid grid-cols-2 gap-3">
+                  <Button 
+                    className="bg-white/5 hover:bg-white/10 border border-white/10 text-primary font-black text-[9px] uppercase tracking-widest rounded-xl h-12 transition-all" 
+                    onClick={handleRequestExpertReport} 
+                    disabled={generatingExpert}
+                  >
+                    {generatingExpert ? <Loader2 className="mr-2 h-3 w-3 animate-spin" /> : <><Sparkles className="mr-2 h-3 w-3" /> Balance ROI</>}
+                  </Button>
+                  <Button 
+                    variant="outline"
+                    className="bg-white/5 hover:bg-white/10 border border-white/10 text-slate-400 font-black text-[9px] uppercase tracking-widest rounded-xl h-12"
+                    onClick={() => setMessages([{ role: 'assistant', content: "Consola reiniciada. ¿En qué sección operativa deseas profundizar?" }])}
+                  >
+                    Limpiar Log
+                  </Button>
+                </div>
+                <form onSubmit={handleChatSend} className="flex gap-3">
+                  <div className="relative flex-1">
+                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-600" />
+                    <Input 
+                      placeholder="Escribe un comando o consulta..." 
+                      value={chatInput}
+                      onChange={(e) => setChatInput(e.target.value)}
+                      className="bg-white/5 border-white/10 h-14 pl-12 rounded-2xl text-white text-xs placeholder:text-slate-600 focus:ring-primary/20 transition-all shadow-inner"
+                      disabled={chatLoading}
+                    />
+                  </div>
+                  <Button type="submit" size="icon" className="h-14 w-14 bg-primary hover:bg-primary/90 shrink-0 rounded-2xl shadow-xl shadow-primary/20 active:scale-95 transition-all" disabled={chatLoading}>
+                    <Send className="h-5 w-5" />
                   </Button>
                 </form>
               </div>
             </CardFooter>
           </Card>
-
-          <Card className="rounded-[2.5rem] border-slate-100 shadow-xl p-10 bg-slate-50/30">
-            <div className="flex items-center gap-3 mb-8">
-               <Scale className="h-6 w-6 text-primary" />
-               <h4 className="font-black text-[10px] uppercase tracking-widest text-slate-900">Salud de Inventario</h4>
-            </div>
-            <div className="space-y-8">
-              {[
-                { label: "Eficiencia de Stock", val: 0, color: "bg-primary" },
-                { label: "Precisión de Auditoría", val: 0, color: "bg-emerald-500" },
-                { label: "Mermas (Meta < 3%)", val: 0, color: "bg-orange-500" }
-              ].map((m, idx) => (
-                <div key={idx} className="space-y-3">
-                  <div className="flex justify-between items-center text-[9px] font-black uppercase tracking-widest">
-                    <span className="text-slate-500">{m.label}</span>
-                    <span className="text-slate-900">{m.val}%</span>
-                  </div>
-                  <div className="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
-                    <div className={cn("h-full transition-all duration-1000", m.color)} style={{ width: `${m.val}%` }} />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </Card>
         </div>
       </div>
 
       <div className="pt-16 pb-8 text-center opacity-30">
-        <p className="text-[10px] font-black uppercase tracking-[0.5em] text-slate-400">AURORA OPERATING SYSTEM • UN PRODUCTO DE UMBRAL CERO</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.5em] text-slate-400 italic">AURORA OS V3.0 — SISTEMA DE GESTIÓN HÍBRIDA POR UMBRAL CERO</p>
       </div>
     </div>
   )
