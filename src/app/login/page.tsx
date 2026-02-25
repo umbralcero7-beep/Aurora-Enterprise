@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -12,10 +13,12 @@ import {
 import { doc, getDoc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { AlertCircle, Lock, Loader2, User } from 'lucide-react';
+import { AlertCircle, Lock, Loader2, User as UserIcon } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
 import { useToast } from "@/hooks/use-toast";
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError, type SecurityRuleContext } from '@/firebase/errors';
 
 export default function LoginPage() {
   const auth = useAuth();
@@ -61,11 +64,21 @@ export default function LoginPage() {
 
     try {
       const emailLower = email.toLowerCase().trim();
-      const userDoc = await getDoc(doc(db, 'users', emailLower));
+      const userDocRef = doc(db, 'users', emailLower);
+      
+      const userDoc = await getDoc(userDocRef).catch(async (serverError) => {
+        const permissionError = new FirestorePermissionError({
+          path: userDocRef.path,
+          operation: 'get',
+        } satisfies SecurityRuleContext);
+        errorEmitter.emit('permission-error', permissionError);
+        throw serverError;
+      });
+
       const isSuperUser = emailLower === 'umbralcero7@gmail.com';
 
       if (!userDoc.exists() && !isSuperUser) {
-        setError("Correo no autorizado. Contacta a tu administrador.");
+        setError("Correo no autorizado. Contacta a tu administrador para ser agregado a la lista blanca.");
         setLoading(false);
         return;
       }
@@ -73,11 +86,13 @@ export default function LoginPage() {
       await createUserWithEmailAndPassword(auth, emailLower, password);
       toast({
         title: "Acceso Activado",
-        description: "Cuenta creada con éxito.",
+        description: "Cuenta creada con éxito en Aurora.",
       });
       router.push('/');
     } catch (err: any) {
-      setError(`Error al registrarse: ${err.message}`);
+      if (err.name !== 'FirebaseError') {
+        setError(`Error al registrarse: ${err.message}`);
+      }
     } finally {
       setLoading(false);
     }
@@ -98,15 +113,12 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-[#050f08] relative overflow-hidden font-body">
-      {/* Background Orbs - Forest Green Style */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-[-10%] right-[-5%] w-[600px] h-[600px] bg-emerald-900/20 rounded-full blur-[120px]" />
         <div className="absolute bottom-[-10%] left-[-5%] w-[500px] h-[500px] bg-green-950/30 rounded-full blur-[100px]" />
       </div>
 
       <div className="w-full max-w-[420px] p-10 mx-4 rounded-[32px] bg-white/[0.02] backdrop-blur-2xl border border-white/10 shadow-2xl relative z-10 animate-in fade-in zoom-in-95 duration-700">
-        
-        {/* Branding */}
         <div className="text-center mb-12">
           <p className="text-emerald-400/50 font-bold text-[10px] uppercase tracking-[0.4em] mb-3">
             UMBRAL CERO
@@ -127,7 +139,7 @@ export default function LoginPage() {
           <form onSubmit={handleEmailLogin} className="space-y-6">
             <div className="space-y-4">
               <div className="relative group">
-                <User className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-emerald-400/30 group-focus-within:text-emerald-400 transition-colors" />
+                <UserIcon className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-emerald-400/30 group-focus-within:text-emerald-400 transition-colors" />
                 <Input 
                   type="email" 
                   placeholder="Usuario / Identidad" 
@@ -213,7 +225,6 @@ export default function LoginPage() {
         )}
       </div>
 
-      {/* Branding Footer */}
       <div className="absolute bottom-10 w-full text-center">
         <p className="text-[9px] font-black uppercase tracking-[0.5em] text-emerald-400/20">
           AURORA OS • UMBRAL CERO

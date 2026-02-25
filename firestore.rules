@@ -1,32 +1,7 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    /**
-     * AURORA INVENTORY AI - SECURITY RULES
-     * 
-     * CORE PHILOSOPHY:
-     * This ruleset implements a Database-Based Access Control (DBAC) model combined with strict 
-     * user-ownership and path-based authorization. It prioritizes "Existence over Content" 
-     * for role verification to ensure performance and scalability.
-     * 
-     * DATA STRUCTURE:
-     * - User Profiles & Notifications: Organized under /users/{userId} for direct ownership.
-     * - RBAC Lookup Collections: Dedicated top-level collections (e.g., /roles_admin) store 
-     *   UIDs as document IDs to grant global permissions.
-     * - Business Entities: Top-level collections for Products, Movements, and Orders, 
-     *   secured by role-based checks.
-     * - Subcollections: /items under Orders use denormalized creator IDs to allow 
-     *   independent authorization without parent-document fetches.
-     * 
-     * KEY SECURITY DECISIONS:
-     * 1. DENORMALIZATION FOR PERFORMANCE: Authorization-critical data (like purchaseOrderCreatorId) 
-     *    is copied into child documents to avoid expensive get() calls.
-     * 2. ROLE VERIFICATION: Roles are verified by checking for the existence of the user's UID 
-     *    in specific role collections (Strategy C).
-     * 3. PROTOTYPING FLEXIBILITY: While access is strictly controlled, data schema validation 
-     *    is minimized to allow for rapid iteration during development.
-     */
 
     // --- GLOBAL HELPER FUNCTIONS ---
 
@@ -35,7 +10,8 @@ service cloud.firestore {
     }
 
     function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
+      // Soporta tanto UID como Email (usado en la whitelist)
+      return isSignedIn() && (request.auth.uid == userId || request.auth.token.email.lower() == userId.lower());
     }
 
     function hasRole(roleName) {
@@ -51,184 +27,86 @@ service cloud.firestore {
 
     // --- COLLECTION RULES ---
 
-    /**
-     * @description Rules for the User profile. Users can manage their own profile.
-     * @path /users/{userId}
-     * @allow (create) if auth.uid == userId
-     * @deny (update) if auth.uid != userId
-     * @principle Enforces path-based ownership for profile management and creation.
-     */
     match /users/{userId} {
-      allow get, list: if isOwner(userId) || isAdmin() || isSupervisor();
-      allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isOwner(userId) && resource != null && request.resource.data.id == resource.data.id;
-      allow delete: if isAdmin() && resource != null;
+      // Permitir 'get' público para verificar la lista blanca durante el registro
+      allow get: if true;
+      allow list: if isOwner(userId) || isAdmin() || isSupervisor();
+      allow create: if isOwner(userId) || isAdmin();
+      allow update: if isOwner(userId) || isAdmin();
+      allow delete: if isAdmin();
     }
 
-    /**
-     * @description Personal system notifications for a specific user.
-     * @path /users/{userId}/notifications/{notificationId}
-     * @allow (list) if auth.uid == userId
-     * @deny (get) if auth.uid != userId
-     * @principle Restricts notification access to the targeted user via path-based authorization.
-     */
     match /users/{userId}/notifications/{notificationId} {
       allow get, list: if isOwner(userId);
-      allow create: if isAdmin(); // System generated
-      allow update: if isOwner(userId) && resource != null; // Marking as read
-      allow delete: if isOwner(userId) && resource != null;
+      allow create: if isAdmin();
+      allow update: if isOwner(userId);
+      allow delete: if isOwner(userId);
     }
 
-    /**
-     * @description Static role descriptions. Read-only for all signed-in users.
-     * @path /roles/{roleId}
-     * @allow (get) if isSignedIn()
-     * @deny (write) if !isAdmin()
-     * @principle Allows reference access for roles but restricts modification to admins.
-     */
     match /roles/{roleId} {
       allow get, list: if isSignedIn();
       allow create, update, delete: if isAdmin();
     }
 
-    /**
-     * @description Role lookup collections (DBAC Strategy). Admins manage these to assign roles.
-     * @path /roles_{roleName}/{userId}
-     * @allow (get) if auth.uid == userId
-     * @deny (create) if !isAdmin()
-     * @principle Implements DBAC (Existence over Content) for fast authorization checks.
-     */
-    match /{roleColl=**} {
-      match /roles_admin/{userId} { allow get: if isOwner(userId) || isAdmin(); allow list, write: if isAdmin(); }
-      match /roles_supervisor/{userId} { allow get: if isOwner(userId) || isAdmin() || isSupervisor(); allow list, write: if isAdmin(); }
-      match /roles_inventory/{userId} { allow get: if isOwner(userId) || isAdmin() || isSupervisor(); allow list, write: if isAdmin(); }
-      match /roles_auditor/{userId} { allow get: if isOwner(userId) || isAdmin() || isSupervisor(); allow list, write: if isAdmin(); }
-      match /roles_cashier/{userId} { allow get: if isOwner(userId) || isAdmin() || isSupervisor(); allow list, write: if isAdmin(); }
-    }
+    match /roles_admin/{userId} { allow get: if isOwner(userId) || isAdmin(); allow list, write: if isAdmin(); }
+    match /roles_supervisor/{userId} { allow get: if isOwner(userId) || isAdmin() || isSupervisor(); allow list, write: if isAdmin(); }
+    match /roles_inventory/{userId} { allow get: if isOwner(userId) || isAdmin() || isSupervisor(); allow list, write: if isAdmin(); }
+    match /roles_auditor/{userId} { allow get: if isOwner(userId) || isAdmin() || isSupervisor(); allow list, write: if isAdmin(); }
+    match /roles_cashier/{userId} { allow get: if isOwner(userId) || isAdmin() || isSupervisor(); allow list, write: if isAdmin(); }
 
-    /**
-     * @description Product categorization management.
-     * @path /categories/{categoryId}
-     * @allow (create) if has Inventory role
-     * @principle Grants management access to authorized inventory personnel.
-     */
     match /categories/{categoryId} {
       allow get, list: if isSignedIn();
       allow create, update: if isAdmin() || isInventory() || isSupervisor();
       allow delete: if isAdmin();
     }
 
-    /**
-     * @description Supplier directory management.
-     * @path /suppliers/{supplierId}
-     * @allow (update) if has Inventory role
-     * @principle Restricts vendor management to inventory and admin roles.
-     */
     match /suppliers/{supplierId} {
       allow get, list: if isInventory() || isSupervisor() || isAdmin() || isAuditor();
       allow create, update: if isAdmin() || isInventory() || isSupervisor();
       allow delete: if isAdmin();
     }
 
-    /**
-     * @description Main product inventory records.
-     * @path /products/{productId}
-     * @allow (get) if isCashier (to perform sales)
-     * @principle Enables global read for operations, restricts writes to inventory management.
-     */
     match /products/{productId} {
       allow get, list: if isSignedIn();
       allow create, update: if isAdmin() || isInventory() || isSupervisor();
       allow delete: if isAdmin();
     }
 
-    /**
-     * @description Audit trail of stock movements.
-     * @path /movements/{movementId}
-     * @allow (create) if isInventory (recording stock change)
-     * @principle Validates that movements are attributed to the current authenticated user.
-     */
+    match /menu/{itemId} {
+      allow get, list: if isSignedIn();
+      allow create, update: if isAdmin() || isSupervisor() || isInventory();
+      allow delete: if isAdmin();
+    }
+
     match /movements/{movementId} {
       allow get, list: if isAuditor() || isSupervisor() || isAdmin() || isInventory();
       allow create: if (isInventory() || isCashier() || isAdmin()) && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if isAdmin() && resource != null;
+      allow update, delete: if isAdmin();
     }
 
-    /**
-     * @description Management of purchase orders for stock replenishment.
-     * @path /purchase_orders/{purchaseOrderId}
-     * @allow (create) if isInventory
-     * @principle Enforces that creators cannot change their identity on the order.
-     */
-    match /purchase_orders/{purchaseOrderId} {
-      allow get, list: if isInventory() || isSupervisor() || isAdmin() || isAuditor();
-      allow create: if (isInventory() || isAdmin()) && request.resource.data.userId == request.auth.uid;
-      allow update: if (isInventory() || isAdmin()) && resource != null && request.resource.data.userId == resource.data.userId;
-      allow delete: if isAdmin() && resource != null;
+    match /orders/{orderId} {
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update: if isSignedIn();
+      allow delete: if isAdmin();
     }
 
-    /**
-     * @description Line items for purchase orders using denormalized auth data.
-     * @path /purchase_orders/{purchaseOrderId}/items/{itemId}
-     * @allow (get) if user is the PO creator
-     * @principle Utilizes denormalized creatorId to allow permission checks without parent lookups.
-     */
-    match /purchase_orders/{purchaseOrderId}/items/{itemId} {
-      allow get, list: if isInventory() || isSupervisor() || isAdmin() || isAuditor();
-      allow create: if (isInventory() || isAdmin()) && request.resource.data.purchaseOrderCreatorId == request.auth.uid;
-      allow update: if (isInventory() || isAdmin()) && resource != null && request.resource.data.purchaseOrderCreatorId == resource.data.purchaseOrderCreatorId;
-      allow delete: if isAdmin() && resource != null;
+    match /invoices/{invoiceId} {
+      allow get, list: if isCashier() || isAdmin() || isFinance() || isSupport();
+      allow create: if isCashier() || isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
     }
 
-    /**
-     * @description Customer sales order records.
-     * @path /sales_orders/{salesOrderId}
-     * @allow (create) if isCashier
-     * @principle Ensures sales orders are linked to the cashier who processed them.
-     */
-    match /sales_orders/{salesOrderId} {
-      allow get, list: if isCashier() || isSupervisor() || isAdmin() || isAuditor();
-      allow create: if (isCashier() || isAdmin()) && request.resource.data.userId == request.auth.uid;
-      allow update: if (isCashier() || isAdmin()) && resource != null && request.resource.data.userId == resource.data.userId;
-      allow delete: if isAdmin() && resource != null;
+    match /fiscal_reports/{reportId} {
+      allow get, list: if isCashier() || isAdmin() || isFinance();
+      allow create: if isCashier() || isAdmin();
+      allow update, delete: if isAdmin();
     }
 
-    /**
-     * @description Line items for sales orders using denormalized auth data.
-     * @path /sales_orders/{salesOrderId}/items/{itemId}
-     * @allow (create) if creatorId matches auth.uid
-     * @principle Independent authorization using denormalized parent metadata for performance.
-     */
-    match /sales_orders/{salesOrderId}/items/{itemId} {
-      allow get, list: if isCashier() || isSupervisor() || isAdmin() || isAuditor();
-      allow create: if (isCashier() || isAdmin()) && request.resource.data.salesOrderCreatorId == request.auth.uid;
-      allow update: if (isCashier() || isAdmin()) && resource != null && request.resource.data.salesOrderCreatorId == resource.data.salesOrderCreatorId;
-      allow delete: if isAdmin() && resource != null;
-    }
-
-    /**
-     * @description AI-generated demand predictions. Restricted to management.
-     * @path /demand_predictions/{id}
-     * @allow (list) if isSupervisor
-     * @deny (create) if isCashier
-     * @principle Restricts access to sensitive forecasting data to higher-level roles.
-     */
-    match /demand_predictions/{demandPredictionId} {
-      allow get, list: if isSupervisor() || isAdmin();
-      allow create, update, delete: if isAdmin();
-    }
-
-    /**
-     * @description Records of detected inventory or sales anomalies.
-     * @path /anomalies/{anomalyId}
-     * @allow (get) if isAuditor
-     * @principle Grants oversight access to auditors, supervisors, and admins.
-     */
-    match /anomalies/{anomalyId} {
-      allow get, list: if isAuditor() || isSupervisor() || isAdmin();
-      allow create: if isAdmin() || isSupervisor(); // System or Supervisor detected
-      allow update: if isAuditor() || isSupervisor() || isAdmin();
-      allow delete: if isAdmin() && resource != null;
+    match /config/{configId} {
+      allow get: if isSignedIn();
+      allow write: if isAdmin();
     }
   }
 }
