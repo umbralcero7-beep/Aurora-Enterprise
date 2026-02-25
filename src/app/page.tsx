@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect } from "react"
@@ -15,7 +16,10 @@ import {
   Sparkles,
   ArrowRight,
   RefreshCw,
-  ClipboardList
+  ClipboardList,
+  LayoutGrid,
+  ChefHat,
+  ChevronLeft
 } from "lucide-react"
 import { 
   Card, 
@@ -59,11 +63,56 @@ export default function Dashboard() {
   const router = useRouter();
   const { t } = useLanguage();
   const [showTutorial, setShowTutorial] = useState(false);
+  const [tutorialStep, setTutorialStep] = useState(0);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  const tutorialSteps = [
+    {
+      title: "Bienvenido a Aurora OS",
+      description: "Cero ha detectado tu sede y rol. He calibrado tu interfaz para máxima velocidad operativa.",
+      items: [
+        { title: "Comandas V3.0", desc: "Formulario rápido de servicio a cocina.", icon: ShoppingCart },
+        { title: "Deep ERP", desc: "Control de insumos y gastos de mantenimiento.", icon: Package },
+        { title: "Audit BI", desc: "Reportes expertos y Master Audit Excel.", icon: TrendingUp },
+        { title: "Cloud Sync", desc: "Sincronización multi-sede garantizada.", icon: RefreshCw }
+      ]
+    },
+    {
+      title: "Smart POS & Cocina",
+      description: "Gestiona pedidos en tiempo real. Cada comanda se sincroniza con la pantalla de producción.",
+      items: [
+        { title: "Mesas Dinámicas", desc: "Asignación rápida de comensales.", icon: LayoutGrid },
+        { title: "Monitor de Cocina", desc: "Tiempos de preparación bajo control.", icon: ChefHat }
+      ]
+    },
+    {
+      title: "Control de Suministros",
+      description: "El Deep ERP te permite registrar compras, mermas y auditorías físicas con tu impresora térmica.",
+      items: [
+        { title: "Auto-Stock", desc: "Sugerencias de compra basadas en IA.", icon: BrainCircuit },
+        { title: "Checklist Térmico", desc: "Auditoría de insumos sin usar papel carta.", icon: ClipboardList }
+      ]
+    }
+  ];
+
+  const handleNextStep = () => {
+    if (tutorialStep < tutorialSteps.length - 1) {
+      setTutorialStep(tutorialStep + 1);
+    } else {
+      setShowTutorial(false);
+      setTutorialStep(0);
+    }
+  };
+
+  const handlePrevStep = () => {
+    if (tutorialStep > 0) {
+      setTutorialStep(tutorialStep - 1);
+    }
+  };
 
   if (!mounted) return null;
 
@@ -192,7 +241,7 @@ export default function Dashboard() {
               <p className="text-sm text-slate-300 leading-relaxed font-bold italic">
                 "Acceso verificado. He sincronizado tus módulos operativos según tu sede asignada."
               </p>
-              <Button className="w-full h-12 rounded-xl bg-primary hover:bg-primary/90 font-black text-[10px] uppercase tracking-widest shadow-lg shadow-primary/20" onClick={() => setShowTutorial(true)}>
+              <Button className="w-full h-12 rounded-xl bg-primary hover:bg-primary/90 font-black text-[10px] uppercase tracking-widest shadow-lg shadow-primary/20" onClick={() => { setTutorialStep(0); setShowTutorial(true); }}>
                 <Sparkles className="mr-2 h-4 w-4" /> Iniciar Tutorial Guiado
               </Button>
             </div>
@@ -229,23 +278,18 @@ export default function Dashboard() {
             <DialogHeader className="relative z-10">
               <div className="flex items-center gap-4 mb-6">
                 <BrainCircuit className="h-10 w-10 text-primary" />
-                <Badge className="bg-primary text-white font-black text-[10px] px-4 py-1 rounded-full uppercase tracking-widest">Protocolo Aurora</Badge>
+                <Badge className="bg-primary text-white font-black text-[10px] px-4 py-1 rounded-full uppercase tracking-widest">Paso {tutorialStep + 1} de {tutorialSteps.length}</Badge>
               </div>
-              <DialogTitle className="text-3xl font-black uppercase tracking-tighter">Sede Sincronizada</DialogTitle>
+              <DialogTitle className="text-3xl font-black uppercase tracking-tighter">{tutorialSteps[tutorialStep].title}</DialogTitle>
               <div className="text-slate-400 text-sm font-bold italic mt-4 leading-relaxed">
-                "Cero ha detectado tu sede y rol. He calibrado tu interfaz para máxima velocidad operativa."
+                "{tutorialSteps[tutorialStep].description}"
               </div>
             </DialogHeader>
           </div>
           
           <div className="p-12 space-y-10">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              {[
-                { title: "Comandas V3.0", desc: "Formulario rápido de servicio a cocina.", icon: ShoppingCart },
-                { title: "Deep ERP", desc: "Control de insumos y gastos de mantenimiento.", icon: Package },
-                { title: "Audit BI", desc: "Reportes expertos y Master Audit Excel.", icon: TrendingUp },
-                { title: "Cloud Sync", desc: "Sincronización multi-sede garantizada.", icon: RefreshCw }
-              ].map((step, i) => (
+              {tutorialSteps[tutorialStep].items.map((step, i) => (
                 <div key={i} className="flex gap-4 p-4 rounded-2xl hover:bg-slate-50 transition-all border border-transparent hover:border-slate-100">
                   <div className="h-10 w-10 rounded-xl bg-slate-50 flex items-center justify-center border border-slate-100 shrink-0">
                     <step.icon className="h-5 w-5 text-primary" />
@@ -260,9 +304,14 @@ export default function Dashboard() {
           </div>
 
           <DialogFooter className="p-12 pt-0 flex gap-4">
-            <Button variant="ghost" onClick={() => setShowTutorial(false)} className="flex-1 h-14 rounded-2xl font-black text-[10px] uppercase tracking-widest">Omitir</Button>
-            <Button className="flex-[2] h-14 bg-primary hover:bg-primary/90 text-white rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20" onClick={() => setShowTutorial(false)}>
-              Comenzar Entrenamiento <ArrowRight className="ml-2 h-4 w-4" />
+            {tutorialStep > 0 && (
+              <Button variant="outline" onClick={handlePrevStep} className="h-14 rounded-2xl font-black text-[10px] uppercase tracking-widest">
+                <ChevronLeft className="mr-2 h-4 w-4" /> Atrás
+              </Button>
+            )}
+            <Button variant="ghost" onClick={() => setShowTutorial(false)} className="h-14 rounded-2xl font-black text-[10px] uppercase tracking-widest">Omitir</Button>
+            <Button className="flex-1 h-14 bg-primary hover:bg-primary/90 text-white rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20" onClick={handleNextStep}>
+              {tutorialStep < tutorialSteps.length - 1 ? "Siguiente" : "Comenzar Entrenamiento"} <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           </DialogFooter>
         </DialogContent>

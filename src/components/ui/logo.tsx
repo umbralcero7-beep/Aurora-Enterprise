@@ -27,13 +27,13 @@ export function Logo({ className, iconOnly = false }: LogoProps) {
             </linearGradient>
           </defs>
           
-          {/* Stylized 'A' shape */}
+          {/* Stylized 'A' shape matching the user request */}
           <path 
             d="M50 15L85 85H72L50 45L28 85H15L50 15Z" 
             fill="url(#aurora-grad)" 
           />
           
-          {/* Swirl lines to mimic the provided logo */}
+          {/* Swirl lines/stelas */}
           <path 
             d="M30 75C40 65 60 65 70 75" 
             stroke="white" 
