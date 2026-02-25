@@ -252,7 +252,6 @@ export default function POSPage() {
 
       const docRef = await addDoc(collection(db, "invoices"), invoiceData)
       
-      // Auto-impresión de factura
       handlePrintInvoice({ id: docRef.id, ...invoiceData });
 
       if (selectedOrderForBilling?.id) {
