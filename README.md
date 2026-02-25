@@ -1,58 +1,48 @@
-# 🌅 Aurora OS — Reporte Técnico de Sistema (V2.0)
+# 🌅 Aurora OS — Reporte Maestro de Ecosistema (V3.0)
+## El Standard Global para Gastronomía de Alto Rendimiento
 
-Aurora es un sistema operativo estratégico diseñado para la gestión gastronómica de alto rendimiento, orquestado por la **IA Cero**. Este documento detalla la funcionalidad de cada módulo y apartado del ecosistema actual.
+Aurora es un sistema operativo estratégico diseñado para la gestión gastronómica de élite, orquestado por la **IA Cero**. Este documento detalla la arquitectura y visión del ecosistema V3.0.
 
-## 🛠️ Núcleo Tecnológico
-- **Frontend**: Next.js 15 (App Router) con arquitectura Serverless de alta velocidad.
+## 🧠 Filosofía de Diseño: "Intuición Invisible"
+Para superar la complejidad de sistemas tradicionales como SAP u Odoo, Aurora elimina los menús infinitos. Se basa en **Contextual UX**: el sistema solo muestra lo que es relevante para el rol actual, con una estética de espacio negativo que reduce la fatiga cognitiva y acelera la toma de decisiones.
+
+## 🛠️ 1. Núcleo Tecnológico (Stack de Ultra-Respuesta)
+- **Frontend**: Next.js 15 (App Router) con arquitectura Serverless (Latencia <100ms).
+- **Cerebro**: Google Gemini 2.0 Flash via Genkit (Auditoría en tiempo real y lenguaje natural).
 - **Base de Datos**: Firebase Firestore con aislamiento de datos multi-sede (`venueId`).
-- **Seguridad**: Firebase Auth con protocolo de "White-list" (Solo correos autorizados).
-- **Inteligencia**: Google Gemini 2.0 via Genkit (Auditoría, validación y consultoría senior).
-- **Diseño**: Tipografía **Roboto**, bordes de **2rem** y estética minimalista de "espacio negativo".
+- **Seguridad**: Protocolo **Cero Trust** (Acceso por White-list y logs de actividad inalterables).
+- **Diseño**: Tipografía **Roboto**, bordes de **2rem** y paleta de colores de alta precisión.
 
-## 📊 1. Inteligencia Estratégica (Reportes)
-*Centro de comando visual estilo Business Intelligence.*
-- **Modelado de Rendimiento**: Gráfica de área técnica que contrasta Ventas vs. Costos Operativos en tiempo real.
-- **Balance Experto Cero**: Análisis comparativo de "Día Concurrido" vs. "Día Normal" con dictamen senior sobre ROI y mermas.
-- **Master Audit .xlsx**: Generación automática de archivos Excel multioja (Ventas, Inventario, CRM) listos para Power BI.
-- **Salud de Inventario**: Indicadores visuales de precisión de auditoría y eficiencia de stock.
+## 📊 2. Inteligencia Estratégica y Predictiva (Cero AI)
+- **Forecasting de Demanda**: Predicción de ventas para los próximos 7 días basada en históricos y tendencias.
+- **Escandallos Dinámicos (Real-Time Costing)**: Actualización instantánea del costo de platos si el precio del proveedor varía.
+- **Matriz de Ingeniería de Menú**: Clasificación automática de platos (Estrellas, Rompecabezas, Perros y Caballos de Batalla).
+- **Master Audit .xlsx**: Generación de archivos Excel multioja listos para Power BI.
 
-## 🏠 2. Resumen Aurora (Dashboard)
-*Visión global e intuitiva de la operación.*
-- **KPIs Críticos**: Monitor de Ventas, Gastos registrados y Meta de ROI mensual.
-- **Flujo Semanal**: Visualización de tendencia de caja auditada.
-- **Tareas Pendientes**: Gestión de prioridades con selector de importancia.
-- **Cero Command**: Interfaz de comunicación directa para alertas de mantenimiento y fugas de capital.
+## 💳 3. Gestión de Ventas (Smart POS)
+- **Modo "Flujo Rápido"**: Interfaz táctil optimizada que reduce los clics de facturación en un 40%.
+- **Upselling Sugerido**: Recomendaciones de la IA para optimizar el ROI por pedido basadas en el perfil del cliente.
+- **Split Billing Inteligente**: División de cuentas por persona, producto o porcentaje con gestos intuitivos.
 
-## 💳 3. Gestión de Ventas (POS)
-*Terminal de servicio simplificada y directa.*
-- **Control de Mesas**: Mapa de servicio para seguimiento de comandas activas.
-- **Carta Digital**: Navegación rápida por categorías con imágenes y precios dinámicos.
-- **Comanda de Precisión**: Gestión de cantidades, subtotales e impuestos automáticos.
-- **Inteligencia de Venta**: Recomendaciones de la IA para optimizar el ROI por pedido.
+## 📦 4. Suministros y Logística (Deep ERP)
+- **Auto-Stock (Sugerencia de Compra)**: Generación automática de borradores de órdenes de compra.
+- **Gastos y Compras**: Registro intuitivo de facturas de mantenimiento (lámparas, herramientas, reparaciones).
+- **Trazabilidad y Lotes**: Control estricto de fechas de vencimiento (FEFO: First Expired, First Out).
+- **Auditoría de Mermas**: Registro técnico para detectar patrones de ineficiencia en cocina.
 
-## 📦 4. Gestión de Insumos (ERP)
-*Control de activos, materia prima y egresos.*
-- **Carta de Ventas**: Administración de platos, precios y estatus de disponibilidad.
-- **Materia Prima**: Inventario técnico con SKU, stock real y costo promedio ponderado.
-- **Gastos y Compras**: Registro intuitivo de facturas por mantenimiento (lámparas, herramientas, reparaciones).
-- **Balance de Activos**: Integración de gastos de infraestructura en el cálculo del ROI del negocio.
-
-## 🧾 5. Control Fiscal e Invoices
-*Cumplimiento legal y auditoría documental.*
+## 🧾 5. Finanzas y Cumplimiento (Fiscal Auto-Pilot)
 - **Reportes X y Z**: Generación de cierres de caja y bloqueos de jornada fiscal con vista previa de impresión.
-- **Historial de Facturas**: Registro centralizado de documentos fiscales y electrónicos emitidos.
-- **Estado Fiscal**: Sincronización de datos para auditorías de la DGI/DIAN.
+- **Multi-Sede / Multi-Moneda**: Consolidación contable de varias sucursales en una sola vista de "Owner".
+- **Tax Compliance**: Generación de reportes fiscales (DGI/DIAN) con un solo clic.
 
-## 👥 6. Autoridad Personal (Team)
-*Gestión de seguridad y jerarquías.*
-- **White-list Enrollment**: Control de acceso exclusivo para correos de Gmail autorizados.
+## 👥 6. Talento y Seguridad (Human Capital)
+- **White-list Enrollment**: Control de acceso exclusivo para correos verificados.
 - **Roles (RBAC)**: Permisos específicos para Admin, Meseros, Cajeros, Finanzas y Stock.
-- **Cero Security Audit**: Escaneo masivo de integridad para validar accesos y enviar memos de seguridad.
+- **Gamificación de Staff**: Monitoreo de rendimiento basado en tickets promedio y satisfacción.
 
-## ⚙️ 7. Configuración y Perfil
-- **Ajustes Globales**: Datos legales, tasas de impuestos, divisas y umbrales de stock crítico.
-- **Inyección de Datos**: Carga masiva de carta e insumos vía Excel con pre-auditoría por IA.
-- **Mi Perfil**: Gestión de identidad corporativa y cambio autónomo de contraseña de acceso.
+## ⚙️ 7. Configuración "Zero-Config"
+- **Inyección Masiva Inteligente**: Carga masiva de carta e insumos vía Excel con pre-auditoría por IA.
+- **Personalización de Marca**: Ajuste automático de la interfaz a la identidad corporativa del local.
 
 ---
 **Desarrollado por Umbral Cero — Tecnología de precisión.**

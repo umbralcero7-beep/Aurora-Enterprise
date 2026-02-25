@@ -12,7 +12,8 @@ import {
   Target,
   Zap,
   ArrowUpRight,
-  Receipt
+  Receipt,
+  LayoutDashboard
 } from "lucide-react"
 import { 
   Card, 
@@ -53,14 +54,17 @@ export default function Dashboard() {
     <div className="p-10 space-y-10 bg-white min-h-full max-w-[1400px] mx-auto font-body">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-2xl font-black tracking-tighter text-slate-900 uppercase">Resumen Aurora</h1>
-          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Control total de tu restaurante</p>
+          <h1 className="text-2xl font-black tracking-tighter text-slate-900 uppercase flex items-center gap-3">
+            <LayoutDashboard className="h-7 w-7 text-primary" />
+            Resumen Aurora
+          </h1>
+          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">V3.0 • Standard Global de Alto Rendimiento</p>
         </div>
         <div className="flex items-center gap-6">
           <div className="relative w-96">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <Input 
-              placeholder="Pregunta a Cero..." 
+              placeholder="Consulta el estado del ecosistema..." 
               className="pl-12 bg-slate-50 border-slate-100 h-14 rounded-[1.5rem] shadow-none font-medium focus:ring-primary/20" 
             />
           </div>
@@ -87,12 +91,12 @@ export default function Dashboard() {
 
             <Card className="shadow-xl shadow-slate-200/20 border-slate-100 rounded-[2rem] p-4 bg-white">
               <CardHeader className="pb-2">
-                <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Gastos Registrados</CardTitle>
+                <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Gastos Auditados</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="text-4xl font-black text-destructive tracking-tighter">$ 1.2M</div>
                 <p className="text-[9px] text-muted-foreground mt-3 font-bold uppercase tracking-widest flex items-center gap-1">
-                  <Receipt className="h-3 w-3 text-destructive" /> Facturas y reparaciones
+                  <Receipt className="h-3 w-3 text-destructive" /> Compras y Reparaciones
                 </p>
               </CardContent>
             </Card>
@@ -104,7 +108,7 @@ export default function Dashboard() {
               <CardContent>
                 <div className="text-4xl font-black text-slate-900 tracking-tighter">78%</div>
                 <p className="text-[9px] text-muted-foreground mt-3 font-bold uppercase tracking-widest flex items-center gap-1">
-                  <Target className="h-3 w-3 text-emerald-500" /> Rendimiento óptimo
+                  <Target className="h-3 w-3 text-emerald-500" /> Rendimiento en Meta
                 </p>
               </CardContent>
             </Card>
@@ -112,8 +116,8 @@ export default function Dashboard() {
 
           <Card className="shadow-2xl shadow-slate-200/20 border-slate-100 rounded-[2rem] p-10 bg-white relative overflow-hidden">
             <CardHeader className="p-0 pb-10">
-              <CardTitle className="text-xl font-black text-slate-900 uppercase tracking-tighter">Ventas de la Semana</CardTitle>
-              <p className="text-xs text-muted-foreground font-bold italic">Flujo de caja auditado</p>
+              <CardTitle className="text-xl font-black text-slate-900 uppercase tracking-tighter">Flujo de Caja Semanal</CardTitle>
+              <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1">Sincronización de Ventas V3.0</p>
             </CardHeader>
             <CardContent className="h-[350px] w-full p-0">
               <ResponsiveContainer width="100%" height="100%">
@@ -159,30 +163,30 @@ export default function Dashboard() {
         </div>
 
         <div className="lg:col-span-4 space-y-10">
-          <div className="bg-slate-900 p-10 rounded-[2.5rem] shadow-2xl relative overflow-hidden group">
+          <div className="bg-slate-900 p-10 rounded-[2.5rem] shadow-2xl relative overflow-hidden group border border-white/5">
             <div className="flex items-center gap-4 mb-6 relative z-10">
               <BrainCircuit className="h-8 w-8 text-primary" />
-              <h3 className="text-white font-black uppercase text-[11px] tracking-[0.2em]">Cero Command</h3>
+              <h3 className="text-white font-black uppercase text-[11px] tracking-[0.3em]">Cero Command Center</h3>
             </div>
             <div className="space-y-6 relative z-10">
               <p className="text-sm text-slate-300 leading-relaxed font-bold italic">
-                "Todo en orden. He integrado tus últimos gastos de reparación al balance del mes. El ROI se mantiene en un saludable 78%."
+                "Auditoría V3.0 activa. He integrado los últimos gastos de mantenimiento al balance. La rentabilidad operativa supera el standard regional."
               </p>
-              <Button className="w-full h-12 rounded-xl bg-primary hover:bg-primary/90 font-black text-[10px] uppercase tracking-widest" onClick={() => router.push('/inventory')}>
-                Registrar Factura Nueva <ArrowUpRight className="ml-2 h-3 w-3" />
+              <Button className="w-full h-12 rounded-xl bg-primary hover:bg-primary/90 font-black text-[10px] uppercase tracking-widest shadow-lg shadow-primary/20" onClick={() => router.push('/inventory')}>
+                Registrar Gasto Técnico <ArrowUpRight className="ml-2 h-3 w-3" />
               </Button>
             </div>
           </div>
 
           <Card className="shadow-2xl shadow-slate-200/20 border-slate-100 rounded-[2rem] p-10 bg-white">
             <CardHeader className="pt-0 px-0 pb-8 border-b border-slate-50">
-              <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter">Tareas Pendientes</CardTitle>
+              <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter">Prioridades de Sede</CardTitle>
             </CardHeader>
             <CardContent className="space-y-6 px-0 pt-8">
               {[
-                { task: "Subir factura de luz", priority: "Alta" },
-                { task: "Revisar stock de carnes", priority: "Media" },
-                { task: "Auditoría de caja", priority: "Baja" }
+                { task: "Forecasting de Stock Semanal", priority: "Crítico" },
+                { task: "Auditoría de Mermas en Cocina", priority: "Alta" },
+                { task: "Revisión de Margen por Plato", priority: "Media" }
               ].map((item, i) => (
                 <div key={i} className="flex items-center justify-between group bg-slate-50/50 p-4 rounded-[1.2rem] hover:bg-white border border-transparent hover:border-slate-100 transition-all cursor-pointer">
                   <div className="flex items-center gap-4">
