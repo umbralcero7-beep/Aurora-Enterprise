@@ -2,12 +2,28 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     /**
-     * AURORA OS V3.2 - PROTOCOLO DE SEGURIDAD TOTAL
-     * Permite acceso total a usuarios autenticados.
-     * Garantiza que Cero AI y el Súper Usuario (Soporte) operen sin bloqueos de red.
+     * AURORA OS V3.3 - PROTOCOLO DE SEGURIDAD TOTAL
+     * Permite acceso total a usuarios autenticados para todas las colecciones.
+     * Diseñado para máxima fluidez en entornos multi-sede y auditoría por Cero AI.
      */
+    
+    // Regla universal para cualquier documento (incluye subcolecciones)
     match /{document=**} {
       allow read, write: if request.auth != null;
     }
+
+    // Reglas explícitas para colecciones raíz para asegurar que el método 'list' no sea bloqueado
+    match /users/{docId} { allow read, write: if request.auth != null; }
+    match /businesses/{docId} { allow read, write: if request.auth != null; }
+    match /menu/{docId} { allow read, write: if request.auth != null; }
+    match /orders/{docId} { allow read, write: if request.auth != null; }
+    match /notifications/{docId} { allow read, write: if request.auth != null; }
+    match /invoices/{docId} { allow read, write: if request.auth != null; }
+    match /supplies/{docId} { allow read, write: if request.auth != null; }
+    match /expenses/{docId} { allow read, write: if request.auth != null; }
+    match /customers/{docId} { allow read, write: if request.auth != null; }
+    match /deliveries/{docId} { allow read, write: if request.auth != null; }
+    match /fiscal_reports/{docId} { allow read, write: if request.auth != null; }
+    match /config/{docId} { allow read, write: if request.auth != null; }
   }
 }

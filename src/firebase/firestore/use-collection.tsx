@@ -55,13 +55,16 @@ export function useCollection<T = any>(
       },
       (err: FirestoreError) => {
         // Safe path calculation to avoid Application Error crashes
-        let safePath = 'query';
+        // We use a robust way to identify the target collection without accessing internal SDK properties
+        let safePath = 'collection';
+        
         try {
-          if (memoizedTargetRefOrQuery.type === 'collection') {
-            safePath = (memoizedTargetRefOrQuery as CollectionReference).path;
+          // If it's a direct collection reference, it has a public 'path' property
+          if ('path' in memoizedTargetRefOrQuery) {
+            safePath = (memoizedTargetRefOrQuery as any).path;
           }
         } catch (e) {
-          // maintain default
+          // maintain default if extraction fails
         }
 
         const contextualError = new FirestorePermissionError({
