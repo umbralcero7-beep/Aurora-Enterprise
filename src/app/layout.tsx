@@ -44,26 +44,38 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
   }, [user, isUserLoading, pathname, router]);
 
   useEffect(() => {
-    if (user && profile && pathname !== '/login') {
-      const role = profile.role || 'WAITER';
-      // Definición estricta de restricciones de ruta por rol
-      const restrictions: Record<string, string[]> = {
-        '/settings/users': ['ADMIN', 'SUPPORT'],
-        '/settings': ['ADMIN', 'SUPPORT'],
-        '/reports': ['ADMIN', 'SUPPORT', 'FINANCE'],
-        '/inventory': ['ADMIN', 'SUPPORT', 'INVENTORY'],
-        '/fiscal-control': ['ADMIN', 'SUPPORT', 'CASHIER', 'FINANCE'],
-        '/invoices': ['ADMIN', 'SUPPORT', 'CASHIER', 'FINANCE'],
-        '/orders': ['ADMIN', 'SUPPORT', 'WAITER'],
-        '/pos': ['ADMIN', 'SUPPORT', 'WAITER', 'CASHIER'],
-      };
+    if (user && pathname !== '/login') {
+      const emailLower = user.email?.toLowerCase();
+      const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
+      
+      if (!isProfileLoading && !profile && !isSuperUser) {
+        // Usuario logueado pero no en lista blanca y no es superuser
+        router.push('/login');
+        return;
+      }
 
-      const allowedRoles = restrictions[pathname];
-      if (allowedRoles && !allowedRoles.includes(role) && role !== 'SUPPORT') {
-        if (pathname !== '/') router.push('/');
+      if (profile || isSuperUser) {
+        const role = profile?.role || (isSuperUser ? 'SUPPORT' : 'WAITER');
+        
+        // Definición estricta de restricciones de ruta por rol
+        const restrictions: Record<string, string[]> = {
+          '/settings/users': ['ADMIN', 'SUPPORT'],
+          '/settings': ['ADMIN', 'SUPPORT'],
+          '/reports': ['ADMIN', 'SUPPORT', 'FINANCE'],
+          '/inventory': ['ADMIN', 'SUPPORT', 'INVENTORY'],
+          '/fiscal-control': ['ADMIN', 'SUPPORT', 'CASHIER', 'FINANCE'],
+          '/invoices': ['ADMIN', 'SUPPORT', 'CASHIER', 'FINANCE'],
+          '/orders': ['ADMIN', 'SUPPORT', 'WAITER'],
+          '/pos': ['ADMIN', 'SUPPORT', 'WAITER', 'CASHIER'],
+        };
+
+        const allowedRoles = restrictions[pathname];
+        if (allowedRoles && !allowedRoles.includes(role) && role !== 'SUPPORT') {
+          if (pathname !== '/') router.push('/');
+        }
       }
     }
-  }, [user, profile, pathname, router]);
+  }, [user, profile, isProfileLoading, pathname, router]);
 
   if (!isMounted) return null;
 

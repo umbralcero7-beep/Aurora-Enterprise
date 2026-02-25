@@ -11,6 +11,7 @@ service cloud.firestore {
     function isSuperUser() {
       return isSignedIn() && (
         request.auth.token.email.lower() == 'umbralcero7@gmail.com' ||
+        request.auth.token.email.lower() == 'amaroisaias611@gmail.com' ||
         exists(/databases/$(database)/documents/roles_support/$(request.auth.token.email.lower()))
       );
     }
@@ -26,7 +27,7 @@ service cloud.firestore {
       );
     }
 
-    // Role-specific helpers alinhados com o UI
+    // Role-specific helpers
     function isAdmin() { return hasRole('roles_admin') || isSuperUser(); }
     function isInventory() { return hasRole('roles_inventory') || isAdmin(); }
     function isCashier() { return hasRole('roles_cashier') || isAdmin(); }
