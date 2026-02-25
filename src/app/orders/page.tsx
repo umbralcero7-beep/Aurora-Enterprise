@@ -43,7 +43,7 @@ export default function OrdersPage() {
     return query(collection(db, "orders"), orderBy("createdAt", "desc"))
   }, [db])
 
-  const { data: orders, loading } = useCollection(ordersRef)
+  const { data: orders, isLoading } = useCollection(ordersRef)
 
   const filteredOrders = orders?.filter(order => 
     order.tableNumber?.toString().includes(searchTerm) ||
@@ -88,7 +88,7 @@ export default function OrdersPage() {
         </div>
       </div>
 
-      {loading ? (
+      {isLoading ? (
         <div className="flex flex-col items-center justify-center py-40 gap-4">
           <Loader2 className="h-10 w-10 animate-spin text-primary" />
           <p className="font-black text-primary uppercase text-[10px] tracking-widest">Sincronizando Comandas...</p>

@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useRef, useEffect } from 'react';
@@ -68,20 +67,14 @@ export default function SettingsPage() {
   const [activeImportType, setActiveImportType] = useState<'menu' | 'supplies'>('menu');
 
   useEffect(() => {
-    // Check if API key is likely present (client-side check of a server-side intent)
-    // In a real app, we'd call a small flow or check a health endpoint
-    const checkAI = async () => {
-      // Simulate check
-      setAiStatus(process.env.NEXT_PUBLIC_GOOGLE_GENAI_API_KEY ? 'active' : 'local');
-    };
-    checkAI();
+    setAiStatus(process.env.NEXT_PUBLIC_GOOGLE_GENAI_API_KEY ? 'active' : 'local');
   }, []);
 
   const configRef = useMemoFirebase(() => {
     if (!db) return null;
     return doc(db, "config", "general")
   }, [db]);
-  const { data: config, loading } = useDoc(configRef);
+  const { data: config, isLoading } = useDoc(configRef);
 
   const [formData, setFormData] = useState({
     businessName: '',
@@ -235,7 +228,7 @@ export default function SettingsPage() {
     }
   };
 
-  if (loading) {
+  if (isLoading) {
     return (
       <div className="h-full w-full flex flex-col items-center justify-center p-20 gap-4 bg-white">
         <Loader2 className="h-10 w-10 animate-spin text-primary" />

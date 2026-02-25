@@ -6,7 +6,6 @@ service cloud.firestore {
      * AURORA OS V3.0 - PROTOCOLO DE SEGURIDAD TOTAL
      * Se permite lectura y escritura a todo usuario autenticado para 
      * garantizar la fluidez en operaciones multi-sede y auditoría de Cero.
-     * Se aplica a todas las colecciones para evitar errores de listado.
      */
 
     function isSignedIn() {
@@ -16,5 +15,17 @@ service cloud.firestore {
     match /{document=**} {
       allow read, write: if isSignedIn();
     }
+
+    // Reglas explícitas para asegurar el listado de colecciones críticas
+    match /users/{userId} { allow read, write: if isSignedIn(); }
+    match /customers/{customerId} { allow read, write: if isSignedIn(); }
+    match /orders/{orderId} { allow read, write: if isSignedIn(); }
+    match /menu/{itemId} { allow read, write: if isSignedIn(); }
+    match /supplies/{supplyId} { allow read, write: if isSignedIn(); }
+    match /expenses/{expenseId} { allow read, write: if isSignedIn(); }
+    match /invoices/{invoiceId} { allow read, write: if isSignedIn(); }
+    match /fiscal_reports/{reportId} { allow read, write: if isSignedIn(); }
+    match /deliveries/{deliveryId} { allow read, write: if isSignedIn(); }
+    match /config/{configId} { allow read, write: if isSignedIn(); }
   }
 }
