@@ -125,7 +125,7 @@ export default function UserManagementPage() {
 
       toast({
         title: "Autorización Exitosa",
-        description: `El perfil con rol ${role} ha sido habilitado para ${email}.`,
+        description: `El perfil con rol ${role} ha sido habilitado para ${email}. Cero ha configurado sus módulos de acceso.`,
       });
       
       setIsOpen(false);

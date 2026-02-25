@@ -58,6 +58,26 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
     }
   }, [user, isUserLoading, pathname, router]);
 
+  // Automatic Authority Adjustment: Redirect to Primary Module based on Role
+  useEffect(() => {
+    if (user && profile && pathname === '/') {
+      const role = profile.role;
+      const landingPages: Record<string, string> = {
+        'WAITER': '/pos',
+        'INVENTORY': '/inventory',
+        'RECEPTIONIST': '/deliveries',
+        'FINANCE': '/fiscal-control',
+        'CASHIER': '/pos',
+        'ADMIN': '/reports',
+        'SUPPORT': '/reports'
+      };
+      const target = landingPages[role];
+      if (target && target !== '/') {
+        router.push(target);
+      }
+    }
+  }, [user, profile, pathname, router]);
+
   useEffect(() => {
     if (user && pathname !== '/login') {
       const emailLower = user.email?.toLowerCase();
