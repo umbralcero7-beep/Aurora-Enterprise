@@ -127,11 +127,32 @@ export default function LoginPage() {
         {/* Logo Section */}
         <div className="flex flex-col items-center mb-12 text-center">
           <div className="h-24 w-24 bg-white rounded-[2.5rem] flex items-center justify-center mb-6 shadow-2xl shadow-primary/10 border border-slate-100">
-             <svg viewBox="0 0 24 24" fill="none" className="w-14 h-14 text-primary">
-              <path d="M12 2L13.5 8.5L20 10L13.5 11.5L12 18L10.5 11.5L4 10L10.5 8.5L12 2Z" fill="currentColor" />
+             <svg 
+              viewBox="0 0 100 100" 
+              fill="none" 
+              className="w-16 h-16"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <defs>
+                <linearGradient id="login-aurora-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="hsl(var(--primary))" />
+                  <stop offset="100%" stopColor="hsl(var(--secondary))" />
+                </linearGradient>
+              </defs>
+              <path 
+                d="M50 15L85 85H72L50 45L28 85H15L50 15Z" 
+                fill="url(#login-aurora-grad)" 
+              />
+              <path 
+                d="M30 75C40 65 60 65 70 75" 
+                stroke="white" 
+                strokeWidth="4" 
+                strokeLinecap="round" 
+                opacity="0.6"
+              />
             </svg>
           </div>
-          <h1 className="text-4xl font-bold text-slate-900 tracking-[0.1em] uppercase drop-shadow-sm">
+          <h1 className="text-4xl font-black text-slate-900 tracking-[0.1em] uppercase drop-shadow-sm">
             Aurora
           </h1>
           <p className="text-[9px] font-black tracking-[0.4em] text-slate-300 uppercase mt-2">
