@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState } from "react"
@@ -37,7 +36,7 @@ import { useLanguage } from "@/context/language-context"
 import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase"
 import { collection, query, where, orderBy, addDoc, serverTimestamp } from "firebase/firestore"
 import { useToast } from "@/hooks/use-toast"
-import { formatCurrencyDetailed } from "@/lib/utils"
+import { cn, formatCurrencyDetailed } from "@/lib/utils"
 import {
   DropdownMenu,
   DropdownMenuContent,
