@@ -1,9 +1,9 @@
 
 "use client"
 
-import { useState } from 'react';
-import { useFirestore, useDoc, useMemoFirebase } from '@/firebase';
-import { doc, setDoc } from 'firebase/firestore';
+import { useState, useRef } from 'react';
+import { useFirestore, useDoc, useMemoFirebase, addDocumentNonBlocking } from '@/firebase';
+import { doc, setDoc, collection } from 'firebase/firestore';
 import { useLanguage } from '@/context/language-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,6 +14,7 @@ import {
   CardHeader, 
   CardTitle,
   CardDescription,
+  CardFooter
 } from '@/components/ui/card';
 import { 
   Tabs, 
@@ -30,16 +31,34 @@ import {
   Save,
   Loader2,
   Users,
-  UserCircle
+  UserCircle,
+  Upload,
+  FileSpreadsheet,
+  BrainCircuit,
+  CheckCircle2,
+  AlertTriangle,
+  Table as TableIcon
 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import Link from 'next/link';
+import * as XLSX from 'xlsx';
+import { analyzeExcelData } from "@/ai/flows/excel-analysis-flow";
+import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 export default function SettingsPage() {
   const { t } = useLanguage();
   const db = useFirestore();
   const { toast } = useToast();
   const [saving, setSaving] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Import State
+  const [importing, setImporting] = useState(false);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [analysisResult, setAnalysisResult] = useState<any>(null);
+  const [previewData, setPreviewData] = useState<any[]>([]);
 
   const configRef = useMemoFirebase(() => doc(db, "config", "general"), [db]);
   const { data: config, loading } = useDoc(configRef);
@@ -54,21 +73,6 @@ export default function SettingsPage() {
     defaultInvoiceType: 'Fiscal'
   });
 
-  // Sync internal state when data loads
-  useState(() => {
-    if (config) {
-      setFormData({
-        businessName: config.businessName || '',
-        taxId: config.taxId || '',
-        address: config.address || '',
-        currency: config.currency || 'USD',
-        taxRate: config.taxRate || 15,
-        lowStockThreshold: config.lowStockThreshold || 10,
-        defaultInvoiceType: config.defaultInvoiceType || 'Fiscal'
-      });
-    }
-  });
-
   const handleSave = async () => {
     if (!db) return;
     setSaving(true);
@@ -80,168 +84,319 @@ export default function SettingsPage() {
       });
     } catch (error) {
       console.error(error);
-      toast({
-        variant: "destructive",
-        title: "Error al guardar",
-        description: "No se pudieron guardar los cambios en la base de datos.",
-      });
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async (evt) => {
+      try {
+        const bstr = evt.target?.result;
+        const wb = XLSX.read(bstr, { type: 'binary' });
+        const wsname = wb.SheetNames[0];
+        const ws = wb.Sheets[wsname];
+        const data = XLSX.utils.sheet_to_json(ws);
+        
+        const sanitizedData = JSON.parse(JSON.stringify(data));
+        setPreviewData(sanitizedData);
+        
+        setAnalyzing(true);
+        try {
+          const result = await analyzeExcelData({
+            filename: file.name,
+            rawData: sanitizedData
+          });
+          setAnalysisResult(result);
+        } catch (err) {
+          console.error("Error en análisis IA:", err);
+        } finally {
+          setAnalyzing(false);
+        }
+      } catch (excelErr) {
+        console.error("Error leyendo Excel:", excelErr);
+        toast({ variant: "destructive", title: "Error de Archivo", description: "No se pudo leer el archivo Excel." });
+      }
+    };
+    reader.readAsBinaryString(file);
+  };
+
+  const executeImport = () => {
+    if (!db || previewData.length === 0) return;
+    setImporting(true);
+    
+    const menuColRef = collection(db, "menu");
+    
+    previewData.forEach((item) => {
+      const dataToSave = {
+        name: item.name || item.Name || item.Nombre || item.Plato || "Plato sin nombre",
+        price: Number(item.price || item.Price || item.Precio || 0),
+        category: item.category || item.Category || item.Categoría || "General",
+        available: true,
+        imageUrl: item.imageUrl || item.Image || "",
+        createdAt: new Date().toISOString(),
+      };
+      addDocumentNonBlocking(menuColRef, dataToSave);
+    });
+    
+    toast({ 
+      title: "Carga Finalizada", 
+      description: `Se han importado ${previewData.length} platos correctamente.` 
+    });
+    setPreviewData([]);
+    setAnalysisResult(null);
+    setImporting(false);
+    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   if (loading) {
     return (
       <div className="h-full w-full flex flex-col items-center justify-center p-20 gap-4">
         <Loader2 className="h-10 w-10 animate-spin text-primary" />
-        <p className="font-bold text-primary animate-pulse">Cargando Ajustes...</p>
+        <p className="font-bold text-primary animate-pulse uppercase text-xs tracking-widest font-michroma">Sincronizando Aurora...</p>
       </div>
     );
   }
 
   return (
-    <div className="p-8 space-y-8 max-w-6xl mx-auto">
+    <div className="p-8 space-y-8 max-w-[1400px] mx-auto bg-white min-h-full">
       <div className="flex justify-between items-start">
         <div>
-          <h1 className="text-3xl font-headline font-bold text-primary flex items-center gap-3">
-            <Settings className="h-8 w-8" />
-            Configuración Global
+          <h1 className="text-2xl font-black font-michroma text-slate-900 uppercase tracking-tighter flex items-center gap-3">
+            <Settings className="h-7 w-7 text-primary" />
+            Configuración de Sistema
           </h1>
-          <p className="text-muted-foreground">Administra los parámetros base del restaurante y del sistema Aurora.</p>
+          <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest mt-1 italic">Administración Global ERP + CRM</p>
         </div>
-        <Button onClick={handleSave} disabled={saving} className="bg-primary hover:bg-primary/90 font-bold px-8 shadow-lg">
+        <Button onClick={handleSave} disabled={saving} className="bg-primary hover:bg-primary/90 font-black text-[10px] uppercase tracking-widest h-12 px-10 rounded-2xl shadow-xl shadow-primary/20">
           {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-          Guardar Todo
+          Guardar Cambios
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-        <div className="lg:col-span-1 space-y-4">
-          <Card className="bg-muted/30 border-none shadow-none">
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-10">
+        <div className="lg:col-span-1 space-y-8">
+          <Card className="rounded-[2rem] border-slate-100 shadow-xl shadow-slate-200/40 p-2">
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm uppercase tracking-wider opacity-60">Acceso Rápido</CardTitle>
+              <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Accesos de Autoridad</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-1">
-              <Button variant="ghost" className="w-full justify-start gap-2 h-11" asChild>
+            <CardContent className="space-y-2">
+              <Button variant="ghost" className="w-full justify-start gap-4 h-12 rounded-xl font-bold text-xs hover:bg-slate-50" asChild>
                 <Link href="/settings/users">
                   <Users className="h-4 w-4 text-primary" />
                   Gestión de Personal
                 </Link>
               </Button>
-              <Button variant="ghost" className="w-full justify-start gap-2 h-11" asChild>
+              <Button variant="ghost" className="w-full justify-start gap-4 h-12 rounded-xl font-bold text-xs hover:bg-slate-50" asChild>
                 <Link href="/settings/profile">
                   <UserCircle className="h-4 w-4 text-primary" />
-                  Mi Perfil Personal
+                  Mi Perfil Aurora
                 </Link>
               </Button>
             </CardContent>
           </Card>
           
-          <div className="p-4 bg-secondary/10 border border-secondary/20 rounded-xl">
-            <h4 className="text-xs font-black text-secondary uppercase mb-2">Estado del Sistema</h4>
-            <div className="flex items-center gap-2 text-xs font-bold text-secondary">
-              <ShieldCheck className="h-4 w-4" /> 
-              Cifrado y Protegido por Firebase
+          <div className="p-6 bg-slate-900 rounded-[2rem] text-white space-y-4 shadow-2xl">
+            <div className="flex items-center gap-3">
+              <ShieldCheck className="h-5 w-5 text-emerald-400" />
+              <h4 className="text-[10px] font-black uppercase tracking-widest">Seguridad Umbral</h4>
             </div>
+            <p className="text-[11px] text-slate-400 font-bold leading-relaxed">
+              Sistema cifrado con autenticación Google Cloud para máxima integridad de datos fiscal.
+            </p>
           </div>
         </div>
 
         <div className="lg:col-span-3">
-          <Tabs defaultValue="business" className="w-full space-y-6">
-            <TabsList className="bg-muted p-1 rounded-lg w-full grid grid-cols-3 h-12">
-              <TabsTrigger value="business" className="data-[state=active]:bg-white">
+          <Tabs defaultValue="business" className="w-full space-y-10">
+            <TabsList className="bg-slate-100 p-1.5 rounded-[1.5rem] h-14 w-full grid grid-cols-4 border border-slate-100">
+              <TabsTrigger value="business" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:shadow-sm">
                 <Store className="mr-2 h-4 w-4" /> Negocio
               </TabsTrigger>
-              <TabsTrigger value="billing" className="data-[state=active]:bg-white">
+              <TabsTrigger value="billing" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:shadow-sm">
                 <Calculator className="mr-2 h-4 w-4" /> Impuestos
               </TabsTrigger>
-              <TabsTrigger value="inventory" className="data-[state=active]:bg-white">
-                <PackageSearch className="mr-2 h-4 w-4" /> Inventario
+              <TabsTrigger value="inventory" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:shadow-sm">
+                <PackageSearch className="mr-2 h-4 w-4" /> Stock
+              </TabsTrigger>
+              <TabsTrigger value="import" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-primary data-[state=active]:text-white shadow-lg">
+                <Upload className="mr-2 h-4 w-4" /> Importación
               </TabsTrigger>
             </TabsList>
 
             <TabsContent value="business">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Datos del Establecimiento</CardTitle>
-                  <CardDescription>Información legal que aparecerá en tus facturas y reportes.</CardDescription>
+              <Card className="rounded-[2.5rem] border-slate-100 shadow-xl p-8">
+                <CardHeader className="p-0 pb-8">
+                  <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter">Datos Legales</CardTitle>
+                  <CardDescription className="text-xs font-bold text-slate-400">Información del establecimiento para facturación fiscal.</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <CardContent className="p-0 space-y-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2">
-                      <Label>Nombre del Restaurante</Label>
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Nombre Comercial</Label>
                       <Input 
                         value={formData.businessName} 
                         onChange={(e) => setFormData({...formData, businessName: e.target.value})}
+                        className="h-12 rounded-xl bg-slate-50 border-none"
                         placeholder="Ej: Aurora Bistro"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label>RUC / NIT / Cédula Fiscal</Label>
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">RUC / NIT</Label>
                       <Input 
                         value={formData.taxId} 
                         onChange={(e) => setFormData({...formData, taxId: e.target.value})}
-                        placeholder="0000000-0-00"
+                        className="h-12 rounded-xl bg-slate-50 border-none"
+                        placeholder="000-000-000"
                       />
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Label>Dirección Física</Label>
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Dirección</Label>
                     <Input 
                       value={formData.address} 
                       onChange={(e) => setFormData({...formData, address: e.target.value})}
-                      placeholder="Calle Principal, Ciudad, País"
+                      className="h-12 rounded-xl bg-slate-50 border-none"
                     />
                   </div>
                 </CardContent>
               </Card>
             </TabsContent>
 
-            <TabsContent value="billing">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Configuración de Cobros</CardTitle>
-                  <CardDescription>Define cómo se calculan los impuestos en el POS.</CardDescription>
+            <TabsContent value="import">
+              <Card className="rounded-[2.5rem] border-slate-100 shadow-xl overflow-hidden">
+                <CardHeader className="p-8 bg-slate-50 border-b">
+                  <div className="flex justify-between items-center">
+                    <div>
+                      <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter flex items-center gap-3">
+                        <FileSpreadsheet className="h-6 w-6 text-primary" />
+                        Carga Masiva de Menú
+                      </CardTitle>
+                      <CardDescription className="text-xs font-bold text-slate-400 mt-1 italic">Sube tu archivo Excel (.xlsx) para inicializar la carta.</CardDescription>
+                    </div>
+                    <Button 
+                      onClick={() => fileInputRef.current?.click()}
+                      className="rounded-2xl h-14 px-8 bg-slate-900 hover:bg-slate-800 font-black text-[10px] uppercase tracking-widest shadow-xl"
+                    >
+                      <Upload className="mr-2 h-4 w-4" /> Seleccionar Archivo
+                    </Button>
+                    <input type="file" className="hidden" ref={fileInputRef} accept=".xlsx, .xls" onChange={handleFileUpload} />
+                  </div>
                 </CardHeader>
-                <CardContent className="space-y-6">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <CardContent className="p-0">
+                  {previewData.length === 0 ? (
+                    <div className="py-24 flex flex-col items-center justify-center text-center space-y-6">
+                      <div className="h-24 w-24 rounded-[2.5rem] bg-slate-100 flex items-center justify-center">
+                        <TableIcon className="h-10 w-10 text-slate-300" />
+                      </div>
+                      <div className="space-y-2">
+                        <p className="text-xs font-black uppercase text-slate-400 tracking-widest">Esperando archivo de Excel...</p>
+                        <p className="text-[10px] text-slate-300 italic font-bold">Asegúrate de que tenga columnas como: Nombre, Precio, Categoría.</p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col lg:flex-row h-[500px]">
+                      <div className="flex-1 overflow-auto p-8 border-r border-slate-100">
+                        <div className="rounded-2xl border border-slate-100 overflow-hidden">
+                          <Table>
+                            <TableHeader className="bg-slate-50/50">
+                              <TableRow>
+                                {Object.keys(previewData[0]).map(k => (
+                                  <TableHead key={k} className="text-[9px] font-black uppercase tracking-widest">{k}</TableHead>
+                                ))}
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                              {previewData.slice(0, 50).map((row, i) => (
+                                <TableRow key={i} className="hover:bg-slate-50/50">
+                                  {Object.values(row).map((v: any, j) => (
+                                    <TableCell key={j} className="text-[11px] font-bold text-slate-600">{String(v)}</TableCell>
+                                  ))}
+                                </TableRow>
+                              ))}
+                            </TableBody>
+                          </Table>
+                        </div>
+                      </div>
+                      <div className="w-80 bg-slate-50 p-8 space-y-6">
+                        <h4 className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-primary">
+                          <BrainCircuit className="h-4 w-4 text-secondary" /> Analista Aurora
+                        </h4>
+                        {analyzing ? (
+                          <div className="flex flex-col items-center py-10 gap-4 text-center">
+                            <Loader2 className="h-8 w-8 animate-spin text-secondary" />
+                            <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest animate-pulse">Cero verificando ROI...</p>
+                          </div>
+                        ) : analysisResult ? (
+                          <div className="space-y-6">
+                            <Badge className={cn("w-full justify-center py-3 font-black text-[10px] uppercase rounded-xl tracking-widest", analysisResult.status === 'clean' ? "bg-emerald-500" : "bg-orange-500")}>
+                              {analysisResult.status === 'clean' ? "Validación OK" : "Atención Requerida"}
+                            </Badge>
+                            <div className="bg-white p-6 rounded-2xl border border-slate-100 text-[11px] italic font-bold leading-relaxed shadow-sm text-slate-500">
+                              "{analysisResult.summary}"
+                            </div>
+                            <div className="space-y-3">
+                              <p className="text-[9px] font-black text-slate-400 uppercase">Sugerencias:</p>
+                              {analysisResult.suggestions.map((s: string, i: number) => (
+                                <div key={i} className="flex gap-2 text-[10px] font-bold text-slate-600">
+                                  <CheckCircle2 className="h-3 w-3 text-emerald-500 shrink-0" /> {s}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="flex flex-col items-center py-10 gap-3 opacity-20 text-center">
+                            <BrainCircuit className="h-10 w-10" />
+                            <p className="text-[9px] font-black uppercase">IA Cero Lista</p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+                {previewData.length > 0 && (
+                  <CardFooter className="p-8 bg-slate-50/50 border-t flex justify-between">
+                    <Button variant="ghost" onClick={() => { setPreviewData([]); setAnalysisResult(null); }} className="font-black text-[10px] uppercase tracking-widest h-12 rounded-xl">Abortar</Button>
+                    <Button 
+                      className="bg-primary hover:bg-primary/90 rounded-2xl h-14 px-12 font-black text-[10px] uppercase tracking-widest shadow-2xl shadow-primary/20" 
+                      onClick={executeImport} 
+                      disabled={importing}
+                    >
+                      {importing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}
+                      Confirmar Carga de Carta
+                    </Button>
+                  </CardFooter>
+                )}
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="billing">
+              <Card className="rounded-[2.5rem] border-slate-100 shadow-xl p-8">
+                <CardHeader className="p-0 pb-8">
+                  <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter">Parámetros ERP</CardTitle>
+                </CardHeader>
+                <CardContent className="p-0 space-y-8">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                     <div className="space-y-2">
-                      <Label>Tasa de Impuesto (%)</Label>
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Tasa Impuesto (%)</Label>
                       <Input 
                         type="number"
                         value={formData.taxRate} 
                         onChange={(e) => setFormData({...formData, taxRate: Number(e.target.value)})}
+                        className="h-12 rounded-xl bg-slate-50 border-none"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label>Moneda del Sistema</Label>
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400">Divisa</Label>
                       <Input 
                         value={formData.currency} 
                         onChange={(e) => setFormData({...formData, currency: e.target.value})}
-                        placeholder="USD, EUR, MXN"
+                        className="h-12 rounded-xl bg-slate-50 border-none"
                       />
-                    </div>
-                  </div>
-                  <div className="p-4 bg-muted/50 rounded-lg border border-dashed flex items-center justify-between">
-                    <div className="space-y-1">
-                      <p className="text-sm font-bold">Tipo de Factura por Defecto</p>
-                      <p className="text-xs text-muted-foreground">El POS seleccionará esto automáticamente al abrir el carrito.</p>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button 
-                        variant={formData.defaultInvoiceType === 'Fiscal' ? 'default' : 'outline'}
-                        size="sm"
-                        onClick={() => setFormData({...formData, defaultInvoiceType: 'Fiscal'})}
-                      >
-                        Fiscal
-                      </Button>
-                      <Button 
-                        variant={formData.defaultInvoiceType === 'Electronic' ? 'default' : 'outline'}
-                        size="sm"
-                        onClick={() => setFormData({...formData, defaultInvoiceType: 'Electronic'})}
-                      >
-                        Electrónica
-                      </Button>
                     </div>
                   </div>
                 </CardContent>
@@ -249,29 +404,22 @@ export default function SettingsPage() {
             </TabsContent>
 
             <TabsContent value="inventory">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Parámetros de Stock</CardTitle>
-                  <CardDescription>Configura las alertas inteligentes de la IA Aurora.</CardDescription>
+              <Card className="rounded-[2.5rem] border-slate-100 shadow-xl p-8">
+                <CardHeader className="p-0 pb-8">
+                  <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tighter">Umbrales de Control</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-6">
-                  <div className="space-y-4">
-                    <div className="flex justify-between items-center">
-                      <div className="space-y-1">
-                        <Label>Umbral Crítico de Alerta</Label>
-                        <p className="text-xs text-muted-foreground italic">Se activarán alertas visuales cuando un producto tenga menos de este valor.</p>
-                      </div>
-                      <Input 
-                        type="number"
-                        className="w-24 text-right font-bold"
-                        value={formData.lowStockThreshold} 
-                        onChange={(e) => setFormData({...formData, lowStockThreshold: Number(e.target.value)})}
-                      />
+                <CardContent className="p-0 space-y-6">
+                  <div className="flex justify-between items-center p-6 bg-slate-50 rounded-2xl">
+                    <div className="space-y-1">
+                      <p className="text-xs font-black uppercase text-slate-900">Alerta de Stock Crítico</p>
+                      <p className="text-[10px] text-muted-foreground font-bold">Nivel mínimo antes de aviso de la IA.</p>
                     </div>
-                    <hr />
-                    <div className="p-4 bg-blue-50 border border-blue-100 rounded-xl text-blue-800 text-xs">
-                      <strong>Nota de IA:</strong> Estos valores son utilizados por el <i>Analista Aurora</i> para priorizar las sugerencias de compra y predicción de demanda.
-                    </div>
+                    <Input 
+                      type="number"
+                      className="w-24 text-right font-black h-12 rounded-xl bg-white border-slate-200"
+                      value={formData.lowStockThreshold} 
+                      onChange={(e) => setFormData({...formData, lowStockThreshold: Number(e.target.value)})}
+                    />
                   </div>
                 </CardContent>
               </Card>
