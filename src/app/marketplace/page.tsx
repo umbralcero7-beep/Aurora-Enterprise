@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from "react"
@@ -17,7 +18,15 @@ import {
   Smartphone,
   Check,
   Send,
-  Bot
+  Bot,
+  FileText,
+  TrendingUp,
+  LayoutGrid,
+  Monitor,
+  Camera,
+  FileSpreadsheet,
+  Sparkles,
+  Timer
 } from "lucide-react"
 import { 
   Card, 
@@ -44,6 +53,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { useToast } from "@/hooks/use-toast"
+import { cn } from "@/lib/utils"
 
 export default function MarketplacePage() {
   const { t } = useLanguage()
@@ -61,117 +71,162 @@ export default function MarketplacePage() {
     return doc(db, "users", user.email.toLowerCase())
   }, [db, user?.email])
 
-  const menuRef = useMemoFirebase(() => {
-    if (!db) return null
-    return query(collection(db, "menu"), where("available", "==", true), limit(3))
-  }, [db])
-
   const { data: profile } = useDoc(userProfileRef)
-  const { data: menuPreview } = useCollection(menuRef)
   
   const emailLower = user?.email?.toLowerCase()
   const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com'
   const isAdmin = profile?.role === 'ADMIN' || profile?.role === 'SUPPORT' || isSuperUser
 
-  const [extensions, setExtensions] = useState([
-    {
-      id: "whatsapp",
-      title: "WhatsApp Bot Order",
-      description: "Permite que tus clientes pidan directamente vía WhatsApp. Sincronización automática con el POS.",
-      icon: MessageSquare,
-      category: "Ventas",
-      installed: false,
-      price: "FREE"
-    },
+  const extensions = [
+    // --- GRATUITAS ---
     {
       id: "qr-menu",
       title: "Menú Digital QR",
-      description: "Genera códigos QR dinámicos para tus mesas con fotos en alta resolución y multi-idioma.",
+      description: "Visualización de carta en tiempo real sincronizada con el módulo de Insumos.",
       icon: Globe,
       category: "Ventas",
-      installed: false,
-      price: "$ 15/mes"
+      installed: true,
+      price: "GRATIS",
+      tag: "ESENCIAL",
+      tagColor: "bg-emerald-500",
+      roi: "Aumenta la rotación de mesas en un 15%."
     },
+    {
+      id: "whatsapp-lite",
+      title: "WhatsApp Bot Lite",
+      description: "Recibe pedidos directamente en tu POS Aurora. Gestión de respuesta manual.",
+      icon: MessageSquare,
+      category: "Ventas",
+      installed: false,
+      price: "GRATIS",
+      tag: "POPULAR",
+      tagColor: "bg-blue-500",
+      roi: "Reduce errores de digitación en pedidos externos."
+    },
+    {
+      id: "pdf-reports",
+      title: "Reportes Auto-PDF",
+      description: "Cierres de caja y balances diarios enviados automáticamente a tu correo.",
+      icon: FileText,
+      category: "Admin",
+      installed: false,
+      price: "GRATIS",
+      tag: "NUEVO",
+      tagColor: "bg-purple-500",
+      roi: "Control total del dueño sin estar en el local."
+    },
+    // --- PREMIUM ---
     {
       id: "delivery-sync",
       title: "Delivery Hub Sync",
-      description: "Conecta Rappi, UberEats e iFood directamente con tu cocina. Sin re-digitación.",
+      description: "Conecta Rappi, UberEats e iFood sin re-digitación. Sincronía total de stock.",
       icon: Truck,
       category: "Logística",
       installed: false,
-      price: "$ 25/mes"
+      price: "$ 30/mes",
+      tag: "AHORRO IA",
+      tagColor: "bg-orange-500",
+      roi: "Ahorra 2 horas diarias de trabajo administrativo.",
+      isPremium: true
     },
     {
-      id: "pago-biometrico",
-      title: "Pagos Biométricos",
-      description: "Habilita pagos con huella o reconocimiento facial para clientes VIP recurrentes.",
-      icon: CreditCard,
-      category: "Finanzas",
+      id: "forecasting-pro",
+      title: "Cero AI: Forecasting",
+      description: "Predicción avanzada de compras y ventas. Evita el sobrestock y las mermas.",
+      icon: TrendingUp,
+      category: "ERP",
       installed: false,
-      price: "PRO"
+      price: "$ 15/mes",
+      tag: "ALTA RENTABILIDAD",
+      tagColor: "bg-primary",
+      roi: "Se paga sola ahorrando un 5% en mermas críticas.",
+      isPremium: true
+    },
+    {
+      id: "whatsapp-full",
+      title: "WhatsApp Full AI",
+      description: "La IA toma el pedido, sugiere platos (upselling) y confirma el pago sola.",
+      icon: Bot,
+      category: "Ventas",
+      installed: false,
+      price: "$ 20/mes",
+      tag: "MÁXIMO ROI",
+      tagColor: "bg-primary",
+      roi: "Incrementa el ticket promedio mediante sugerencias IA.",
+      isPremium: true
+    },
+    {
+      id: "multisite",
+      title: "Multi-Sede Enterprise",
+      description: "Consolidación de inventarios y finanzas para dueños de cadenas.",
+      icon: LayoutGrid,
+      category: "Admin",
+      installed: false,
+      price: "$ 50/mes",
+      tag: "CORPORATIVO",
+      tagColor: "bg-slate-900",
+      roi: "Visión global de rentabilidad en tiempo real.",
+      isPremium: true
+    },
+    {
+      id: "marketing-auto",
+      title: "Marketing Automation",
+      description: "Envía promos automáticas a clientes que no han vuelto en 15 días.",
+      icon: Zap,
+      category: "CRM",
+      installed: false,
+      price: "$ 10/mes",
+      tag: "FIDELIZACIÓN",
+      tagColor: "bg-emerald-600",
+      roi: "Recupera hasta el 20% de clientes perdidos.",
+      isPremium: true
+    },
+    // --- FUTURISTAS ---
+    {
+      id: "kds-pro",
+      title: "KDS Pro (Kitchen Display)",
+      description: "Sustituye el papel por pantallas inteligentes con cronómetros de eficiencia.",
+      icon: Monitor,
+      category: "Producción",
+      installed: false,
+      price: "$ 25/mes",
+      tag: "EFICIENCIA",
+      tagColor: "bg-blue-600",
+      roi: "Reduce los tiempos de entrega en un 30%."
+    },
+    {
+      id: "mermas-vision",
+      title: "Auditoría Visión Artificial",
+      description: "Uso de cámaras en el área de desechos para clasificar mermas automáticamente.",
+      icon: Camera,
+      category: "Futurista",
+      installed: false,
+      price: "PRO",
+      tag: "LAB AURORA",
+      tagColor: "bg-secondary",
+      roi: "Detección de fraudes y desperdicios al 100%."
+    },
+    {
+      id: "supplier-portal",
+      title: "Portal de Proveedores",
+      description: "Espacio para que proveedores suban facturas que Aurora procesa con OCR.",
+      icon: FileSpreadsheet,
+      category: "ERP",
+      installed: false,
+      price: "$ 15/mes",
+      tag: "PRÓXIMAMENTE",
+      tagColor: "bg-slate-400",
+      roi: "Carga de inventario sin intervención humana."
     }
-  ])
+  ]
 
   const handleInstall = async (id: string) => {
     setActivating(id)
     await new Promise(resolve => setTimeout(resolve, 1500))
-    setExtensions(prev => prev.map(ext => ext.id === id ? { ...ext, installed: true } : ext))
     setActivating(null)
     toast({
       title: "Extensión Activada",
       description: "El módulo ha sido inyectado en el ecosistema Aurora.",
-    })
-    if (id === 'whatsapp') setConfiguring(id)
-  }
-
-  const simulateWhatsappOrder = async () => {
-    if (!db || !menuPreview || menuPreview.length === 0) {
-      toast({ variant: "destructive", title: "Configura tu Menú", description: "Cero necesita platos cargados para simular una orden." })
-      return
-    }
-    
-    setIsSimulating(true)
-    try {
-      const demoItems = menuPreview.map(item => ({
-        id: item.id,
-        name: item.name,
-        price: Number(item.price),
-        quantity: 1
-      }))
-      const total = demoItems.reduce((acc, i) => acc + (i.price * i.quantity), 0)
-
-      await addDoc(collection(db, "deliveries"), {
-        customerName: "Simulacro WhatsApp",
-        phone: "+57 300 000 0000",
-        address: "Calle de Prueba #123 (Simulación Bot)",
-        items: demoItems,
-        total: total,
-        status: "Pendiente",
-        source: "whatsapp",
-        venueId: "central",
-        createdAt: new Date().toISOString(),
-        notes: "Pedido automático generado por Cero AI Bot."
-      })
-
-      toast({
-        title: "Orden Inyectada",
-        description: "El bot de WhatsApp ha enviado un nuevo pedido a Domicilios.",
-      })
-    } catch (error) {
-      console.error(error)
-    } finally {
-      setIsSimulating(false)
-    }
-  }
-
-  const saveWhatsappConfig = async () => {
-    setActivating('whatsapp-save')
-    await new Promise(resolve => setTimeout(resolve, 1000))
-    setConfiguring(null)
-    setActivating(null)
-    toast({
-      title: "Sincronización Exitosa",
-      description: "El bot de WhatsApp está ahora bajo el control de Cero.",
     })
   }
 
@@ -190,60 +245,82 @@ export default function MarketplacePage() {
   }
 
   return (
-    <div className="p-10 space-y-10 bg-white min-h-full max-w-[1400px] mx-auto font-body">
-      <div className="flex justify-between items-center">
+    <div className="p-10 space-y-10 bg-white min-h-full max-w-[1600px] mx-auto font-body">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div>
-          <h1 className="text-2xl font-black tracking-tighter text-slate-900 uppercase flex items-center gap-4">
-            <Puzzle className="h-8 w-8 text-primary" />
+          <h1 className="text-3xl font-black tracking-tighter text-slate-900 uppercase flex items-center gap-4">
+            <Puzzle className="h-10 w-10 text-primary" />
             {t.marketplace.title}
           </h1>
-          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">{t.marketplace.subtitle}</p>
+          <p className="text-[11px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Escala tu negocio con herramientas de precisión quirúrgica.</p>
         </div>
         <div className="bg-primary/10 px-6 py-3 rounded-[1.2rem] border border-primary/20 flex items-center gap-3">
           <ShieldCheck className="h-5 w-5 text-primary" />
-          <span className="text-[10px] font-black text-primary uppercase tracking-[0.2em]">Autoridad Verificada</span>
+          <span className="text-[10px] font-black text-primary uppercase tracking-[0.2em]">Soberanía Tecnológica Activa</span>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
         {extensions.map((ext) => (
-          <Card key={ext.id} className="rounded-[2rem] border-slate-100 shadow-xl hover:shadow-2xl transition-all duration-500 overflow-hidden bg-white flex flex-col group">
-            <CardHeader className="p-8 pb-4">
-              <div className="flex justify-between items-start mb-6">
-                <div className="h-14 w-14 rounded-2xl bg-slate-50 flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-all duration-700 border border-slate-100">
-                  <ext.icon className="h-7 w-7" />
-                </div>
-                <Badge variant="outline" className="rounded-full border-slate-200 text-slate-400 font-black uppercase text-[8px] px-3 py-0.5 tracking-widest">
-                  {ext.category}
-                </Badge>
+          <Card key={ext.id} className="rounded-[2.5rem] border-slate-100 shadow-xl hover:shadow-2xl transition-all duration-500 overflow-hidden bg-white flex flex-col group relative">
+            {/* Tag Flotante */}
+            <Badge className={cn(
+              "absolute top-6 right-6 font-black text-[7px] uppercase tracking-widest px-3 py-1 border-none text-white",
+              ext.tagColor
+            )}>
+              {ext.tag}
+            </Badge>
+
+            <CardHeader className="p-10 pb-4">
+              <div className="h-16 w-16 rounded-3xl bg-slate-50 flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-all duration-700 border border-slate-100 mb-6">
+                <ext.icon className="h-8 w-8" />
               </div>
-              <CardTitle className="text-lg font-black text-slate-900 uppercase tracking-tight">{ext.title}</CardTitle>
-              <CardDescription className="text-xs text-slate-500 leading-relaxed font-bold italic mt-2">
+              <CardTitle className="text-xl font-black text-slate-900 uppercase tracking-tight line-clamp-1">{ext.title}</CardTitle>
+              <CardDescription className="text-xs text-slate-500 leading-relaxed font-bold italic mt-3 h-12 line-clamp-3">
                 "{ext.description}"
               </CardDescription>
             </CardHeader>
-            <CardContent className="flex-1 px-8 py-4">
-              <div className="flex items-center gap-2 mt-2">
-                <span className="text-[10px] font-black text-primary uppercase tracking-widest">{ext.price}</span>
+
+            <CardContent className="flex-1 px-10 py-4">
+              <div className="flex flex-col gap-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-black text-primary uppercase tracking-[0.2em]">{ext.price}</span>
+                  <Badge variant="outline" className="rounded-full border-slate-100 text-[7px] font-black uppercase px-2">{ext.category}</Badge>
+                </div>
+                {/* ROI Badge */}
+                <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-100/50">
+                  <p className="text-[9px] font-black text-emerald-700 uppercase leading-relaxed italic">
+                    <Sparkles className="h-3 w-3 inline mr-2 text-emerald-500" />
+                    {ext.roi}
+                  </p>
+                </div>
               </div>
             </CardContent>
-            <CardFooter className="p-8 pt-4 bg-slate-50/30 border-t border-slate-50 gap-3">
+
+            <CardFooter className="p-10 pt-4 bg-slate-50/30 border-t border-slate-50">
               {ext.installed ? (
                 <Button 
                   variant="outline"
-                  className="w-full bg-white text-slate-900 border-slate-200 hover:bg-slate-50 rounded-xl font-black text-[10px] uppercase tracking-widest h-12"
-                  onClick={() => setConfiguring(ext.id)}
+                  className="w-full bg-white text-slate-900 border-slate-200 hover:bg-slate-50 rounded-2xl font-black text-[10px] uppercase tracking-widest h-14"
+                  onClick={() => ext.id === 'whatsapp-lite' && setConfiguring(ext.id)}
                 >
-                  <Settings2 className="mr-2 h-4 w-4" /> Configurar
+                  <Settings2 className="mr-2 h-4 w-4" /> Gestionar
                 </Button>
               ) : (
                 <Button 
-                  className="w-full bg-primary hover:bg-primary/90 text-white rounded-xl font-black text-[10px] uppercase tracking-widest h-12 shadow-lg shadow-primary/20"
-                  disabled={activating === ext.id}
+                  className={cn(
+                    "w-full rounded-2xl font-black text-[10px] uppercase tracking-widest h-14 shadow-lg transition-all active:scale-95",
+                    ext.isPremium ? "bg-slate-900 hover:bg-slate-800 text-white shadow-slate-200" : "bg-primary hover:bg-primary/90 text-white shadow-primary/20"
+                  )}
+                  disabled={activating === ext.id || ext.tag === 'PRÓXIMAMENTE'}
                   onClick={() => handleInstall(ext.id)}
                 >
                   {activating === ext.id ? (
-                    <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Vinculando...</>
+                    <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Inyectando...</>
+                  ) : ext.tag === 'PRÓXIMAMENTE' ? (
+                    "Coming Soon"
+                  ) : ext.isPremium ? (
+                    <><Timer className="mr-2 h-4 w-4 text-primary" /> Probar 7 Días</>
                   ) : (
                     <><Zap className="mr-2 h-4 w-4" /> {t.marketplace.install}</>
                   )}
@@ -254,30 +331,30 @@ export default function MarketplacePage() {
         ))}
       </div>
 
-      <div className="text-center pt-20 pb-10 opacity-30">
+      <div className="text-center pt-20 pb-10 opacity-30 border-t border-slate-50 mt-20">
         <p className="text-[10px] font-black uppercase tracking-[0.5em] text-slate-400">
-          AURORA OS • ECOISTEMA DE INTEGRACIÓN
+          AURORA OS • EL STANDARD GLOBAL PARA GASTRONOMÍA DE ÉLITE
         </p>
       </div>
 
-      {/* WhatsApp Configuration Dialog */}
-      <Dialog open={configuring === 'whatsapp'} onOpenChange={(open) => !open && setConfiguring(null)}>
+      {/* WhatsApp Lite Configuration Dialog */}
+      <Dialog open={configuring === 'whatsapp-lite'} onOpenChange={(open) => !open && setConfiguring(null)}>
         <DialogContent className="max-w-md rounded-[2.5rem] p-10 bg-white border-none shadow-2xl">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-3 text-2xl font-black uppercase tracking-tighter text-slate-900">
               <div className="h-10 w-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center">
                 <MessageSquare className="h-6 w-6" />
               </div>
-              WhatsApp Bot Setup
+              WhatsApp Lite Setup
             </DialogTitle>
             <DialogDescription className="text-xs font-bold text-slate-400 italic">
-              Vincula tu número corporativo para recibir comandas vía IA.
+              Configura tu número para recibir pedidos en el POS.
             </DialogDescription>
           </DialogHeader>
           
           <div className="space-y-8 py-8">
             <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Número de WhatsApp (Internacional)</Label>
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Número de WhatsApp</Label>
               <div className="relative">
                 <Smartphone className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300" />
                 <Input 
@@ -289,32 +366,16 @@ export default function MarketplacePage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between p-6 bg-slate-50 rounded-2xl border border-slate-100">
-              <div className="space-y-1">
-                <p className="text-xs font-black uppercase text-slate-900">IA Auto-Pilot</p>
-                <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest">Cero gestiona el chat.</p>
-              </div>
-              <Switch 
-                checked={whatsappData.autoReply} 
-                onCheckedChange={(v) => setWhatsappData({...whatsappData, autoReply: v})} 
-              />
-            </div>
-
             <div className="p-6 bg-slate-900 rounded-3xl space-y-4">
               <div className="flex items-center gap-2">
-                <Bot className="h-4 w-4 text-primary" />
-                <span className="text-[9px] font-black uppercase text-primary tracking-widest">Simulador de Pruebas</span>
+                <Sparkles className="h-4 w-4 text-primary" />
+                <span className="text-[9px] font-black uppercase text-primary tracking-widest">Upgrade Sugerido</span>
               </div>
               <p className="text-[9px] text-slate-400 leading-relaxed uppercase font-bold italic">
-                ¿Quieres ver cómo entra un pedido del Bot? Pulsa el botón para inyectar una orden de prueba basada en tu carta.
+                La versión Full AI automatiza la toma de pedidos y procesa pagos sin que tú intervengas.
               </p>
-              <Button 
-                onClick={simulateWhatsappOrder} 
-                disabled={isSimulating}
-                className="w-full bg-white/5 hover:bg-white/10 text-white h-10 rounded-xl font-black text-[8px] uppercase tracking-widest border border-white/10"
-              >
-                {isSimulating ? <Loader2 className="animate-spin h-3 w-3 mr-2" /> : <Send className="h-3 w-3 mr-2 text-primary" />}
-                Simular Pedido Entrante
+              <Button className="w-full bg-white/5 hover:bg-white/10 text-white h-10 rounded-xl font-black text-[8px] uppercase tracking-widest border border-white/10">
+                Ver Planes Premium
               </Button>
             </div>
           </div>
@@ -322,11 +383,9 @@ export default function MarketplacePage() {
           <DialogFooter>
             <Button 
               className="w-full bg-primary hover:bg-primary/90 h-14 rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20"
-              disabled={activating === 'whatsapp-save'}
-              onClick={saveWhatsappConfig}
+              onClick={() => { setConfiguring(null); toast({ title: "Sincronizado", description: "Número vinculado exitosamente." }); }}
             >
-              {activating === 'whatsapp-save' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />}
-              Guardar y Vincular
+              Guardar Configuración
             </Button>
           </DialogFooter>
         </DialogContent>
