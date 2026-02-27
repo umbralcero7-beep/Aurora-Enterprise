@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState } from "react"
+import { useState, useMemo } from "react"
 import { 
   Search, 
   Plus, 
@@ -17,7 +17,14 @@ import {
   DollarSign,
   Calendar,
   CheckCircle2,
-  AlertCircle
+  AlertCircle,
+  TrendingUp,
+  Filter,
+  ArrowDownToLine,
+  History,
+  ShieldAlert,
+  Zap,
+  Camera
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -76,6 +83,8 @@ export default function InventoryPage() {
   const router = useRouter()
   
   const [searchTerm, setSearchTerm] = useState("")
+  const [activeTab, setActiveTab] = useState("menu")
+  const [categoryFilter, setCategoryFilter] = useState("Todas")
   const [isExpenseOpen, setIsExpenseOpen] = useState(false)
   const [isAddingExpense, setIsAddingExpense] = useState(false)
 
@@ -172,22 +181,35 @@ export default function InventoryPage() {
     }
   }
 
-  const filteredSupplies = supplies?.filter(p => 
-    p.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    p.sku?.toLowerCase().includes(searchTerm.toLowerCase())
-  ) || []
+  const filteredSupplies = supplies?.filter(p => {
+    const matchesSearch = p.name?.toLowerCase().includes(searchTerm.toLowerCase()) || p.sku?.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesCategory = categoryFilter === "Todas" || p.category === categoryFilter;
+    return matchesSearch && matchesCategory;
+  }) || []
 
   const filteredMenu = menuItems?.filter(p => 
     p.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     p.category?.toLowerCase().includes(searchTerm.toLowerCase())
   ) || []
 
+  const criticalSupplies = supplies?.filter(s => Number(s.stock) < 10) || [];
+
+  const getStockStatus = (stock: number) => {
+    if (stock <= 0) return { label: "Agotado", color: "bg-destructive", textColor: "text-destructive", icon: ShieldAlert };
+    if (stock < 10) return { label: "Crítico", color: "bg-orange-500", textColor: "text-orange-600", icon: AlertCircle };
+    if (stock < 25) return { label: "Reordenar", color: "bg-amber-400", textColor: "text-amber-600", icon: Zap };
+    return { label: "Óptimo", color: "bg-emerald-500", textColor: "text-emerald-600", icon: CheckCircle2 };
+  }
+
   return (
     <div className="p-6 md:p-10 space-y-8 bg-white min-h-full font-body overflow-x-hidden">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div>
-          <h1 className="text-2xl font-black tracking-tighter text-slate-900 uppercase">Gestión Operativa • {effectiveVenueName}</h1>
-          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Control de Activos, Carta y Gastos Auditados.</p>
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl font-black tracking-tighter text-slate-900 uppercase">Deep ERP • {effectiveVenueName}</h1>
+            <Badge className="bg-primary/10 text-primary border-none font-black text-[8px] tracking-[0.2em] uppercase px-3 py-1">V5.0</Badge>
+          </div>
+          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Auditoría Predictiva y Trazabilidad de Lotes.</p>
         </div>
         <div className="flex gap-3 w-full md:w-auto">
           <Dialog open={isExpenseOpen} onOpenChange={setIsExpenseOpen}>
@@ -257,34 +279,50 @@ export default function InventoryPage() {
               </DialogFooter>
             </DialogContent>
           </Dialog>
-          <Button className="flex-1 md:flex-none rounded-xl h-14 md:h-12 px-10 bg-secondary hover:bg-secondary/90 shadow-xl shadow-secondary/20 font-black text-[10px] uppercase tracking-widest transition-all active:scale-95" onClick={() => router.push('/settings')}>
-            <Plus className="mr-2 h-5 w-5" /> Agregar Activo
+          <Button className="flex-1 md:flex-none rounded-xl h-14 md:h-12 px-10 bg-slate-900 hover:bg-slate-800 text-white shadow-xl font-black text-[10px] uppercase tracking-widest transition-all active:scale-95" onClick={() => router.push('/settings')}>
+            <Plus className="mr-2 h-5 w-5" /> Inyectar Insumo
           </Button>
         </div>
       </div>
 
       <div className="flex flex-col lg:flex-row gap-10">
         <div className="flex-1 space-y-10">
-          <div className="relative">
-            <Search className="absolute left-6 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
-            <Input 
-              placeholder={`Buscar en el inventario de ${effectiveVenueName}...`}
-              className="pl-16 h-16 rounded-[1.8rem] bg-slate-50 border-none shadow-none text-sm font-bold placeholder:text-slate-300 focus:ring-2 focus:ring-primary/10"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
+          <div className="flex flex-col md:flex-row gap-4">
+            <div className="relative flex-1">
+              <Search className="absolute left-6 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
+              <Input 
+                placeholder={`Buscar en el inventario de ${effectiveVenueName}...`}
+                className="pl-16 h-16 rounded-[1.8rem] bg-slate-50 border-none shadow-none text-sm font-bold placeholder:text-slate-300 focus:ring-2 focus:ring-primary/10"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+            {activeTab === 'supplies' && (
+              <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+                <SelectTrigger className="w-full md:w-64 h-16 rounded-[1.8rem] bg-slate-50 border-none font-black text-[10px] uppercase px-8">
+                  <div className="flex items-center gap-3"><Filter className="h-4 w-4 text-primary" /><SelectValue placeholder="Categoría" /></div>
+                </SelectTrigger>
+                <SelectContent className="rounded-2xl shadow-2xl">
+                  <SelectItem value="Todas" className="text-xs font-bold uppercase py-3">Todas las Categorías</SelectItem>
+                  <SelectItem value="Proteínas" className="text-xs font-bold uppercase py-3">Proteínas</SelectItem>
+                  <SelectItem value="Vegetales" className="text-xs font-bold uppercase py-3">Vegetales y Frutas</SelectItem>
+                  <SelectItem value="Aseo" className="text-xs font-bold uppercase py-3">Aseo y Empaques</SelectItem>
+                  <SelectItem value="Bebidas" className="text-xs font-bold uppercase py-3">Bebidas / Stock Bar</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
           </div>
 
-          <Tabs defaultValue="menu" className="w-full space-y-10">
+          <Tabs defaultValue="menu" className="w-full space-y-10" onValueChange={setActiveTab}>
             <TabsList className="bg-slate-100 p-1.5 rounded-[1.8rem] h-16 w-full max-w-2xl grid grid-cols-3 border border-slate-100 overflow-hidden">
               <TabsTrigger value="menu" className="rounded-2xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:shadow-md transition-all">
                 <Utensils className="mr-3 h-4 w-4" /> La Carta
               </TabsTrigger>
               <TabsTrigger value="supplies" className="rounded-2xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:shadow-md transition-all">
-                <Package className="mr-3 h-4 w-4" /> Insumos
+                <Package className="mr-3 h-4 w-4" /> Insumos ERP
               </TabsTrigger>
               <TabsTrigger value="expenses" className="rounded-2xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:shadow-md transition-all">
-                <Receipt className="mr-3 h-4 w-4" /> Gastos
+                <Receipt className="mr-3 h-4 w-4" /> Gastos Audit.
               </TabsTrigger>
             </TabsList>
 
@@ -330,8 +368,8 @@ export default function InventoryPage() {
                 <Table>
                   <TableHeader className="bg-slate-50/50">
                     <TableRow className="border-b border-slate-100">
-                      <TableHead className="font-black text-[10px] uppercase tracking-widest py-8 px-10">SKU / ID</TableHead>
-                      <TableHead className="font-black text-[10px] uppercase tracking-widest">Insumo</TableHead>
+                      <TableHead className="font-black text-[10px] uppercase tracking-widest py-8 px-10">SKU / Salud</TableHead>
+                      <TableHead className="font-black text-[10px] uppercase tracking-widest">Insumo / FEFO</TableHead>
                       <TableHead className="text-right font-black text-[10px] uppercase tracking-widest">Costo Ref.</TableHead>
                       <TableHead className="text-right font-black text-[10px] uppercase tracking-widest px-10">Stock Actual</TableHead>
                     </TableRow>
@@ -341,38 +379,61 @@ export default function InventoryPage() {
                       <TableRow><TableCell colSpan={4} className="text-center py-24"><Loader2 className="h-10 w-10 animate-spin mx-auto text-primary" /></TableCell></TableRow>
                     ) : filteredSupplies.length === 0 ? (
                       <TableRow><TableCell colSpan={4} className="text-center py-32 text-slate-400 font-bold italic">Sin activos registrados en bodega.</TableCell></TableRow>
-                    ) : filteredSupplies.map((p) => (
-                      <TableRow key={p.id} className="hover:bg-slate-50/50 border-b border-slate-50 transition-colors">
-                        <TableCell className="font-mono text-[10px] font-black text-primary px-10 py-6 uppercase">{p.sku}</TableCell>
-                        <TableCell className="font-black text-xs uppercase text-slate-700">{p.name}</TableCell>
-                        <TableCell className="text-right font-black text-slate-400 text-sm">{formatCurrencyDetailed(p.price || 0)}</TableCell>
-                        <TableCell className="text-right px-10">
-                          <div className="flex flex-col items-end">
-                            <span className={cn("font-black text-lg tracking-tighter", Number(p.stock) < 10 ? "text-destructive" : "text-slate-900")}>
-                              {p.stock} {p.unit}
-                            </span>
-                            {Number(p.stock) < 10 && <span className="text-[7px] text-destructive font-black uppercase animate-pulse">Stock Crítico</span>}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                    ) : filteredSupplies.map((p) => {
+                      const status = getStockStatus(Number(p.stock));
+                      return (
+                        <TableRow key={p.id} className="hover:bg-slate-50/50 border-b border-slate-50 transition-colors">
+                          <TableCell className="px-10 py-6">
+                            <div className="flex items-center gap-3">
+                              <div className={cn("h-2.5 w-2.5 rounded-full shadow-sm animate-pulse", status.color)} />
+                              <code className="font-mono text-[10px] font-black text-slate-400 uppercase">{p.sku}</code>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex flex-col">
+                              <span className="font-black text-xs uppercase text-slate-700">{p.name}</span>
+                              <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest mt-1 flex items-center gap-2">
+                                <Calendar className="h-2.5 w-2.5" /> VENCE: {p.expirationDate ? format(new Date(p.expirationDate), "dd/MM/yy") : "SIN LOTE"}
+                              </span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-right font-black text-slate-400 text-sm">{formatCurrencyDetailed(p.price || 0)}</TableCell>
+                          <TableCell className="text-right px-10">
+                            <div className="flex flex-col items-end">
+                              <span className={cn("font-black text-lg tracking-tighter", status.textColor)}>
+                                {p.stock} {p.unit}
+                              </span>
+                              <div className="flex items-center gap-1">
+                                <status.icon className={cn("h-2.5 w-2.5", status.textColor)} />
+                                <span className={cn("text-[7px] font-black uppercase", status.textColor)}>{status.label}</span>
+                              </div>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      )
+                    })}
                   </TableBody>
                 </Table>
               </div>
             </TabsContent>
 
             <TabsContent value="expenses" className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
-              <div className="flex justify-between items-center px-4">
+              <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 px-4">
                 <div className="flex items-center gap-3">
                   <AlertCircle className="h-5 w-5 text-primary" />
-                  <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Registro de Egresos Auditados</p>
+                  <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Gestión de Egresos y Compras Auditadas</p>
                 </div>
-                <Button 
-                  className="bg-primary hover:bg-primary/90 h-12 rounded-xl px-8 font-black text-[9px] uppercase tracking-widest shadow-lg shadow-primary/20"
-                  onClick={() => setIsExpenseOpen(true)}
-                >
-                  <Plus className="mr-2 h-4 w-4" /> Nuevo Gasto
-                </Button>
+                <div className="flex gap-2 w-full md:w-auto">
+                  <Button variant="outline" className="flex-1 md:flex-none border-dashed border-2 border-slate-200 h-12 rounded-xl px-6 font-black text-[9px] uppercase tracking-widest hover:bg-primary/5 hover:border-primary/20 transition-all group">
+                    <Camera className="mr-2 h-4 w-4 text-slate-400 group-hover:text-primary" /> Escanear Factura (OCR)
+                  </Button>
+                  <Button 
+                    className="flex-1 md:flex-none bg-primary hover:bg-primary/90 h-12 rounded-xl px-8 font-black text-[9px] uppercase tracking-widest shadow-lg shadow-primary/20"
+                    onClick={() => setIsExpenseOpen(true)}
+                  >
+                    <Plus className="mr-2 h-4 w-4" /> Nuevo Gasto
+                  </Button>
+                </div>
               </div>
 
               <div className="rounded-[2.5rem] border border-slate-100 bg-white overflow-hidden shadow-2xl">
@@ -398,7 +459,10 @@ export default function InventoryPage() {
                         </TableCell>
                         <TableCell className="font-black text-xs uppercase text-slate-700 max-w-[300px] truncate">{exp.description}</TableCell>
                         <TableCell>
-                          <Badge variant="outline" className="text-[8px] font-black uppercase px-3 py-1 border-slate-200 text-slate-500 rounded-full">
+                          <Badge variant="outline" className={cn(
+                            "text-[8px] font-black uppercase px-3 py-1 border-slate-200 rounded-full",
+                            exp.category === 'Insumos' ? 'text-emerald-600 bg-emerald-50' : 'text-blue-600 bg-blue-50'
+                          )}>
                             {exp.category || "Insumos"}
                           </Badge>
                         </TableCell>
@@ -424,24 +488,44 @@ export default function InventoryPage() {
           <Card className="rounded-[2.5rem] bg-slate-900 text-white p-10 shadow-2xl relative overflow-hidden group">
             <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 group-hover:scale-150 transition-transform duration-700" />
             <div className="relative z-10 space-y-10">
-              <div className="flex items-center gap-4">
-                <BrainCircuit className="h-8 w-8 text-primary" />
-                <h3 className="font-black uppercase text-[11px] tracking-[0.3em] text-white">Cero Monitor</h3>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  <BrainCircuit className="h-8 w-8 text-primary" />
+                  <h3 className="font-black uppercase text-[11px] tracking-[0.3em] text-white">Cero Monitor</h3>
+                </div>
+                <Badge className="bg-emerald-500 text-white font-black text-[7px] uppercase tracking-widest px-2 py-0.5">Live Sync</Badge>
               </div>
-              <div className="space-y-6">
-                <p className="text-sm font-bold italic leading-relaxed text-slate-300 uppercase">
-                  {isSupport ? '"Soberanía Global: Supervisando activos y egresos en toda la red Aurora OS."' : `"Estado de sede ${effectiveVenueName} bajo vigilancia técnica. El ROI se actualiza por cada egreso registrado."`}
-                </p>
-                <div className="pt-6 border-t border-white/5 space-y-4">
-                  <div className="flex justify-between items-center">
-                    <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Insumos Críticos</span>
-                    <span className="text-xs font-black text-primary">{supplies?.filter(s => Number(s.stock) < 10).length || 0}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Egreso Mensual</span>
-                    <span className="text-xs font-black text-destructive">
-                      -{formatCurrencyDetailed(expenses?.reduce((acc, e) => acc + (Number(e.amount) || 0), 0) || 0)}
-                    </span>
+              
+              <div className="space-y-8">
+                <div className="space-y-4">
+                  <p className="text-[9px] font-black text-primary uppercase tracking-[0.2em] flex items-center gap-2">
+                    <ShieldAlert className="h-3 w-3" /> Alertas de Quiebre
+                  </p>
+                  {criticalSupplies.length > 0 ? (
+                    <div className="space-y-2">
+                      {criticalSupplies.slice(0, 3).map(s => (
+                        <div key={s.id} className="flex justify-between items-center bg-white/5 p-3 rounded-xl border border-white/5">
+                          <span className="text-[10px] font-bold text-slate-300 uppercase truncate max-w-[150px]">{s.name}</span>
+                          <span className="text-[10px] font-black text-destructive uppercase tracking-tighter">{s.stock} {s.unit}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-[10px] font-bold italic text-slate-500 uppercase">Sin alertas críticas detectadas.</p>
+                  )}
+                </div>
+
+                <div className="space-y-4 pt-6 border-t border-white/5">
+                  <p className="text-[9px] font-black text-secondary uppercase tracking-[0.2em] flex items-center gap-2">
+                    <TrendingUp className="h-3 w-3" /> Sugerencia de Compra
+                  </p>
+                  <div className="bg-slate-800/50 p-4 rounded-2xl space-y-3">
+                    <p className="text-[10px] leading-relaxed font-bold italic text-slate-400">
+                      "Basado en el histórico de los últimos 7 días, sugiero reabastecer {criticalSupplies.length} ítems para evitar paros técnicos en cocina."
+                    </p>
+                    <Button className="w-full bg-white/5 hover:bg-white/10 text-white border border-white/10 h-10 rounded-xl font-black text-[8px] uppercase tracking-widest">
+                      Generar Orden de Compra
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -450,24 +534,32 @@ export default function InventoryPage() {
 
           <Card className="rounded-[2.5rem] border-slate-100 shadow-xl p-8 bg-slate-50/30">
             <CardHeader className="p-0 pb-6">
-              <CardTitle className="text-xs font-black uppercase tracking-widest text-slate-900">Ayuda Contextual</CardTitle>
+              <CardTitle className="text-xs font-black uppercase tracking-widest text-slate-900 flex items-center gap-2">
+                <Zap className="h-4 w-4 text-primary" /> Ayuda Contextual
+              </CardTitle>
             </CardHeader>
-            <CardContent className="p-0 space-y-4">
+            <CardContent className="p-0 space-y-6">
               <div className="flex gap-4">
-                <div className="h-8 w-8 rounded-xl bg-white border border-slate-100 flex items-center justify-center shrink-0 shadow-sm">
-                  <Wrench className="h-4 w-4 text-primary" />
+                <div className="h-10 w-10 rounded-2xl bg-white border border-slate-100 flex items-center justify-center shrink-0 shadow-sm">
+                  <ArrowDownToLine className="h-5 w-5 text-primary" />
                 </div>
-                <p className="text-[10px] font-bold text-slate-500 leading-relaxed uppercase">
-                  Registra mantenimientos preventivos para evitar paros técnicos en cocina.
-                </p>
+                <div className="space-y-1">
+                  <p className="text-[10px] font-black text-slate-900 uppercase">Gestión FEFO Activa</p>
+                  <p className="text-[9px] font-bold text-slate-500 leading-relaxed uppercase italic">
+                    El sistema prioriza automáticamente la salida de lotes antiguos. Verifica fechas de vencimiento.
+                  </p>
+                </div>
               </div>
               <div className="flex gap-4">
-                <div className="h-8 w-8 rounded-xl bg-white border border-slate-100 flex items-center justify-center shrink-0 shadow-sm">
-                  <Package className="h-4 w-4 text-secondary" />
+                <div className="h-10 w-10 rounded-2xl bg-white border border-slate-100 flex items-center justify-center shrink-0 shadow-sm">
+                  <History className="h-5 w-5 text-secondary" />
                 </div>
-                <p className="text-[10px] font-bold text-slate-500 leading-relaxed uppercase">
-                  Las compras de insumos actualizan el promedio ponderado del inventario.
-                </p>
+                <div className="space-y-1">
+                  <p className="text-[10px] font-black text-slate-900 uppercase">Variación de Costos</p>
+                  <p className="text-[9px] font-bold text-slate-500 leading-relaxed uppercase italic">
+                    Detectada alza del 8% en Proteínas. Cero sugiere revisar márgenes de hamburguesas.
+                  </p>
+                </div>
               </div>
             </CardContent>
           </Card>

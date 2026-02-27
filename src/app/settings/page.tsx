@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useRef, useEffect } from 'react';
@@ -45,7 +46,8 @@ import {
   AlertTriangle,
   Database,
   Receipt,
-  Bell
+  Bell,
+  ArrowRight
 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import Link from 'next/link';
@@ -194,30 +196,6 @@ export default function SettingsPage() {
     }
   };
 
-  const downloadTemplate = (type: 'menu' | 'supplies') => {
-    const templateData = type === 'menu' ? [
-      { 
-        Categoría: "HAMBURGUESAS", 
-        Producto: "Sencilla", 
-        Descripción: "Lechuga, Tomate, Cebolla, Papa fosforo, Carne artesanal, Queso y Tocineta", 
-        "Precio 1": "18.000,00",
-      }
-    ] : [
-      { 
-        Insumo: "Carne de Res Molida", 
-        SKU: "RES-001", 
-        Unidad: "Kg", 
-        Costo: "25.000",
-        Stock: "50"
-      }
-    ];
-
-    const ws = XLSX.utils.book_new();
-    const wsSheet = XLSX.utils.json_to_sheet(templateData);
-    XLSX.utils.book_append_sheet(ws, wsSheet, type === 'menu' ? "Carta Aurora" : "Insumos ERP");
-    XLSX.writeFile(ws, type === 'menu' ? "Plantilla_Carta_Aurora.xlsx" : "Plantilla_Insumos_ERP.xlsx");
-  };
-
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>, type: 'menu' | 'supplies') => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -265,6 +243,8 @@ export default function SettingsPage() {
           unit: item.Unidad || "Unid",
           price: cleanPrice(item.Costo || 0),
           stock: parseFloat(item.Stock || 0),
+          category: item.Categoría || "Proteínas",
+          expirationDate: item.Vencimiento || "",
           businessId: effectiveBusinessId,
           venueId: effectiveBusinessId,
           assignedVenue: effectiveVenueName,
@@ -274,6 +254,7 @@ export default function SettingsPage() {
       }
       toast({ title: "Carga Exitosa", description: "Datos inyectados correctamente." });
       setPreviewData([]);
+      setAnalysisResult(null);
     } catch (e) { console.error(e); } finally { setImporting(false); }
   };
 
@@ -314,6 +295,19 @@ export default function SettingsPage() {
               </Button>
             </CardContent>
           </Card>
+
+          <Card className="rounded-[2rem] bg-slate-900 text-white p-6 shadow-2xl relative overflow-hidden group">
+            <div className="absolute top-0 right-0 w-24 h-24 bg-primary/10 rounded-full blur-2xl" />
+            <div className="relative z-10 space-y-4">
+              <div className="flex items-center gap-3">
+                <BrainCircuit className="h-5 w-5 text-primary" />
+                <h4 className="text-[9px] font-black uppercase tracking-widest">Cero AI Status</h4>
+              </div>
+              <p className="text-[10px] font-bold text-slate-400 uppercase italic">
+                {aiStatus === 'active' ? '"Motor Gemini 2.0 vinculado. Pre-auditoría masiva activa."' : '"Modo local activo. Análisis basado en algoritmos de respaldo."'}
+              </p>
+            </div>
+          </Card>
         </div>
 
         <div className="lg:col-span-3">
@@ -321,7 +315,7 @@ export default function SettingsPage() {
             <TabsList className="bg-slate-100 p-1.5 rounded-[1.5rem] h-14 w-full grid grid-cols-5 border border-slate-100">
               <TabsTrigger value="business" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white">Negocio</TabsTrigger>
               <TabsTrigger value="billing" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white">Impuestos</TabsTrigger>
-              <TabsTrigger value="import" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white">Importar</TabsTrigger>
+              <TabsTrigger value="import" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white">Inyectar</TabsTrigger>
               {isSupport && <TabsTrigger value="maintenance" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-destructive data-[state=active]:text-white">Mantenimiento</TabsTrigger>}
             </TabsList>
 
@@ -339,10 +333,69 @@ export default function SettingsPage() {
 
             <TabsContent value="import" className="space-y-10">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <Card className="rounded-[2rem] border-slate-100 shadow-xl p-8 bg-white"><Button onClick={() => fileInputRef.current?.click()} className="w-full bg-primary h-12 rounded-xl font-black text-[9px] uppercase tracking-widest">Subir Carta (.xlsx)</Button><input type="file" className="hidden" ref={fileInputRef} accept=".xlsx, .xls" onChange={(e) => handleFileUpload(e, 'menu')} /></Card>
-                <Card className="rounded-[2rem] border-slate-100 shadow-xl p-8 bg-white"><Button onClick={() => supplyInputRef.current?.click()} className="w-full bg-secondary h-12 rounded-xl font-black text-[9px] uppercase tracking-widest">Subir Insumos (.xlsx)</Button><input type="file" className="hidden" ref={supplyInputRef} accept=".xlsx, .xls" onChange={(e) => handleFileUpload(e, 'supplies')} /></Card>
+                <Card className="rounded-[2.5rem] border-slate-100 shadow-xl p-8 bg-white space-y-6">
+                  <div className="flex items-center gap-4">
+                    <div className="h-12 w-12 rounded-2xl bg-primary/5 flex items-center justify-center border border-primary/10">
+                      <Utensils className="h-6 w-6 text-primary" />
+                    </div>
+                    <div>
+                      <h4 className="text-sm font-black uppercase tracking-tight">Cargar La Carta</h4>
+                      <p className="text-[9px] font-black text-slate-400 uppercase">Menú, Precios y Fotos.</p>
+                    </div>
+                  </div>
+                  <Button onClick={() => fileInputRef.current?.click()} className="w-full bg-primary h-14 rounded-xl font-black text-[9px] uppercase tracking-widest shadow-lg shadow-primary/20">
+                    {analyzing && activeImportType === 'menu' ? <Loader2 className="animate-spin" /> : "Subir Excel de Carta"}
+                  </Button>
+                  <input type="file" className="hidden" ref={fileInputRef} accept=".xlsx, .xls" onChange={(e) => handleFileUpload(e, 'menu')} />
+                </Card>
+
+                <Card className="rounded-[2.5rem] border-slate-100 shadow-xl p-8 bg-white space-y-6">
+                  <div className="flex items-center gap-4">
+                    <div className="h-12 w-12 rounded-2xl bg-secondary/5 flex items-center justify-center border border-secondary/10">
+                      <Package className="h-6 w-6 text-secondary" />
+                    </div>
+                    <div>
+                      <h4 className="text-sm font-black uppercase tracking-tight">Cargar Insumos (Deep ERP)</h4>
+                      <p className="text-[9px] font-black text-slate-400 uppercase">Stock inicial y Lotes.</p>
+                    </div>
+                  </div>
+                  <Button onClick={() => supplyInputRef.current?.click()} className="w-full bg-secondary h-14 rounded-xl font-black text-[9px] uppercase tracking-widest shadow-lg shadow-secondary/20">
+                    {analyzing && activeImportType === 'supplies' ? <Loader2 className="animate-spin" /> : "Subir Excel de Insumos"}
+                  </Button>
+                  <input type="file" className="hidden" ref={supplyInputRef} accept=".xlsx, .xls" onChange={(e) => handleFileUpload(e, 'supplies')} />
+                </Card>
               </div>
-              {previewData.length > 0 && <Button className="w-full h-16 bg-emerald-500 rounded-2xl font-black uppercase text-xs" onClick={executeImport}>Confirmar Inyección de Datos</Button>}
+
+              {analysisResult && (
+                <Card className={cn("rounded-[2rem] border-2 animate-in fade-in zoom-in-95 duration-500", 
+                  analysisResult.status === 'clean' ? "border-emerald-500/20 bg-emerald-50/10" : "border-amber-500/20 bg-amber-50/10"
+                )}>
+                  <CardHeader className="flex flex-row items-center gap-4 p-8 border-b border-white/5">
+                    <BrainCircuit className={cn("h-8 w-8", analysisResult.status === 'clean' ? "text-emerald-500" : "text-amber-500")} />
+                    <div>
+                      <CardTitle className="text-lg font-black uppercase">Pre-Auditoría Cero AI</CardTitle>
+                      <CardDescription className="text-[10px] font-black uppercase">{analysisResult.summary}</CardDescription>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="p-8 space-y-6">
+                    <div className="space-y-3">
+                      <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Sugerencias de Optimización:</p>
+                      {analysisResult.suggestions.map((s: string, i: number) => (
+                        <div key={i} className="flex gap-3 text-[10px] font-bold text-slate-600 uppercase">
+                          <CheckCircle2 className="h-3 w-3 text-emerald-500 shrink-0" /> {s}
+                        </div>
+                      ))}
+                    </div>
+                    <Button 
+                      className="w-full h-16 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-2xl flex gap-3"
+                      onClick={executeImport}
+                      disabled={importing}
+                    >
+                      {importing ? <Loader2 className="animate-spin h-5 w-5" /> : <><Zap className="h-5 w-5 text-primary" /> Ejecutar Inyección de Datos en {effectiveVenueName}</>}
+                    </Button>
+                  </CardContent>
+                </Card>
+              )}
             </TabsContent>
 
             <TabsContent value="maintenance">
