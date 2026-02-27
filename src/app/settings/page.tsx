@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useRef, useEffect } from 'react';
@@ -21,7 +20,7 @@ import {
   TabsContent, 
   TabsList, 
   TabsTrigger 
-} from '@/tabs';
+} from '@/components/ui/tabs';
 import { 
   Settings, 
   Store, 
