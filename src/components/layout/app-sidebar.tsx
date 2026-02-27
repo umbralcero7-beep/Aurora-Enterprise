@@ -3,7 +3,6 @@
 import * as React from "react"
 import {
   LayoutDashboard,
-  Clock,
   Receipt,
   FileText,
   Users,
@@ -21,11 +20,9 @@ import {
   Wifi,
   WifiOff,
   Store,
-  ClipboardList,
   Globe,
   ShieldCheck,
   ShoppingCart,
-  Bell,
   ChefHat
 } from "lucide-react"
 
@@ -87,14 +84,12 @@ export function AppSidebar() {
   const emailLower = user?.email?.toLowerCase();
   const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
   
-  // SUPPORT Role Logic: Email match OR explicitly set role
   const role = isSuperUser ? 'SUPPORT' : (profile?.role || 'WAITER');
   const isSupport = role === 'SUPPORT';
   const businessId = profile?.businessId || (isSuperUser ? 'global' : null);
   
   const venueDisplay = isSupport ? "Aurora Global HQ" : (profile?.assignedVenue || "Aurora Sede Central");
 
-  // Notification Listener: Super User sees everything, others see venue-only
   const notificationsRef = useMemoFirebase(() => {
     if (!db) return null
     if (isSupport) return query(collection(db, "notifications"), where("status", "==", "unread"), limit(5))
@@ -133,15 +128,15 @@ export function AppSidebar() {
     },
     {
       title: t.nav.waiterOrders,
-      url: "/pos?tab=menu",
+      url: "/comandas",
       icon: ShoppingCart,
       roles: ['ADMIN', 'WAITER', 'SUPPORT'],
       alert: hasNotifications
     },
     {
       title: t.nav.pos,
-      url: "/pos?tab=billing",
-      icon: ClipboardList,
+      url: "/pos",
+      icon: Receipt,
       roles: ['ADMIN', 'CASHIER', 'SUPPORT']
     },
     {
@@ -177,13 +172,13 @@ export function AppSidebar() {
     {
       title: t.nav.invoices,
       url: "/invoices",
-      icon: Receipt,
+      icon: FileText,
       roles: ['ADMIN', 'CASHIER', 'SUPPORT', 'FINANCE']
     },
     {
       title: t.nav.fiscalControl,
       url: "/fiscal-control",
-      icon: FileText,
+      icon: ShieldCheck,
       roles: ['ADMIN', 'CASHIER', 'SUPPORT', 'FINANCE']
     },
     {

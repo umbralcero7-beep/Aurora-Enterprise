@@ -51,7 +51,7 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
   }, [user, isUserLoading, pathname, router, isMounted]);
 
   useEffect(() => {
-    if (isMounted && user && pathname === '/') {
+    if (isMounted && user && (pathname === '/' || pathname === '/index')) {
       if (isSuperUser) {
         router.push('/reports');
         return;
@@ -60,20 +60,17 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
       if (profile) {
         const role = profile.role || 'WAITER';
         const landingPages: Record<string, string> = {
-          'WAITER': '/pos?tab=menu',
+          'WAITER': '/comandas',
           'INVENTORY': '/inventory',
           'CHEF': '/orders',
           'RECEPTIONIST': '/deliveries',
           'FINANCE': '/fiscal-control',
-          'CASHIER': '/pos?tab=billing',
+          'CASHIER': '/pos',
           'ADMIN': '/reports',
           'SUPPORT': '/reports'
         };
-        const target = landingPages[role] || '/pos';
+        const target = landingPages[role] || '/comandas';
         router.push(target);
-      } else {
-        // Redirección de seguridad si el perfil no carga rápido
-        router.push('/pos');
       }
     }
   }, [user, profile, pathname, router, isMounted, isSuperUser]);
