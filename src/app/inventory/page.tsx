@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState, useMemo } from "react"
+import { useState, useMemo, useRef } from "react"
 import { 
   Search, 
   Plus, 
@@ -24,7 +24,11 @@ import {
   History,
   ShieldAlert,
   Zap,
-  Camera
+  Camera,
+  FileSpreadsheet,
+  Download,
+  Database,
+  X
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -74,6 +78,8 @@ import { useRouter } from "next/navigation"
 import { cn, formatCurrencyDetailed } from "@/lib/utils"
 import { format } from "date-fns"
 import { useToast } from "@/hooks/use-toast"
+import * as XLSX from 'xlsx'
+import { analyzeExcelData } from "@/ai/flows/excel-analysis-flow"
 
 export default function InventoryPage() {
   const { t } = useLanguage()
@@ -81,12 +87,20 @@ export default function InventoryPage() {
   const { user } = useUser()
   const { toast } = useToast()
   const router = useRouter()
+  const supplyInputRef = useRef<HTMLInputElement>(null)
   
   const [searchTerm, setSearchTerm] = useState("")
   const [activeTab, setActiveTab] = useState("menu")
   const [categoryFilter, setCategoryFilter] = useState("Todas")
   const [isExpenseOpen, setIsExpenseOpen] = useState(false)
   const [isAddingExpense, setIsAddingExpense] = useState(false)
+  
+  // Injection State
+  const [isImportOpen, setIsImportOpen] = useState(false)
+  const [importing, setImporting] = useState(false)
+  const [analyzing, setAnalyzing] = useState(false)
+  const [analysisResult, setAnalysisResult] = useState<any>(null)
+  const [previewData, setPreviewData] = useState<any[]>([])
 
   const [expenseData, setExpenseData] = useState({
     description: "",
@@ -180,6 +194,80 @@ export default function InventoryPage() {
       setIsAddingExpense(false)
     }
   }
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async (evt) => {
+      try {
+        const bstr = evt.target?.result;
+        const wb = XLSX.read(bstr, { type: 'binary' });
+        const wsname = wb.SheetNames[0];
+        const ws = wb.Sheets[wsname];
+        const data = XLSX.utils.sheet_to_json(ws);
+        setPreviewData(JSON.parse(JSON.stringify(data)));
+        
+        setAnalyzing(true);
+        try {
+          const result = await analyzeExcelData({ filename: file.name, rawData: data });
+          setAnalysisResult(result);
+        } catch (err) { 
+          console.error(err); 
+          setAnalysisResult({
+            status: 'warning',
+            summary: 'Análisis local completado (Sin IA)',
+            suggestions: ['Verifica manualmente los precios y unidades.']
+          });
+        } finally { 
+          setAnalyzing(false); 
+        }
+      } catch (e) { 
+        console.error(e);
+        toast({ variant: "destructive", title: "Error de Archivo", description: "No se pudo leer el archivo Excel." });
+      }
+    };
+    reader.readAsBinaryString(file);
+  };
+
+  const executeImport = async () => {
+    if (!db || previewData.length === 0 || !effectiveBusinessId) return;
+    setImporting(true);
+    try {
+      for (const item of previewData) {
+        const dataToSave = {
+          name: item.Insumo || item.Nombre || "Sin nombre",
+          sku: item.SKU || "S/N",
+          unit: item.Unidad || "Unid",
+          price: cleanPrice(item.Costo || 0),
+          stock: parseFloat(item.Stock || 0),
+          category: item.Categoría || "Proteínas",
+          expirationDate: item.Vencimiento || "",
+          businessId: effectiveBusinessId,
+          venueId: effectiveBusinessId,
+          assignedVenue: effectiveVenueName,
+          createdAt: new Date().toISOString(),
+        };
+        await addDoc(collection(db, "supplies"), dataToSave);
+      }
+      toast({ title: "Carga Exitosa", description: `${previewData.length} activos inyectados correctamente.` });
+      setIsImportOpen(false);
+      setPreviewData([]);
+      setAnalysisResult(null);
+    } catch (e) { 
+      console.error(e); 
+      toast({ variant: "destructive", title: "Error de Inyección", description: "Ocurrió un problema al subir los datos." });
+    } finally { 
+      setImporting(false); 
+    }
+  };
+
+  const cleanPrice = (val: any) => {
+    if (typeof val === 'number') return val;
+    if (!val) return 0;
+    return parseFloat(String(val).replace(/[^\d.]/g, '')) || 0;
+  };
 
   const filteredSupplies = supplies?.filter(p => {
     const matchesSearch = p.name?.toLowerCase().includes(searchTerm.toLowerCase()) || p.sku?.toLowerCase().includes(searchTerm.toLowerCase());
@@ -279,9 +367,104 @@ export default function InventoryPage() {
               </DialogFooter>
             </DialogContent>
           </Dialog>
-          <Button className="flex-1 md:flex-none rounded-xl h-14 md:h-12 px-10 bg-slate-900 hover:bg-slate-800 text-white shadow-xl font-black text-[10px] uppercase tracking-widest transition-all active:scale-95" onClick={() => router.push('/settings')}>
-            <Plus className="mr-2 h-5 w-5" /> Inyectar Insumo
-          </Button>
+
+          <Dialog open={isImportOpen} onOpenChange={setIsImportOpen}>
+            <DialogTrigger asChild>
+              <Button className="flex-1 md:flex-none rounded-xl h-14 md:h-12 px-10 bg-slate-900 hover:bg-slate-800 text-white shadow-xl font-black text-[10px] uppercase tracking-widest transition-all active:scale-95">
+                <Plus className="mr-2 h-5 w-5" /> Inyectar Insumo
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-2xl rounded-[2.5rem] p-0 overflow-hidden bg-white border-none shadow-2xl">
+              <div className="p-8 bg-slate-900 text-white flex justify-between items-center">
+                <div className="flex items-center gap-4">
+                  <div className="h-12 w-12 rounded-2xl bg-primary/20 flex items-center justify-center border border-white/10">
+                    <FileSpreadsheet className="h-6 w-6 text-primary" />
+                  </div>
+                  <div>
+                    <DialogTitle className="text-xl font-black uppercase tracking-tighter">Inyección Masiva Inteligente</DialogTitle>
+                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Protocolo de Carga Deep ERP • {effectiveVenueName}</p>
+                  </div>
+                </div>
+                <button onClick={() => setIsImportOpen(false)} className="text-white/50 hover:text-white transition-colors"><X className="h-6 w-6" /></button>
+              </div>
+
+              <div className="p-10 space-y-8">
+                {!analysisResult ? (
+                  <div className="flex flex-col items-center justify-center py-20 border-4 border-dashed border-slate-50 rounded-[2rem] bg-slate-50/30 gap-6">
+                    <div className="h-20 w-20 bg-white rounded-full flex items-center justify-center shadow-xl border border-slate-100">
+                      <Upload className="h-8 w-8 text-primary animate-bounce" />
+                    </div>
+                    <div className="text-center space-y-2">
+                      <h4 className="text-sm font-black uppercase text-slate-900">Selecciona tu Archivo Excel</h4>
+                      <p className="text-[10px] font-bold text-slate-400 uppercase italic">Formato aceptado: .xlsx / .xls</p>
+                    </div>
+                    <Button onClick={() => supplyInputRef.current?.click()} disabled={analyzing} className="bg-primary hover:bg-primary/90 h-12 px-10 rounded-xl font-black text-[10px] uppercase tracking-widest">
+                      {analyzing ? <Loader2 className="animate-spin mr-2 h-4 w-4" /> : "Buscar en mi equipo"}
+                    </Button>
+                    <input type="file" className="hidden" ref={supplyInputRef} accept=".xlsx, .xls" onChange={handleFileUpload} />
+                  </div>
+                ) : (
+                  <div className="space-y-8 animate-in fade-in zoom-in-95 duration-500">
+                    <Card className={cn("rounded-[2rem] border-2 shadow-none", 
+                      analysisResult.status === 'clean' ? "border-emerald-500/20 bg-emerald-50/10" : "border-amber-500/20 bg-amber-50/10"
+                    )}>
+                      <CardHeader className="flex flex-row items-center gap-4 p-6 border-b border-white/5">
+                        <BrainCircuit className={cn("h-8 w-8", analysisResult.status === 'clean' ? "text-emerald-500" : "text-amber-500")} />
+                        <div>
+                          <h4 className="text-sm font-black uppercase text-slate-900">Pre-Auditoría Cero AI</h4>
+                          <p className="text-[10px] font-black text-slate-500 uppercase">{analysisResult.summary}</p>
+                        </div>
+                      </CardHeader>
+                      <CardContent className="p-6 space-y-4">
+                        <div className="space-y-2">
+                          {analysisResult.suggestions.map((s: string, i: number) => (
+                            <div key={i} className="flex gap-3 text-[10px] font-bold text-slate-600 uppercase">
+                              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" /> {s}
+                            </div>
+                          ))}
+                        </div>
+                      </CardContent>
+                    </Card>
+
+                    <div className="bg-slate-50 rounded-2xl p-6 border border-slate-100">
+                      <div className="flex justify-between items-center mb-4">
+                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Vista previa de carga ({previewData.length} registros)</span>
+                        <Button variant="ghost" size="sm" className="h-8 text-[9px] font-black uppercase text-destructive" onClick={() => { setAnalysisResult(null); setPreviewData([]); }}>Limpiar</Button>
+                      </div>
+                      <div className="max-h-[200px] overflow-auto rounded-xl border bg-white">
+                        <Table>
+                          <TableHeader className="bg-slate-50">
+                            <TableRow>
+                              <TableHead className="text-[8px] font-black uppercase">Insumo</TableHead>
+                              <TableHead className="text-[8px] font-black uppercase">SKU</TableHead>
+                              <TableHead className="text-[8px] font-black uppercase text-right">Stock</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {previewData.slice(0, 10).map((row, i) => (
+                              <TableRow key={i}>
+                                <TableCell className="text-[10px] font-bold uppercase truncate max-w-[150px]">{row.Insumo || row.Nombre}</TableCell>
+                                <TableCell className="text-[10px] font-mono text-slate-400">{row.SKU || 'S/N'}</TableCell>
+                                <TableCell className="text-[10px] font-black text-primary text-right">{row.Stock || 0}</TableCell>
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                      </div>
+                    </div>
+
+                    <Button 
+                      className="w-full h-16 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl font-black uppercase text-[10px] tracking-[0.2em] shadow-2xl flex gap-3 transition-all active:scale-95"
+                      onClick={executeImport}
+                      disabled={importing}
+                    >
+                      {importing ? <Loader2 className="animate-spin h-5 w-5" /> : <><Database className="h-5 w-5 text-primary" /> Ejecutar Inyección de Datos</>}
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </DialogContent>
+          </Dialog>
         </div>
       </div>
 
