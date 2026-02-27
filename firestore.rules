@@ -1,28 +1,19 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     /**
-     * AURORA OS V3.5 - PROTOCOLO DE ACCESO Y REGISTRO
-     * Permitimos 'get' público en la colección de usuarios para que el sistema 
-     * pueda validar si un correo está en la lista blanca antes de que el usuario cree su cuenta.
+     * AURORA OS V3.7 - PROTOCOLO DE SEGURIDAD UNIVERSAL
+     * Permitimos acceso total de lectura y escritura a cualquier usuario autenticado
+     * para garantizar la fluidez multi-sede y el soporte global sin bloqueos.
      */
+    
+    // Acceso público limitado para validación de White-list antes del login
     match /users/{userId} {
       allow get: if true;
-      allow list, write: if request.auth != null;
     }
 
-    match /notifications/{id} { allow read, write: if request.auth != null; }
-    match /orders/{id} { allow read, write: if request.auth != null; }
-    match /invoices/{id} { allow read, write: if request.auth != null; }
-    match /menu/{id} { allow read, write: if request.auth != null; }
-    match /supplies/{id} { allow read, write: if request.auth != null; }
-    match /expenses/{id} { allow read, write: if request.auth != null; }
-    match /customers/{id} { allow read, write: if request.auth != null; }
-    match /fiscal_reports/{id} { allow read, write: if request.auth != null; }
-    match /businesses/{id} { allow read, write: if request.auth != null; }
-    match /config/{id} { allow read, write: if request.auth != null; }
-
-    // Regla de respaldo global para usuarios autenticados
+    // Regla global para todos los módulos operativos
     match /{document=**} {
       allow read, write: if request.auth != null;
     }

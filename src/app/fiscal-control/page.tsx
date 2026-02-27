@@ -16,7 +16,8 @@ import {
   Smartphone,
   TrendingUp,
   ClipboardCheck,
-  PackageCheck
+  PackageCheck,
+  BrainCircuit
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { 

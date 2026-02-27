@@ -56,18 +56,14 @@ export function useCollection<T = any>(
       },
       (err: FirestoreError) => {
         // Fallback defensivo extremo para evitar Application Error
-        let safePath = 'collection';
+        let safePath = 'protected-collection';
         try {
           if (memoizedTargetRefOrQuery) {
-            if ('path' in memoizedTargetRefOrQuery) {
-              safePath = (memoizedTargetRefOrQuery as any).path;
-            } else {
-              // Si es un Query, evitamos acceder a propiedades privadas (_)
-              safePath = 'query-list';
-            }
+            // Intentamos extraer la ruta de forma segura sin acceder a propiedades privadas
+            safePath = (memoizedTargetRefOrQuery as any).path || 'query-list';
           }
         } catch (e) {
-          safePath = 'protected-resource';
+          safePath = 'unknown-path';
         }
 
         const contextualError = new FirestorePermissionError({
@@ -79,7 +75,7 @@ export function useCollection<T = any>(
         setData(null);
         setIsLoading(false);
         
-        // Solo emitimos si es un error de permisos real
+        // Solo emitimos si es un error de permisos real para auditoría
         if (err.code === 'permission-denied' || err.code === 'unauthenticated') {
           errorEmitter.emit('permission-error', contextualError);
         }
