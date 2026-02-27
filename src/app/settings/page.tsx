@@ -48,8 +48,19 @@ import {
   Bell,
   ArrowRight,
   Utensils,
-  FileDown
+  FileDown,
+  Scale,
+  FileText,
+  BadgeCheck
 } from 'lucide-react';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from '@/components/ui/textarea';
 import { useToast } from "@/hooks/use-toast";
 import Link from 'next/link';
 import * as XLSX from 'xlsx';
@@ -106,9 +117,13 @@ export default function SettingsPage() {
     taxId: '',
     address: '',
     currency: 'COP',
-    taxRate: 15,
+    taxRate: 8,
     lowStockThreshold: 10,
-    defaultInvoiceType: 'Fiscal'
+    defaultInvoiceType: 'Fiscal',
+    taxRegime: 'Simplificado',
+    invoicePrefix: 'AUR-',
+    resolutionNumber: '',
+    legalFooter: 'Gracias por preferir Aurora OS.'
   });
 
   useEffect(() => {
@@ -118,9 +133,13 @@ export default function SettingsPage() {
         taxId: config.taxId || '',
         address: config.address || '',
         currency: config.currency || 'COP',
-        taxRate: config.taxRate || 15,
+        taxRate: config.taxRate || 8,
         lowStockThreshold: config.lowStockThreshold || 10,
-        defaultInvoiceType: config.defaultInvoiceType || 'Fiscal'
+        defaultInvoiceType: config.defaultInvoiceType || 'Fiscal',
+        taxRegime: config.taxRegime || 'Simplificado',
+        invoicePrefix: config.invoicePrefix || 'AUR-',
+        resolutionNumber: config.resolutionNumber || '',
+        legalFooter: config.legalFooter || 'Gracias por preferir Aurora OS.'
       });
     }
   }, [config]);
@@ -366,7 +385,7 @@ export default function SettingsPage() {
         </div>
 
         <div className="lg:col-span-3">
-          <Tabs defaultValue="import" className="w-full space-y-10">
+          <Tabs defaultValue="billing" className="w-full space-y-10">
             <TabsList className="bg-slate-100 p-1.5 rounded-[1.5rem] h-14 w-full grid grid-cols-5 border border-slate-100">
               <TabsTrigger value="business" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white">Negocio</TabsTrigger>
               <TabsTrigger value="billing" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white">Impuestos</TabsTrigger>
@@ -379,11 +398,118 @@ export default function SettingsPage() {
                 <CardHeader className="p-0 pb-8"><CardTitle className="text-lg font-black text-slate-900 uppercase">Datos Legales</CardTitle></CardHeader>
                 <CardContent className="p-0 space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-slate-400">Nombre</Label><Input value={formData.businessName} onChange={(e) => setFormData({...formData, businessName: e.target.value})} className="h-12 rounded-xl bg-slate-50 border-none" /></div>
-                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-slate-400">RUC/NIT</Label><Input value={formData.taxId} onChange={(e) => setFormData({...formData, taxId: e.target.value})} className="h-12 rounded-xl bg-slate-50 border-none" /></div>
+                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-slate-400">Nombre del Local</Label><Input value={formData.businessName} onChange={(e) => setFormData({...formData, businessName: e.target.value})} className="h-12 rounded-xl bg-slate-50 border-none" /></div>
+                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-slate-400">Dirección Física</Label><Input value={formData.address} onChange={(e) => setFormData({...formData, address: e.target.value})} className="h-12 rounded-xl bg-slate-50 border-none" /></div>
                   </div>
                 </CardContent>
               </Card>
+            </TabsContent>
+
+            <TabsContent value="billing" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
+              <div className="space-y-8">
+                <Card className="rounded-[2.5rem] border-slate-100 shadow-xl p-8 bg-white">
+                  <CardHeader className="p-0 pb-10 border-b border-slate-50 mb-10">
+                    <div className="flex items-center gap-4">
+                      <div className="h-12 w-12 rounded-2xl bg-emerald-50 flex items-center justify-center border border-emerald-100">
+                        <Scale className="h-6 w-6 text-emerald-600" />
+                      </div>
+                      <div>
+                        <CardTitle className="text-lg font-black uppercase text-slate-900">Configuración Fiscal</CardTitle>
+                        <CardDescription className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Parámetros para cumplimiento legal y DIAN/DGI.</CardDescription>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="p-0 space-y-10">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Identificación Tributaria (NIT/RUC)</Label>
+                        <Input 
+                          placeholder="Ej: 900.123.456-1" 
+                          value={formData.taxId} 
+                          onChange={(e) => setFormData({...formData, taxId: e.target.value})}
+                          className="h-14 rounded-2xl bg-slate-50 border-none px-6 font-bold"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Tasa de Impuesto (%)</Label>
+                        <div className="relative">
+                          <Calculator className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300" />
+                          <Input 
+                            type="number" 
+                            value={formData.taxRate} 
+                            onChange={(e) => setFormData({...formData, taxRate: Number(e.target.value)})}
+                            className="h-14 pl-12 rounded-2xl bg-slate-50 border-none font-black text-primary text-lg"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-6">
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Régimen Tributario</Label>
+                        <Select value={formData.taxRegime} onValueChange={(v) => setFormData({...formData, taxRegime: v})}>
+                          <SelectTrigger className="h-14 rounded-2xl bg-slate-50 border-none px-6 font-bold text-xs uppercase">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent className="rounded-2xl shadow-2xl bg-white border-slate-100">
+                            <SelectItem value="Simplificado" className="text-xs font-bold uppercase py-3">Régimen Simplificado</SelectItem>
+                            <SelectItem value="Comun" className="text-xs font-bold uppercase py-3">Régimen Común</SelectItem>
+                            <SelectItem value="GranContribuyente" className="text-xs font-bold uppercase py-3">Gran Contribuyente</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Prefijo de Facturación</Label>
+                        <div className="relative">
+                          <FileText className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300" />
+                          <Input 
+                            placeholder="Ej: AUR-" 
+                            value={formData.invoicePrefix} 
+                            onChange={(e) => setFormData({...formData, invoicePrefix: e.target.value.toUpperCase()})}
+                            className="h-14 pl-12 rounded-2xl bg-slate-50 border-none font-black uppercase"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2 pt-6">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Número de Resolución DIAN/DGI</Label>
+                      <Input 
+                        placeholder="Ej: Resolución 18760000001 del 2024-01-01" 
+                        value={formData.resolutionNumber} 
+                        onChange={(e) => setFormData({...formData, resolutionNumber: e.target.value})}
+                        className="h-14 rounded-2xl bg-slate-50 border-none px-6 font-bold uppercase"
+                      />
+                    </div>
+
+                    <div className="space-y-2 pt-6">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Pie de Página de Factura (Términos)</Label>
+                      <Textarea 
+                        placeholder="Ej: Gracias por su compra. Propina sugerida 10%..." 
+                        value={formData.legalFooter} 
+                        onChange={(e) => setFormData({...formData, legalFooter: e.target.value})}
+                        className="h-24 rounded-2xl bg-slate-50 border-none p-6 font-bold text-xs uppercase resize-none"
+                      />
+                    </div>
+                  </CardContent>
+                  <CardFooter className="p-0 pt-10 mt-10 border-t border-slate-50">
+                    <div className="bg-slate-900 rounded-2xl p-6 text-white w-full flex items-center justify-between shadow-xl">
+                      <div className="flex items-center gap-4">
+                        <BadgeCheck className="h-6 w-6 text-primary" />
+                        <div>
+                          <p className="text-[10px] font-black uppercase tracking-widest text-primary">Validación Cero Fiscal</p>
+                          <p className="text-[9px] text-slate-400 font-bold italic uppercase leading-relaxed">
+                            "Los cambios en impuestos se aplicarán en tiempo real a todas las terminales POS."
+                          </p>
+                        </div>
+                      </div>
+                      <Button onClick={handleSave} disabled={saving} className="bg-primary hover:bg-primary/90 font-black text-[10px] uppercase tracking-widest px-8 rounded-xl h-12">
+                        {saving ? <Loader2 className="animate-spin" /> : "Actualizar Motor Fiscal"}
+                      </Button>
+                    </div>
+                  </CardFooter>
+                </Card>
+              </div>
             </TabsContent>
 
             <TabsContent value="import" className="space-y-10">
@@ -464,12 +590,6 @@ export default function SettingsPage() {
                     <h4 className="text-xs font-black uppercase flex items-center gap-2"><Receipt className="h-4 w-4 text-primary" /> Ventas y Facturas</h4>
                     <Button variant="destructive" className="w-full h-12 rounded-xl font-black text-[9px] uppercase tracking-widest" onClick={() => clearCollection("invoices", "Facturas")} disabled={!!cleaning}>
                       {cleaning === "invoices" ? <Loader2 className="animate-spin h-4 w-4" /> : "Eliminar Ventas Realizadas"}
-                    </Button>
-                  </Card>
-                  <Card className="p-6 bg-white rounded-3xl border-none shadow-sm space-y-4">
-                    <h4 className="text-xs font-black uppercase flex items-center gap-2"><Bell className="h-4 w-4 text-primary" /> Notificaciones</h4>
-                    <Button variant="destructive" className="w-full h-12 rounded-xl font-black text-[9px] uppercase tracking-widest" onClick={() => clearCollection("notifications", "Notificaciones")} disabled={!!cleaning}>
-                      {cleaning === "notifications" ? <Loader2 className="animate-spin h-4 w-4" /> : "Eliminar Notificaciones"}
                     </Button>
                   </Card>
                   <Card className="p-6 bg-white rounded-3xl border-none shadow-sm space-y-4 col-span-full">
