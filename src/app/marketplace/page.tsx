@@ -13,14 +13,13 @@ import {
   FileText,
   TrendingUp,
   Monitor,
-  Camera,
   Sparkles,
   Clock,
   Mail,
   X,
-  Send,
-  Loader2,
-  CheckCircle2
+  Copy,
+  Check,
+  Info
 } from "lucide-react"
 import { 
   Card, 
@@ -37,14 +36,13 @@ import {
   DialogContent, 
   DialogHeader, 
   DialogTitle, 
-  DialogDescription,
+  DialogDescription, 
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 import { useLanguage } from "@/context/language-context"
 import { useUser, useDoc, useFirestore, useMemoFirebase } from "@/firebase"
-import { doc, collection, addDoc, serverTimestamp } from "firebase/firestore"
+import { doc } from "firebase/firestore"
 import { cn } from "@/lib/utils"
 import { useToast } from "@/hooks/use-toast"
 
@@ -55,9 +53,7 @@ export default function MarketplacePage() {
   const { toast } = useToast()
   
   const [isContactOpen, setIsContactOpen] = useState(false)
-  const [supportMessage, setSupportMessage] = useState("")
-  const [sending, setSending] = useState(false)
-  const [sentSuccess, setSentSuccess] = useState(false)
+  const [copied, setCopied] = useState(false)
 
   const userProfileRef = useMemoFirebase(() => {
     if (!db || !user?.email) return null
@@ -141,44 +137,12 @@ export default function MarketplacePage() {
     }
   ]
 
-  const handleSendToSupport = async () => {
-    if (!db || !supportMessage.trim()) return;
-    
-    setSending(true);
-    try {
-      // Registrar el ticket en Firestore
-      await addDoc(collection(db, "support_requests"), {
-        sender: user?.email,
-        businessId: profile?.businessId || "unknown",
-        assignedVenue: profile?.assignedVenue || "Sede Central",
-        message: supportMessage.trim(),
-        timestamp: serverTimestamp(),
-        status: "PENDING",
-        type: "MARKETPLACE_QUERY"
-      });
-
-      setSentSuccess(true);
-      toast({ 
-        title: "Consulta Despachada", 
-        description: "Cero ha enviado tu mensaje al equipo técnico." 
-      });
-      setSupportMessage("");
-    } catch (error) {
-      console.error(error);
-      toast({ 
-        variant: "destructive", 
-        title: "Falla en Protocolo", 
-        description: "No se pudo sincronizar el despacho." 
-      });
-    } finally {
-      setSending(false);
-    }
-  };
-
-  const closeDialog = () => {
-    setIsContactOpen(false);
-    setTimeout(() => setSentSuccess(false), 500);
-  };
+  const copyEmail = () => {
+    navigator.clipboard.writeText("umbralcero7@gmail.com")
+    setCopied(true)
+    toast({ title: "Copiado", description: "Correo copiado al portapapeles." })
+    setTimeout(() => setCopied(false), 2000)
+  }
 
   if (!isAdmin) {
     return (
@@ -263,14 +227,14 @@ export default function MarketplacePage() {
           <div className="space-y-4">
             <h3 className="text-2xl font-black uppercase tracking-tighter text-white">¿Necesitas una integración a medida?</h3>
             <p className="text-sm text-slate-400 font-bold italic max-w-xl uppercase tracking-widest">
-              Cero puede contactar al equipo de ingeniería para desarrollar módulos específicos para tus flujos.
+              Obtén soporte directo del equipo de ingeniería para desarrollar módulos específicos para tus flujos.
             </p>
           </div>
           
           <Dialog open={isContactOpen} onOpenChange={setIsContactOpen}>
             <DialogTrigger asChild>
               <Button className="bg-primary hover:bg-primary/90 text-white font-black text-[10px] uppercase tracking-widest h-16 px-10 rounded-2xl shadow-2xl flex gap-3 transition-all active:scale-95 border-none">
-                <Mail className="h-5 w-5" /> Enviar Mensaje a Soporte
+                <Mail className="h-5 w-5" /> Ver Canal de Soporte
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-md rounded-[2.5rem] p-0 overflow-hidden bg-white border-none shadow-2xl">
@@ -280,59 +244,43 @@ export default function MarketplacePage() {
                     <Bot className="h-6 w-6 text-primary" />
                   </div>
                   <div>
-                    <DialogTitle className="text-xl font-black uppercase tracking-tighter">Canal de Ingeniería</DialogTitle>
-                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Despacho directo al núcleo central.</p>
+                    <DialogTitle className="text-xl font-black uppercase tracking-tighter">Asistencia Aurora</DialogTitle>
+                    <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Canal de Ingeniería Directo</p>
                   </div>
                 </div>
-                <button onClick={closeDialog} className="text-white/50 hover:text-white transition-colors"><X className="h-6 w-6" /></button>
+                <button onClick={() => setIsContactOpen(false)} className="text-white/50 hover:text-white transition-colors"><X className="h-6 w-6" /></button>
               </div>
 
-              {!sentSuccess ? (
-                <div className="p-10 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                  <div className="bg-slate-50 p-6 rounded-3xl border border-slate-100">
-                    <p className="text-[11px] font-black italic text-slate-500 leading-relaxed uppercase">
-                      "Soy Cero. Escribe tu solicitud o la extensión que necesitas. Yo me encargaré de enviarla al equipo técnico de Umbral Cero de inmediato."
-                    </p>
+              <div className="p-10 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                <div className="bg-slate-50 p-6 rounded-3xl border border-slate-100 flex gap-4 items-start">
+                  <Info className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+                  <p className="text-[11px] font-black italic text-slate-500 leading-relaxed uppercase">
+                    "Soy Cero. He calibrado el acceso directo. Copia el correo oficial de Umbral Cero para enviarnos tus requerimientos técnicos o de integración."
+                  </p>
+                </div>
+                
+                <div className="space-y-4">
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Correo de Soporte Oficial</Label>
+                  <div className="flex gap-2">
+                    <div className="flex-1 h-14 rounded-2xl bg-slate-50 border border-slate-100 flex items-center px-6 font-black text-slate-900 text-sm overflow-hidden truncate">
+                      umbralcero7@gmail.com
+                    </div>
+                    <Button 
+                      onClick={copyEmail}
+                      className={cn(
+                        "h-14 w-14 rounded-2xl transition-all active:scale-90 shrink-0",
+                        copied ? "bg-emerald-500 hover:bg-emerald-600" : "bg-primary hover:bg-primary/90"
+                      )}
+                    >
+                      {copied ? <Check className="h-5 w-5 text-white" /> : <Copy className="h-5 w-5 text-white" />}
+                    </Button>
                   </div>
-                  
-                  <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Tu Mensaje</Label>
-                    <Textarea 
-                      placeholder="Ej: Necesito integrar un módulo de reservaciones para mi sede..."
-                      className="h-40 rounded-2xl bg-slate-50 border-none p-6 font-bold text-xs uppercase resize-none focus:ring-2 focus:ring-primary/20"
-                      value={supportMessage}
-                      onChange={(e) => setSupportMessage(e.target.value)}
-                    />
-                  </div>
+                </div>
 
-                  <Button 
-                    className="w-full h-16 bg-primary hover:bg-primary/90 text-white rounded-2xl font-black text-[10px] uppercase tracking-[0.2em] shadow-xl shadow-primary/20 flex gap-3 transition-all active:scale-95"
-                    onClick={handleSendToSupport}
-                    disabled={sending || !supportMessage.trim()}
-                  >
-                    {sending ? <Loader2 className="h-5 w-5 animate-spin" /> : <><Send className="h-5 w-5" /> Despachar por Cero</>}
-                  </Button>
+                <div className="p-6 border-t border-slate-50 text-center">
+                  <p className="text-[9px] font-black text-slate-300 uppercase tracking-[0.2em]">Soberanía Tecnológica por Umbral Cero</p>
                 </div>
-              ) : (
-                <div className="p-16 text-center space-y-8 animate-in zoom-in-95 duration-500">
-                  <div className="h-24 w-24 bg-emerald-500 text-white rounded-full mx-auto flex items-center justify-center shadow-2xl">
-                    <CheckCircle2 className="h-12 w-12" />
-                  </div>
-                  <div className="space-y-3">
-                    <h4 className="text-xl font-black uppercase tracking-tighter text-slate-900">Mensaje Entregado</h4>
-                    <p className="text-[11px] font-bold text-slate-400 uppercase italic leading-relaxed px-4">
-                      "He vinculado tu requerimiento con el núcleo de Umbral Cero. Recibirás respuesta directamente en tu correo corporativo."
-                    </p>
-                  </div>
-                  <Button 
-                    variant="outline" 
-                    className="w-full h-14 rounded-2xl font-black text-[10px] uppercase tracking-widest border-slate-100"
-                    onClick={closeDialog}
-                  >
-                    Entendido
-                  </Button>
-                </div>
-              )}
+              </div>
             </DialogContent>
           </Dialog>
         </div>
