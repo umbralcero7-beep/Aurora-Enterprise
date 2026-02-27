@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { SidebarProvider } from "@/components/ui/sidebar";
+import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { LanguageProvider } from "@/context/language-context";
 import { FirebaseClientProvider } from "@/firebase/client-provider";
@@ -9,7 +9,8 @@ import { Toaster } from "@/components/ui/toaster";
 import { useUser, useDoc, useFirestore, useMemoFirebase } from "@/firebase";
 import { usePathname, useRouter } from "next/navigation";
 import { doc } from "firebase/firestore";
-import { WifiOff, Loader2 } from "lucide-react";
+import { WifiOff, Loader2, Menu, UserCircle } from "lucide-react";
+import { Logo } from '@/components/ui/logo';
 
 function AuthWrapper({ children }: { children: React.ReactNode }) {
   const { user, isUserLoading } = useUser();
@@ -34,7 +35,6 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
   }, []);
 
   const emailLower = user?.email?.toLowerCase();
-  // Support/SuperUser identified by email
   const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
 
   const userProfileRef = useMemoFirebase(() => {
@@ -52,7 +52,6 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (isMounted && user && pathname === '/') {
-      // Logic for SuperUser or standard user landing
       if (isSuperUser) {
         router.push('/reports');
         return;
@@ -77,7 +76,6 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
 
   if (!isMounted) return null;
 
-  // Global loading state: SuperUser bypasses profile loading for initial access
   if (isUserLoading || (user && !isSuperUser && isProfileLoading && !profile)) {
     return (
       <div className="h-svh w-full flex flex-col items-center justify-center gap-6 bg-white overflow-hidden">
@@ -101,15 +99,28 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-svh w-full bg-slate-50/30 overflow-hidden">
         <AppSidebar />
         <main className="flex-1 overflow-x-hidden overflow-y-auto relative flex flex-col">
+          {/* Mobile Header */}
+          <div className="lg:hidden flex items-center justify-between px-6 h-16 bg-white border-b border-slate-100 shrink-0 z-40 sticky top-0">
+            <div className="flex items-center gap-4">
+              <SidebarTrigger className="h-10 w-10 bg-slate-50 rounded-xl flex items-center justify-center">
+                <Menu className="h-5 w-5 text-slate-600" />
+              </SidebarTrigger>
+              <Logo iconOnly className="scale-75" />
+            </div>
+            <button onClick={() => router.push('/settings/profile')} className="h-10 w-10 bg-slate-50 rounded-xl flex items-center justify-center">
+              <UserCircle className="h-5 w-5 text-slate-400" />
+            </button>
+          </div>
+
           {!isOnline && (
-            <div className="bg-orange-500 text-white px-4 md:px-10 py-3 flex items-center justify-between animate-in slide-in-from-top duration-500 sticky top-0 z-50 shadow-lg">
+            <div className="bg-orange-500 text-white px-4 md:px-10 py-3 flex items-center justify-between animate-in slide-in-from-top duration-500 sticky top-16 lg:top-0 z-50 shadow-lg">
               <div className="flex items-center gap-4">
                 <WifiOff className="h-4 w-4 md:h-5 md:w-5 animate-pulse" />
                 <span className="text-[8px] md:text-[10px] font-black uppercase tracking-[0.2em]">Modo Offline Activo • Resguardo Local</span>
               </div>
             </div>
           )}
-          <div className="flex-1 w-full max-w-[1600px] mx-auto">
+          <div className="flex-1 w-full max-w-[1600px] mx-auto p-0 md:p-0">
             {children}
           </div>
         </main>

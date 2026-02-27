@@ -66,6 +66,7 @@
     font-family: var(--font-roboto), sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
   }
 }
 
@@ -89,4 +90,9 @@
   background: rgba(255, 255, 255, 0.7);
   backdrop-filter: blur(10px);
   border: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+/* Fix for mobile height issues */
+.h-svh {
+  height: 100svh;
 }

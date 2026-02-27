@@ -316,7 +316,7 @@ export default function POSPage() {
             <p className="font-black text-primary uppercase text-[10px] tracking-widest">Sincronizando Carta...</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6 pb-24">
+          <div className="grid grid-cols-2 xs:grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6 pb-24">
             {filteredMenu.map(item => (
               <Card 
                 key={item.id} 
@@ -329,17 +329,12 @@ export default function POSPage() {
                 <div className="aspect-[4/3] relative overflow-hidden">
                   <img src={item.imageUrl || `https://picsum.photos/seed/${item.id}/400/300`} alt={item.name} className="object-cover w-full h-full group-hover:scale-110 transition-transform duration-700" />
                   <div className="absolute top-3 right-3 flex flex-col gap-2 items-end">
-                    <Badge className="bg-white text-primary font-black px-4 py-1.5 shadow-xl border-none rounded-full text-xs">{formatCurrencyDetailed(item.price)}</Badge>
-                    {role === 'SUPPORT' && (
-                      <Badge variant="outline" className="bg-slate-900/80 text-white border-none font-black text-[7px] uppercase px-2 py-0.5">
-                        {item.assignedVenue || 'Sede Central'}
-                      </Badge>
-                    )}
+                    <Badge className="bg-white text-primary font-black px-3 py-1 md:px-4 md:py-1.5 shadow-xl border-none rounded-full text-[10px] md:text-xs">{formatCurrencyDetailed(item.price)}</Badge>
                   </div>
                 </div>
-                <CardContent className="p-4 md:p-6 bg-white">
-                  <p className="font-black text-sm text-slate-900 uppercase tracking-tight line-clamp-1">{item.name}</p>
-                  <p className="text-[9px] uppercase tracking-widest text-slate-400 font-black mt-2">{item.category}</p>
+                <CardContent className="p-3 md:p-6 bg-white">
+                  <p className="font-black text-xs md:text-sm text-slate-900 uppercase tracking-tight line-clamp-1">{item.name}</p>
+                  <p className="text-[8px] md:text-[9px] uppercase tracking-widest text-slate-400 font-black mt-1 md:mt-2">{item.category}</p>
                 </CardContent>
               </Card>
             ))}
@@ -350,11 +345,11 @@ export default function POSPage() {
   )
 
   return (
-    <div className="flex flex-col lg:flex-row h-svh lg:h-[calc(100vh-64px)] bg-white font-body overflow-hidden">
+    <div className="flex flex-col lg:flex-row h-auto lg:h-[calc(100vh-64px)] bg-white font-body overflow-hidden">
       <div className="flex-1 p-4 md:p-8 flex flex-col gap-6 overflow-hidden">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full h-full flex flex-col">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-6">
-            <div className="shrink-0">
+            <div className="shrink-0 hidden md:block">
               <h1 className="text-xl md:text-2xl font-black tracking-tighter text-slate-900 uppercase flex items-center gap-3">
                 <ClipboardList className="h-6 w-6 md:h-7 md:w-7 text-primary" />
                 {activeTab === 'menu' ? 'Comandas V3.0' : 'Caja V3.0'}
@@ -415,7 +410,6 @@ export default function POSPage() {
                               <p className="text-[9px] font-bold text-slate-400 uppercase">
                                 {order.waiterName || 'Staff'} • {order.items.length} Platos
                               </p>
-                              {role === 'SUPPORT' && <Badge variant="outline" className="text-[7px] mt-1 uppercase border-slate-200">{order.assignedVenue}</Badge>}
                             </div>
                             <div className="text-right">
                               <p className="text-lg font-black text-primary">{formatCurrencyDetailed(order.total)}</p>
@@ -441,7 +435,7 @@ export default function POSPage() {
         </Tabs>
       </div>
 
-      <Card className="w-full lg:w-[400px] xl:w-[480px] rounded-none border-y-0 border-x-0 lg:border-l-slate-100 flex flex-col shadow-2xl bg-white h-auto max-h-[50vh] lg:max-h-full lg:h-full z-10">
+      <Card className="w-full lg:w-[400px] xl:w-[480px] rounded-none border-y-0 border-x-0 lg:border-l-slate-100 flex flex-col shadow-2xl bg-white h-auto max-h-[60vh] lg:max-h-full lg:h-full z-10 shrink-0">
         <CardHeader className="border-b bg-slate-50/50 py-4 md:py-6 px-6 md:px-10 shrink-0">
           <CardTitle className="flex items-center gap-3 text-lg md:text-2xl font-black text-slate-900 uppercase tracking-tighter">
             {activeTab === 'menu' ? <ShoppingCart className="h-5 w-5 md:h-6 md:w-6 text-primary" /> : <Receipt className="h-5 w-5 md:h-6 md:w-6 text-primary" />}
