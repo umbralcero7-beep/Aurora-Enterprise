@@ -8,14 +8,12 @@ import {
   Zap, 
   ShieldCheck, 
   Lock,
-  Smartphone,
   Bot,
   FileText,
   TrendingUp,
   Monitor,
   Camera,
   Sparkles,
-  Timer,
   Clock,
   Mail,
   X,
@@ -38,7 +36,6 @@ import {
   DialogTitle, 
   DialogDescription,
   DialogTrigger,
-  DialogFooter
 } from "@/components/ui/dialog"
 import { useLanguage } from "@/context/language-context"
 import { useUser, useDoc, useFirestore, useMemoFirebase } from "@/firebase"

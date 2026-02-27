@@ -23,9 +23,7 @@ import {
 } from '@/components/ui/tabs';
 import { 
   Settings, 
-  Store, 
   Calculator, 
-  PackageSearch, 
   ShieldCheck,
   Save,
   Loader2,
@@ -35,18 +33,12 @@ import {
   FileSpreadsheet,
   BrainCircuit,
   CheckCircle2,
-  Table as TableIcon,
   Download,
   Info,
   Package,
   Zap,
-  ZapOff,
-  Trash2,
-  AlertTriangle,
   Database,
   Receipt,
-  Bell,
-  ArrowRight,
   Utensils,
   FileDown,
   Scale,
@@ -73,7 +65,6 @@ import * as XLSX from 'xlsx';
 import { analyzeExcelData } from "@/ai/flows/excel-analysis-flow";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 export default function SettingsPage() {
   const { t } = useLanguage();
