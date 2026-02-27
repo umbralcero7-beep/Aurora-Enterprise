@@ -3,7 +3,6 @@
 import { useState } from "react"
 import { 
   Search, 
-  Trash2, 
   Loader2,
   ArrowRightLeft,
   Receipt,
@@ -12,7 +11,9 @@ import {
   Smartphone,
   CheckCircle2,
   ShoppingCart,
-  X
+  X,
+  User,
+  LayoutGrid
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -47,6 +48,7 @@ export default function POSPage() {
   const [paymentMethod, setPaymentMethod] = useState<'Efectivo' | 'Datafono' | 'Nequi'>('Efectivo')
   const [isFinishing, setIsFinishing] = useState(false)
   const [searchTerm, setSearchTerm] = useState("")
+  const [showCheckoutMobile, setShowCheckoutMobile] = useState(false)
 
   const userProfileRef = useMemoFirebase(() => {
     if (!db || !user?.email) return null;
@@ -77,6 +79,9 @@ export default function POSPage() {
   const selectOrder = (order: any) => {
     setSelectedOrder(order)
     setCart(order.items)
+    if (window.innerWidth < 1024) {
+      setShowCheckoutMobile(true)
+    }
   }
 
   const handleFinalizeInvoice = async () => {
@@ -86,11 +91,11 @@ export default function POSPage() {
     }
     setIsFinishing(true)
     try {
-      const totalAmount = cart.reduce((acc, i) => acc + (i.price * i.quantity), 0) * 1.15
+      const totalAmount = selectedOrder.total
       
       await addDoc(collection(db, "invoices"), {
-        orderId: selectedOrder?.id || "DIRECT_SALE",
-        tableNumber: selectedOrder?.tableNumber || "VENTA",
+        orderId: selectedOrder.id,
+        tableNumber: selectedOrder.tableNumber,
         customerName: "Consumidor Final",
         items: cart,
         total: totalAmount,
@@ -102,13 +107,12 @@ export default function POSPage() {
         cashierEmail: user?.email
       })
       
-      if (selectedOrder?.id) {
-        await updateDoc(doc(db, "orders", selectedOrder.id), { status: "Closed" })
-      }
+      await updateDoc(doc(db, "orders", selectedOrder.id), { status: "Closed" })
 
-      toast({ title: "Venta Finalizada", description: `Cobro de Mesa ${selectedOrder?.tableNumber} exitoso.` })
+      toast({ title: "¡Venta Exitosa!", description: `Mesa ${selectedOrder.tableNumber} procesada.` })
       setCart([])
       setSelectedOrder(null)
+      setShowCheckoutMobile(false)
     } catch (error) {
       console.error(error)
     } finally {
@@ -117,57 +121,71 @@ export default function POSPage() {
   }
 
   return (
-    <div className="flex flex-col lg:grid lg:grid-cols-12 h-screen lg:h-[calc(100vh-64px)] bg-white font-body overflow-hidden">
-      {/* Orders List */}
-      <div className="lg:col-span-8 p-4 md:p-8 flex flex-col gap-6 overflow-hidden">
-        <div>
-          <h1 className="text-xl md:text-2xl font-black tracking-tighter text-slate-900 uppercase flex items-center gap-3">
-            <ArrowRightLeft className="h-6 w-6 text-primary" />
-            Control de Cobros (Caja)
-          </h1>
-          <p className="text-[9px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">{effectiveVenueName}</p>
+    <div className="flex flex-col lg:grid lg:grid-cols-12 h-[calc(100vh-64px)] lg:h-screen bg-white font-body overflow-hidden">
+      
+      {/* SECCION DE MESAS ACTIVAS */}
+      <div className={cn(
+        "lg:col-span-8 flex flex-col h-full transition-all duration-500 overflow-hidden",
+        showCheckoutMobile ? "hidden lg:flex" : "flex"
+      )}>
+        <div className="p-4 md:p-8 space-y-6">
+          <div>
+            <h1 className="text-xl md:text-2xl font-black text-slate-900 uppercase flex items-center gap-3">
+              <ArrowRightLeft className="h-6 w-6 text-primary" />
+              Caja / Cobros
+            </h1>
+            <p className="text-[9px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">{effectiveVenueName}</p>
+          </div>
+
+          <div className="relative">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-300" />
+            <Input 
+              placeholder="Buscar mesa o mesero..." 
+              className="pl-12 h-14 rounded-2xl bg-slate-50 border-none font-bold text-base"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
         </div>
 
-        <div className="relative shrink-0">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-          <Input 
-            placeholder="Buscar mesa para cobrar..." 
-            className="pl-12 h-12 md:h-14 rounded-2xl bg-slate-50 border-none shadow-none text-sm font-bold"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
-
-        <ScrollArea className="flex-1 no-scrollbar">
+        <ScrollArea className="flex-1 px-4 md:px-8">
           {isLoading ? (
-            <div className="flex flex-col items-center justify-center py-20"><Loader2 className="h-10 w-10 animate-spin text-primary" /></div>
+            <div className="flex justify-center py-20"><Loader2 className="h-10 w-10 animate-spin text-primary" /></div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6 pb-10">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6 pb-24">
               {filteredOrders.length === 0 ? (
-                <div className="col-span-full py-20 text-center opacity-30 font-black uppercase text-xs border-4 border-dashed rounded-[2rem]">Sin mesas para cobrar</div>
+                <div className="col-span-full py-32 text-center opacity-20 border-4 border-dashed rounded-[2.5rem]">
+                  <LayoutGrid className="h-16 w-16 mx-auto mb-4" />
+                  <p className="font-black uppercase text-xs tracking-widest">Sin mesas activas</p>
+                </div>
               ) : (
                 filteredOrders.map(order => (
                   <Card 
                     key={order.id} 
                     className={cn(
-                      "rounded-[2rem] border-slate-100 hover:shadow-2xl transition-all cursor-pointer overflow-hidden",
+                      "rounded-[2rem] border-slate-100 hover:shadow-2xl transition-all cursor-pointer overflow-hidden active:scale-95",
                       selectedOrder?.id === order.id ? "ring-4 ring-primary/20 border-primary/20" : "shadow-lg"
                     )}
                     onClick={() => selectOrder(order)}
                   >
-                    <CardHeader className="bg-slate-50/50 p-6 border-b border-slate-100">
+                    <CardHeader className="bg-slate-50/50 p-6 border-b">
                       <div className="flex justify-between items-start">
-                        <CardTitle className="text-xl font-black uppercase tracking-tighter">Mesa #{order.tableNumber}</CardTitle>
-                        <Badge className={cn("rounded-full font-black text-[8px] uppercase", order.status === 'Ready' ? "bg-emerald-500" : "bg-primary")}>
+                        <CardTitle className="text-xl font-black uppercase tracking-tighter">Mesa {order.tableNumber}</CardTitle>
+                        <Badge className={cn("rounded-full font-black text-[8px] uppercase px-3 py-1", 
+                          order.status === 'Ready' ? "bg-emerald-500 text-white" : "bg-primary text-white"
+                        )}>
                           {order.status === 'Ready' ? 'LISTA' : 'EN CURSO'}
                         </Badge>
                       </div>
-                      <p className="text-[9px] font-bold text-slate-400 uppercase mt-1">Mesero: {order.waiterName}</p>
+                      <div className="flex items-center gap-2 mt-2">
+                        <User className="h-3 w-3 text-slate-300" />
+                        <span className="text-[9px] font-black text-slate-400 uppercase">{order.waiterName}</span>
+                      </div>
                     </CardHeader>
                     <CardContent className="p-6">
                       <div className="flex justify-between items-end">
-                        <span className="text-[9px] font-black uppercase text-slate-400">Total a pagar</span>
-                        <p className="text-xl font-black text-primary tracking-tighter">{formatCurrencyDetailed(order.total)}</p>
+                        <span className="text-[9px] font-black uppercase text-slate-400">Total</span>
+                        <p className="text-2xl font-black text-primary tracking-tighter">{formatCurrencyDetailed(order.total)}</p>
                       </div>
                     </CardContent>
                   </Card>
@@ -178,43 +196,45 @@ export default function POSPage() {
         </ScrollArea>
       </div>
 
-      {/* Checkout Sidebar */}
-      <Card className="lg:col-span-4 rounded-none border-y-0 border-x-0 lg:border-l-slate-100 flex flex-col shadow-2xl bg-white h-auto max-h-[50vh] lg:max-h-full lg:h-full z-10 shrink-0">
-        <CardHeader className="border-b bg-slate-50/50 py-4 px-6 md:px-10 shrink-0">
+      {/* SECCION DE CHECKOUT (DERECHA / FULL MOBILE) */}
+      <Card className={cn(
+        "lg:col-span-4 rounded-none border-none lg:border-l flex flex-col shadow-2xl bg-white transition-all duration-500 z-30",
+        showCheckoutMobile ? "fixed inset-0 h-full w-full" : "hidden lg:flex"
+      )}>
+        <CardHeader className="bg-slate-900 text-white p-6 shrink-0">
           <div className="flex justify-between items-center">
-            <CardTitle className="flex items-center gap-3 text-lg md:text-2xl font-black text-slate-900 uppercase">
-              <Receipt className="h-5 w-5 text-primary" />
-              Checkout
-            </CardTitle>
-            {selectedOrder && (
-              <Badge className="bg-primary text-white font-black px-4 py-1.5 rounded-full uppercase text-[10px]">Mesa {selectedOrder.tableNumber}</Badge>
-            )}
+            <div className="flex items-center gap-3">
+              <Receipt className="h-6 w-6 text-primary" />
+              <CardTitle className="text-xl font-black uppercase tracking-tighter">Cerrar Mesa {selectedOrder?.tableNumber || '?'}</CardTitle>
+            </div>
+            <Button variant="ghost" className="lg:hidden text-white" onClick={() => setShowCheckoutMobile(false)}>
+              <X className="h-6 w-6" />
+            </Button>
           </div>
         </CardHeader>
-        <CardContent className="flex-1 p-0 overflow-hidden flex flex-col min-h-0">
+
+        <CardContent className="flex-1 p-0 overflow-hidden flex flex-col bg-slate-50/30">
           <ScrollArea className="flex-1">
             {!selectedOrder ? (
-              <div className="py-12 md:py-24 text-center px-10">
-                <ShoppingCart className="h-12 w-12 mx-auto mb-4 text-slate-100" />
-                <p className="text-[10px] font-black uppercase text-slate-300">Selecciona una mesa para cobrar</p>
+              <div className="py-24 text-center px-10 opacity-20">
+                <ShoppingCart className="h-16 w-16 mx-auto mb-4" />
+                <p className="font-black uppercase text-xs tracking-widest">Selecciona una mesa</p>
               </div>
             ) : (
-              <div className="p-0">
-                <div className="divide-y divide-slate-50">
-                  {cart.map(item => (
-                    <div key={item.id} className="p-4 md:p-6 flex justify-between items-center">
-                      <div>
-                        <p className="font-black text-xs text-slate-900 uppercase">{item.name}</p>
-                        <p className="text-[9px] text-slate-400 font-bold uppercase">Cant: {item.quantity}</p>
-                      </div>
-                      <p className="font-black text-slate-900 text-sm">{formatCurrencyDetailed(item.price * item.quantity)}</p>
+              <div className="divide-y divide-slate-100">
+                {cart.map(item => (
+                  <div key={item.id} className="p-6 bg-white flex justify-between items-center">
+                    <div>
+                      <p className="font-black text-xs text-slate-900 uppercase">{item.name}</p>
+                      <p className="text-[9px] text-slate-400 font-bold uppercase">Cantidad: {item.quantity}</p>
                     </div>
-                  ))}
-                </div>
+                    <p className="font-black text-slate-900 text-base">{formatCurrencyDetailed(item.price * item.quantity)}</p>
+                  </div>
+                ))}
                 
-                <div className="p-6 md:p-10 space-y-6 bg-slate-50/50 border-t">
+                <div className="p-8 space-y-6">
                   <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Método de Pago</p>
-                  <div className="grid grid-cols-3 gap-3">
+                  <div className="grid grid-cols-3 gap-4">
                     {[
                       { id: 'Efectivo', icon: Banknote },
                       { id: 'Datafono', icon: CreditCard },
@@ -223,13 +243,13 @@ export default function POSPage() {
                       <button 
                         key={m.id} 
                         className={cn(
-                          "flex flex-col items-center justify-center h-20 rounded-2xl gap-2 border transition-all",
-                          paymentMethod === m.id ? "bg-primary text-white border-primary shadow-lg" : "bg-white text-slate-400 border-slate-100 hover:bg-slate-50"
+                          "flex flex-col items-center justify-center h-24 rounded-3xl gap-3 border-2 transition-all active:scale-90",
+                          paymentMethod === m.id ? "bg-primary text-white border-primary shadow-xl" : "bg-white text-slate-400 border-slate-100 hover:bg-slate-50"
                         )}
                         onClick={() => setPaymentMethod(m.id as any)}
                       >
-                        <m.icon className="h-5 w-5" />
-                        <span className="font-black text-[8px] uppercase">{m.id}</span>
+                        <m.icon className="h-6 w-6" />
+                        <span className="font-black text-[9px] uppercase tracking-tighter">{m.id}</span>
                       </button>
                     ))}
                   </div>
@@ -238,17 +258,18 @@ export default function POSPage() {
             )}
           </ScrollArea>
         </CardContent>
-        <CardFooter className="border-t p-6 md:p-10 bg-slate-50/50 flex flex-col gap-6 shrink-0">
-          <div className="w-full flex justify-between text-2xl md:text-4xl font-black text-primary pt-4 border-t-4 border-primary/10 tracking-tighter">
-            <span className="text-[10px] mt-1 uppercase opacity-50">Total</span>
-            <span>{formatCurrencyDetailed(selectedOrder ? selectedOrder.total : 0)}</span>
+
+        <CardFooter className="p-6 md:p-10 bg-white border-t flex flex-col gap-6 shrink-0">
+          <div className="w-full flex justify-between items-end border-b pb-6">
+            <span className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1">Subtotal + Impuestos</span>
+            <span className="text-4xl font-black text-primary tracking-tighter">{formatCurrencyDetailed(selectedOrder ? selectedOrder.total : 0)}</span>
           </div>
           <Button 
-            className="w-full h-14 md:h-20 bg-emerald-500 hover:bg-emerald-600 rounded-2xl font-black uppercase text-xs tracking-widest shadow-2xl transition-all active:scale-95" 
-            disabled={!selectedOrder || isFinishing} 
+            className="w-full h-20 bg-emerald-500 hover:bg-emerald-600 text-white rounded-[1.8rem] font-black text-sm uppercase tracking-[0.2em] shadow-2xl shadow-emerald-500/20 transition-all active:scale-95 flex gap-4"
+            disabled={!selectedOrder || isFinishing}
             onClick={handleFinalizeInvoice}
           >
-            {isFinishing ? <Loader2 className="animate-spin h-6 w-6" /> : <><CheckCircle2 className="mr-3 h-6 w-6" /> Procesar Cobro</>}
+            {isFinishing ? <Loader2 className="animate-spin h-8 w-8" /> : <><CheckCircle2 className="h-8 w-8" /> Confirmar Pago</>}
           </Button>
         </CardFooter>
       </Card>

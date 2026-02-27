@@ -237,16 +237,16 @@ export function AppSidebar() {
                     asChild 
                     tooltip={item.title}
                     isActive={isActive}
-                    className="data-[active=true]:bg-primary/5 data-[active=true]:text-primary font-bold h-10 md:h-12 rounded-xl md:rounded-2xl transition-all relative"
+                    className="data-[active=true]:bg-primary/5 data-[active=true]:text-primary font-bold h-12 md:h-14 rounded-xl md:rounded-2xl transition-all relative"
                   >
                     <Link href={item.url} className="flex items-center gap-3 md:gap-4 px-3 md:px-4">
                       <div className="relative">
-                        <item.icon className={isActive ? "text-primary stroke-[2.5px] h-4 w-4 md:h-5 md:w-5" : "text-slate-400 stroke-[2px] h-4 w-4 md:h-5 md:w-5"} />
+                        <item.icon className={isActive ? "text-primary stroke-[2.5px] h-5 w-5 md:h-6 md:w-6" : "text-slate-400 stroke-[2px] h-5 w-5 md:h-6 md:w-6"} />
                         {item.alert && (
                           <span className="absolute -top-1 -right-1 h-2 w-2 bg-destructive rounded-full animate-pulse" />
                         )}
                       </div>
-                      <span className="text-[10px] md:text-xs uppercase tracking-widest font-bold group-data-[collapsible=icon]:hidden">{item.title}</span>
+                      <span className="text-[11px] md:text-xs uppercase tracking-widest font-black group-data-[collapsible=icon]:hidden">{item.title}</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -272,15 +272,15 @@ export function AppSidebar() {
 
         <SidebarMenu>
           <SidebarMenuItem>
-            <div className="flex items-center gap-3 p-2 bg-white rounded-xl md:rounded-2xl border border-slate-100 shadow-sm group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:border-none group-data-[collapsible=icon]:shadow-none">
-              <Avatar className="h-8 w-8 md:h-10 md:w-10 border-2 border-white shadow-sm ring-1 ring-slate-100">
+            <div className="flex items-center gap-3 p-3 bg-white rounded-2xl border border-slate-100 shadow-sm group-data-[collapsible=icon]:p-0 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:border-none group-data-[collapsible=icon]:shadow-none">
+              <Avatar className="h-10 w-10 md:h-12 md:w-12 border-2 border-white shadow-sm ring-1 ring-slate-100">
                 <AvatarFallback className={cn("text-white text-[10px] md:text-xs font-black uppercase", isSupport ? 'bg-secondary' : 'bg-primary')}>
                   {user?.displayName?.charAt(0).toUpperCase() || 'U'}
                 </AvatarFallback>
               </Avatar>
               <div className="flex flex-col overflow-hidden group-data-[collapsible=icon]:hidden">
-                <span className="text-[10px] md:text-xs font-bold truncate text-slate-900 uppercase tracking-tighter">{user?.displayName || "Usuario"}</span>
-                <Badge variant="outline" className="text-[6px] md:text-[7px] font-black uppercase px-1 md:px-2 py-0 h-3 md:h-4 border-slate-200 text-slate-400 w-fit">
+                <span className="text-[11px] md:text-xs font-black truncate text-slate-900 uppercase tracking-tighter">{user?.displayName || "Usuario"}</span>
+                <Badge variant="outline" className="text-[7px] md:text-[8px] font-black uppercase px-1 md:px-2 py-0 h-4 border-slate-200 text-slate-400 w-fit">
                   {role}
                 </Badge>
               </div>
@@ -289,21 +289,21 @@ export function AppSidebar() {
           <SidebarMenuItem className="mt-2 md:mt-4">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <SidebarMenuButton tooltip="Idioma" className="font-black text-[9px] md:text-[10px] uppercase tracking-widest text-slate-500 hover:bg-white h-9 md:h-10">
-                  <Languages className="h-4 w-4" />
-                  <span className="font-bold group-data-[collapsible=icon]:hidden">{language === 'en' ? 'EN' : 'ES'}</span>
+                <SidebarMenuButton tooltip="Idioma" className="font-black text-[10px] uppercase tracking-widest text-slate-500 hover:bg-white h-10 md:h-12">
+                  <Languages className="h-5 w-5" />
+                  <span className="font-black group-data-[collapsible=icon]:hidden">{language === 'en' ? 'EN' : 'ES'}</span>
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-40 rounded-xl shadow-2xl border-slate-100 p-1 bg-white">
-                <DropdownMenuItem onClick={() => setLanguage('en')} className="font-bold text-[10px] md:text-xs rounded-lg py-2 cursor-pointer">English</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setLanguage('es')} className="font-bold text-[10px] md:text-xs rounded-lg py-2 cursor-pointer">Español</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setLanguage('en')} className="font-bold text-xs rounded-lg py-2 cursor-pointer">English</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setLanguage('es')} className="font-bold text-xs rounded-lg py-2 cursor-pointer">Español</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <SidebarMenuButton tooltip="Salir" onClick={handleLogout} className="text-slate-400 hover:bg-destructive/5 hover:text-destructive font-black text-[9px] md:text-[10px] uppercase tracking-widest transition-colors h-9 md:h-10">
-              <LogOut className="h-4 w-4" />
-              <span className="font-bold group-data-[collapsible=icon]:hidden">Cerrar Sesión</span>
+            <SidebarMenuButton tooltip="Salir" onClick={handleLogout} className="text-slate-400 hover:bg-destructive/5 hover:text-destructive font-black text-[10px] uppercase tracking-widest transition-colors h-10 md:h-12">
+              <LogOut className="h-5 w-5" />
+              <span className="font-black group-data-[collapsible=icon]:hidden">Cerrar Sesión</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

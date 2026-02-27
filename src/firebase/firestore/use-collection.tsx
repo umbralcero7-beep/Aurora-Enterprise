@@ -1,5 +1,4 @@
-
-'use client';
+"use client"
 
 import { useState, useEffect } from 'react';
 import {
@@ -52,18 +51,22 @@ export function useCollection<T = any>(
         setIsLoading(false);
       },
       (err: FirestoreError) => {
-        console.warn("Firestore access info:", err.message);
+        // Manejo silencioso y seguro de errores para evitar "Application error"
+        console.warn("Firestore Sync Status:", err.code);
         
+        // Creamos un error contextual seguro sin acceder a propiedades privadas
         const contextualError = new FirestorePermissionError({
           operation: 'list',
-          path: 'collection',
+          path: 'collection_stream',
         });
 
         setError(contextualError);
-        setData(null);
+        setData([]); // Evitamos null para no romper mapeos de UI
         setIsLoading(false);
         
-        if (err.code === 'permission-denied' || err.code === 'unauthenticated') {
+        // Solo emitimos error global si es crítico para el flujo
+        if (err.code === 'permission-denied') {
+          // No emitimos throw para no romper la UI en Next.js
           errorEmitter.emit('permission-error', contextualError);
         }
       }
