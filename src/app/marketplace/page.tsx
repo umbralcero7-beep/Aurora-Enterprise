@@ -221,10 +221,13 @@ export default function MarketplacePage() {
           </div>
           <div className="bg-white/5 border border-white/10 px-8 py-6 rounded-3xl flex flex-col items-center gap-2">
             <span className="text-[10px] font-black uppercase text-primary tracking-[0.3em]">Soporte Aurora</span>
-            <div className="flex items-center gap-3 text-xl font-black text-white tracking-tighter">
+            <a 
+              href="mailto:umbralcero7@gmail.com?subject=Soporte%20Aurora%20OS%20-%20Consulta" 
+              className="flex items-center gap-3 text-xl font-black text-white tracking-tighter hover:text-primary transition-colors"
+            >
               <Mail className="h-6 w-6 text-primary" />
               umbralcero7@gmail.com
-            </div>
+            </a>
           </div>
         </div>
       </div>
