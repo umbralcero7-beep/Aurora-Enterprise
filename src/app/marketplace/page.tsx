@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState } from "react"
@@ -255,17 +254,10 @@ export default function MarketplacePage() {
         ))}
       </div>
 
-      <div className="p-10 bg-slate-900 rounded-[2.5rem] text-white space-y-6 shadow-2xl relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
-        <div className="relative z-10">
-          <h3 className="text-xl font-black uppercase tracking-tighter mb-4">¿Eres Desarrollador?</h3>
-          <p className="text-sm text-slate-400 leading-relaxed max-w-2xl font-bold italic">
-            "Aurora V3.0 es una plataforma abierta. Puedes crear tus propias extensiones y distribuirlas en nuestro ecosistema global bajo la auditoría de Cero."
-          </p>
-          <Button variant="link" className="text-primary font-black uppercase text-[10px] tracking-widest p-0 mt-6 h-auto">
-            Consultar SDK Aurora <ArrowUpRight className="ml-2 h-3 w-3" />
-          </Button>
-        </div>
+      <div className="text-center pt-20 pb-10 opacity-30">
+        <p className="text-[10px] font-black uppercase tracking-[0.5em] text-slate-400">
+          AURORA OS • ECOISTEMA DE INTEGRACIÓN
+        </p>
       </div>
 
       {/* WhatsApp Configuration Dialog */}
