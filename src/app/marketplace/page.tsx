@@ -1,29 +1,23 @@
 
 "use client"
 
-import { useState } from "react"
+import { useState, useMemo } from "react"
 import { 
   Puzzle, 
   Globe, 
   MessageSquare, 
-  CreditCard, 
   Zap, 
   CheckCircle2, 
-  ArrowUpRight,
   ShieldCheck,
   Lock,
   Settings2,
   Loader2,
   Smartphone,
-  Check,
-  Send,
   Bot,
   FileText,
   TrendingUp,
-  LayoutGrid,
   Monitor,
   Camera,
-  FileSpreadsheet,
   Sparkles,
   Timer,
   X
@@ -39,19 +33,17 @@ import {
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { useLanguage } from "@/context/language-context"
-import { useUser, useDoc, useFirestore, useMemoFirebase, useCollection } from "@/firebase"
-import { doc, collection, addDoc, query, where, limit } from "firebase/firestore"
+import { useUser, useDoc, useFirestore, useMemoFirebase } from "@/firebase"
+import { doc, updateDoc, arrayUnion } from "firebase/firestore"
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Switch } from "@/components/ui/switch"
 import { useToast } from "@/hooks/use-toast"
 import { cn } from "@/lib/utils"
 
@@ -74,17 +66,27 @@ export default function MarketplacePage() {
   
   const emailLower = user?.email?.toLowerCase()
   const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com'
+  
+  const effectiveBusinessId = profile?.businessId || (isSuperUser ? 'matu' : null)
   const isAdmin = profile?.role === 'ADMIN' || profile?.role === 'SUPPORT' || isSuperUser
 
+  // Fetch Business Data to check installed extensions
+  const businessRef = useMemoFirebase(() => {
+    if (!db || !effectiveBusinessId) return null
+    return doc(db, "businesses", effectiveBusinessId)
+  }, [db, effectiveBusinessId])
+
+  const { data: businessData } = useDoc(businessRef)
+  const installedExtensions = businessData?.installedExtensions || ["qr-menu"] // QR Menu is default
+
   const extensions = [
-    // --- GRATUITAS ---
     {
       id: "qr-menu",
       title: "Menú Digital QR",
       description: "Visualización de carta en tiempo real sincronizada con el módulo de Insumos.",
       icon: Globe,
       category: "Ventas",
-      installed: true,
+      installed: installedExtensions.includes("qr-menu"),
       price: "GRATIS",
       tag: "ESENCIAL",
       tagColor: "bg-emerald-500",
@@ -96,7 +98,7 @@ export default function MarketplacePage() {
       description: "Recibe pedidos directamente en tu POS Aurora. Gestión de respuesta manual.",
       icon: MessageSquare,
       category: "Ventas",
-      installed: false,
+      installed: installedExtensions.includes("whatsapp-lite"),
       price: "GRATIS",
       tag: "POPULAR",
       tagColor: "bg-blue-500",
@@ -108,20 +110,19 @@ export default function MarketplacePage() {
       description: "Cierres de caja y balances diarios enviados automáticamente a tu correo.",
       icon: FileText,
       category: "Admin",
-      installed: false,
+      installed: installedExtensions.includes("pdf-reports"),
       price: "GRATIS",
       tag: "NUEVO",
       tagColor: "bg-purple-500",
       roi: "Control total del dueño sin estar en el local."
     },
-    // --- PREMIUM ---
     {
       id: "forecasting-pro",
       title: "Cero AI: Forecasting",
       description: "Predicción avanzada de compras y ventas. Evita el sobrestock y las mermas.",
       icon: TrendingUp,
       category: "ERP",
-      installed: false,
+      installed: installedExtensions.includes("forecasting-pro"),
       price: "$ 15/mes",
       tag: "ALTA RENTABILIDAD",
       tagColor: "bg-primary",
@@ -134,7 +135,7 @@ export default function MarketplacePage() {
       description: "La IA toma el pedido, sugiere platos (upselling) y confirma el pago sola.",
       icon: Bot,
       category: "Ventas",
-      installed: false,
+      installed: installedExtensions.includes("whatsapp-full"),
       price: "$ 20/mes",
       tag: "MÁXIMO ROI",
       tagColor: "bg-primary",
@@ -145,23 +146,22 @@ export default function MarketplacePage() {
       id: "multisite",
       title: "Multi-Sede Enterprise",
       description: "Consolidación de inventarios y finanzas para dueños de cadenas.",
-      icon: LayoutGrid,
+      icon: TrendingUp,
       category: "Admin",
-      installed: false,
+      installed: installedExtensions.includes("multisite"),
       price: "$ 50/mes",
       tag: "CORPORATIVO",
       tagColor: "bg-slate-900",
       roi: "Visión global de rentabilidad en tiempo real.",
       isPremium: true
     },
-    // --- FUTURISTAS ---
     {
       id: "kds-pro",
       title: "KDS Pro (Kitchen Display)",
       description: "Sustituye el papel por pantallas inteligentes con cronómetros de eficiencia.",
       icon: Monitor,
       category: "Producción",
-      installed: false,
+      installed: installedExtensions.includes("kds-pro"),
       price: "$ 25/mes",
       tag: "EFICIENCIA",
       tagColor: "bg-blue-600",
@@ -173,7 +173,7 @@ export default function MarketplacePage() {
       description: "Uso de cámaras en el área de desechos para clasificar mermas automáticamente.",
       icon: Camera,
       category: "Futurista",
-      installed: false,
+      installed: installedExtensions.includes("mermas-vision"),
       price: "PRO",
       tag: "LAB AURORA",
       tagColor: "bg-secondary",
@@ -182,13 +182,29 @@ export default function MarketplacePage() {
   ]
 
   const handleInstall = async (id: string) => {
+    if (!db || !effectiveBusinessId) return
+    
     setActivating(id)
-    await new Promise(resolve => setTimeout(resolve, 1500))
-    setActivating(null)
-    toast({
-      title: "Extensión Activada",
-      description: "El módulo ha sido inyectado en el ecosistema Aurora.",
-    })
+    try {
+      const bRef = doc(db, "businesses", effectiveBusinessId)
+      await updateDoc(bRef, {
+        installedExtensions: arrayUnion(id)
+      })
+      
+      toast({
+        title: "Módulo Activado",
+        description: "La extensión ha sido inyectada exitosamente en tu ecosistema.",
+      })
+    } catch (error) {
+      console.error(error)
+      toast({
+        variant: "destructive",
+        title: "Error de Inyección",
+        description: "No se pudo sincronizar el nuevo módulo.",
+      })
+    } finally {
+      setActivating(null)
+    }
   }
 
   if (!isAdmin) {
@@ -224,7 +240,6 @@ export default function MarketplacePage() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
         {extensions.map((ext) => (
           <Card key={ext.id} className="rounded-[2.5rem] border-slate-100 shadow-xl hover:shadow-2xl transition-all duration-500 overflow-hidden bg-white flex flex-col group relative">
-            {/* Tag Flotante */}
             <Badge className={cn(
               "absolute top-6 right-6 font-black text-[7px] uppercase tracking-widest px-3 py-1 border-none text-white",
               ext.tagColor
@@ -233,7 +248,10 @@ export default function MarketplacePage() {
             </Badge>
 
             <CardHeader className="p-10 pb-4">
-              <div className="h-16 w-16 rounded-3xl bg-slate-50 flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-all duration-700 border border-slate-100 mb-6">
+              <div className={cn(
+                "h-16 w-16 rounded-3xl flex items-center justify-center transition-all duration-700 border border-slate-100 mb-6 shadow-sm",
+                ext.installed ? "bg-primary text-white" : "bg-slate-50 group-hover:bg-primary group-hover:text-white"
+              )}>
                 <ext.icon className="h-8 w-8" />
               </div>
               <CardTitle className="text-xl font-black text-slate-900 uppercase tracking-tight line-clamp-1">{ext.title}</CardTitle>
@@ -248,7 +266,6 @@ export default function MarketplacePage() {
                   <span className="text-[10px] font-black text-primary uppercase tracking-[0.2em]">{ext.price}</span>
                   <Badge variant="outline" className="rounded-full border-slate-100 text-[7px] font-black uppercase px-2">{ext.category}</Badge>
                 </div>
-                {/* ROI Badge */}
                 <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-100/50">
                   <p className="text-[9px] font-black text-emerald-700 uppercase leading-relaxed italic">
                     <Sparkles className="h-3 w-3 inline mr-2 text-emerald-500" />
@@ -260,26 +277,30 @@ export default function MarketplacePage() {
 
             <CardFooter className="p-10 pt-4 bg-slate-50/30 border-t border-slate-50">
               {ext.installed ? (
-                <Button 
-                  variant="outline"
-                  className="w-full bg-white text-slate-900 border-slate-200 hover:bg-slate-50 rounded-2xl font-black text-[10px] uppercase tracking-widest h-14"
-                  onClick={() => ext.id === 'whatsapp-lite' && setConfiguring(ext.id)}
-                >
-                  <Settings2 className="mr-2 h-4 w-4" /> Gestionar
-                </Button>
+                <div className="w-full flex flex-col gap-2">
+                  <Button 
+                    variant="outline"
+                    className="w-full bg-white text-slate-900 border-slate-200 hover:bg-slate-50 rounded-2xl font-black text-[10px] uppercase tracking-widest h-14"
+                    onClick={() => ext.id === 'whatsapp-lite' && setConfiguring(ext.id)}
+                  >
+                    <Settings2 className="mr-2 h-4 w-4" /> Gestionar
+                  </Button>
+                  <div className="flex items-center justify-center gap-2 text-emerald-600">
+                    <CheckCircle2 className="h-3 w-3" />
+                    <span className="text-[8px] font-black uppercase tracking-widest">Módulo Activo</span>
+                  </div>
+                </div>
               ) : (
                 <Button 
                   className={cn(
                     "w-full rounded-2xl font-black text-[10px] uppercase tracking-widest h-14 shadow-lg transition-all active:scale-95",
                     ext.isPremium ? "bg-slate-900 hover:bg-slate-800 text-white shadow-slate-200" : "bg-primary hover:bg-primary/90 text-white shadow-primary/20"
                   )}
-                  disabled={activating === ext.id || ext.tag === 'PRÓXIMAMENTE'}
+                  disabled={activating === ext.id}
                   onClick={() => handleInstall(ext.id)}
                 >
                   {activating === ext.id ? (
                     <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Inyectando...</>
-                  ) : ext.tag === 'PRÓXIMAMENTE' ? (
-                    "Coming Soon"
                   ) : ext.isPremium ? (
                     <><Timer className="mr-2 h-4 w-4 text-primary" /> Probar 7 Días</>
                   ) : (
@@ -298,7 +319,6 @@ export default function MarketplacePage() {
         </p>
       </div>
 
-      {/* WhatsApp Lite Configuration Dialog */}
       <Dialog open={configuring === 'whatsapp-lite'} onOpenChange={(open) => !open && setConfiguring(null)}>
         <DialogContent className="max-w-md rounded-[2.5rem] p-10 bg-white border-none shadow-2xl">
           <div className="p-8 bg-slate-900 text-white flex justify-between items-center rounded-t-[2.5rem]">
