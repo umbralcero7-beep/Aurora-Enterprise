@@ -254,9 +254,11 @@ export default function SettingsPage() {
 
     // 3. Instrucciones
     const guide = [
-      { SECCIÓN: "CARTA", REGLA: "La columna 'Precio 1' debe ser numérica sin símbolos." },
-      { SECCIÓN: "INSUMOS", REGLA: "El SKU es opcional pero recomendado para trazabilidad." },
-      { SECCIÓN: "GENERAL", REGLA: "Usa archivos .xlsx para garantizar la compatibilidad con Cero AI." }
+      { SECCIÓN: "PLANTILLA CARTA", REGLA: "Columnas obligatorias: Categoría, Producto, Descripción, Precio 1." },
+      { SECCIÓN: "PLANTILLA CARTA", REGLA: "El 'Precio 1' debe ser un número entero o decimal sin signos de moneda ($)." },
+      { SECCIÓN: "PLANTILLA INSUMOS", REGLA: "Columnas obligatorias: Insumo, SKU, Unidad, Costo, Stock, Categoría, Vencimiento." },
+      { SECCIÓN: "PLANTILLA INSUMOS", REGLA: "El campo Vencimiento debe estar en formato YYYY-MM-DD o vacío si no aplica." },
+      { SECCIÓN: "AUDITORÍA CERO", REGLA: "Usa archivos .xlsx (Excel Moderno) para garantizar que la IA pueda auditar los datos antes de la inyección." }
     ];
     const wsGuide = XLSX.utils.json_to_sheet(guide);
     XLSX.utils.book_append_sheet(wb, wsGuide, "GUÍA TÉCNICA CERO");
