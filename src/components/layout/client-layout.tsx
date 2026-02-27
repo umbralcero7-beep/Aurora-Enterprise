@@ -62,6 +62,7 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
         const landingPages: Record<string, string> = {
           'WAITER': '/pos?tab=menu',
           'INVENTORY': '/inventory',
+          'CHEF': '/orders',
           'RECEPTIONIST': '/deliveries',
           'FINANCE': '/fiscal-control',
           'CASHIER': '/pos?tab=billing',
@@ -70,6 +71,9 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
         };
         const target = landingPages[role] || '/pos';
         router.push(target);
+      } else {
+        // Redirección de seguridad si el perfil no carga rápido
+        router.push('/pos');
       }
     }
   }, [user, profile, pathname, router, isMounted, isSuperUser]);

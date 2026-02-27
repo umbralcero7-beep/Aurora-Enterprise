@@ -25,7 +25,8 @@ import {
   Globe,
   ShieldCheck,
   ShoppingCart,
-  Bell
+  Bell,
+  ChefHat
 } from "lucide-react"
 
 import {
@@ -147,7 +148,7 @@ export function AppSidebar() {
       title: t.nav.menu,
       url: "/menu",
       icon: UtensilsCrossed,
-      roles: ['ADMIN', 'WAITER', 'CASHIER', 'SUPPORT', 'RECEPTIONIST']
+      roles: ['ADMIN', 'WAITER', 'CASHIER', 'SUPPORT', 'RECEPTIONIST', 'CHEF']
     },
     {
       title: t.nav.deliveries,
@@ -164,14 +165,14 @@ export function AppSidebar() {
     {
       title: t.nav.orders,
       url: "/orders",
-      icon: Clock,
-      roles: ['ADMIN', 'WAITER', 'SUPPORT']
+      icon: ChefHat,
+      roles: ['ADMIN', 'WAITER', 'SUPPORT', 'CHEF']
     },
     {
       title: t.nav.products,
       url: "/inventory",
       icon: Package,
-      roles: ['ADMIN', 'SUPPORT', 'INVENTORY']
+      roles: ['ADMIN', 'SUPPORT', 'INVENTORY', 'CHEF']
     },
     {
       title: t.nav.invoices,

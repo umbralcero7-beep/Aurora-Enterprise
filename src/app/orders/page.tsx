@@ -111,12 +111,12 @@ export default function OrdersPage() {
         <div>
           <h1 className="text-2xl font-black tracking-tighter text-slate-900 uppercase">Monitor de Producción</h1>
           <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">
-            {isSupport ? 'Soberanía Global: Visualizando todas las comandas.' : 'Sincronización Crítica de Sede.'}
+            {isSupport ? 'Soberanía Global: Visualizando todas las cocinas de la red.' : `Sincronización Crítica: ${effectiveVenueName.toUpperCase()}`}
           </p>
         </div>
         <div className="bg-primary/10 px-6 py-3 rounded-[1.2rem] border border-primary/20 flex items-center gap-3">
           {isSupport ? <ShieldCheck className="h-5 w-5 text-secondary" /> : <ChefHat className="h-5 w-5 text-primary" />}
-          <span className="text-[9px] font-black text-primary uppercase tracking-[0.2em]">{isSupport ? 'Autoridad Global' : 'Enlace Activo'}</span>
+          <span className="text-[9px] font-black text-primary uppercase tracking-[0.2em]">{isSupport ? 'Autoridad Global' : 'Cocina Activa'}</span>
         </div>
       </div>
 

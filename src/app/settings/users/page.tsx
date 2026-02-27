@@ -41,7 +41,8 @@ import {
   RefreshCw,
   Store,
   Pencil,
-  Info
+  Info,
+  ChefHat
 } from 'lucide-react';
 import { 
   Dialog, 
@@ -272,6 +273,7 @@ export default function UserManagementPage() {
                       <SelectContent className="rounded-2xl shadow-2xl border-slate-100 bg-white">
                         <SelectItem value="ADMIN" className="font-bold text-xs uppercase py-3">Administrador</SelectItem>
                         <SelectItem value="INVENTORY" className="font-bold text-xs uppercase py-3">Inventario</SelectItem>
+                        <SelectItem value="CHEF" className="font-bold text-xs uppercase py-3">Cocina (Chef)</SelectItem>
                         <SelectItem value="WAITER" className="font-bold text-xs uppercase py-3">Mesero</SelectItem>
                         <SelectItem value="CASHIER" className="font-bold text-xs uppercase py-3">Cajero</SelectItem>
                         <SelectItem value="RECEPTIONIST" className="font-bold text-xs uppercase py-3">Recepcionista</SelectItem>
