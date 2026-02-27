@@ -231,7 +231,10 @@ export default function MarketplacePage() {
               Nuestro equipo de ingeniería puede desarrollar módulos específicos para los flujos de tu negocio.
             </p>
           </div>
-          <Button className="bg-primary hover:bg-primary/90 h-14 px-10 rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20">
+          <Button 
+            className="bg-primary hover:bg-primary/90 h-14 px-10 rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20 transition-all active:scale-95"
+            onClick={() => window.location.href = 'mailto:umbralcero7@gmail.com?subject=Consulta Marketplace Aurora OS'}
+          >
             Contactar a Soporte Aurora
           </Button>
         </div>
