@@ -41,6 +41,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Textarea } from "@/components/ui/textarea"
+import { Label } from "@/components/ui/label"
 import { useLanguage } from "@/context/language-context"
 import { useUser, useDoc, useFirestore, useMemoFirebase } from "@/firebase"
 import { doc, collection, addDoc, serverTimestamp } from "firebase/firestore"
@@ -290,7 +291,7 @@ export default function MarketplacePage() {
                 <div className="p-10 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
                   <div className="bg-slate-50 p-6 rounded-3xl border border-slate-100">
                     <p className="text-[11px] font-black italic text-slate-500 leading-relaxed uppercase">
-                      "Soy Cero. Escribe tu solicitud o la extensión que necesitas. Yo me encargaré de enviarla al correo de soporte de inmediato."
+                      "Soy Cero. Escribe tu solicitud o la extensión que necesitas. Yo me encargaré de enviarla al equipo técnico de Umbral Cero de inmediato."
                     </p>
                   </div>
                   
