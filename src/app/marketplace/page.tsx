@@ -6,7 +6,6 @@ import {
   Puzzle, 
   Globe, 
   MessageSquare, 
-  Truck, 
   CreditCard, 
   Zap, 
   CheckCircle2, 
@@ -26,7 +25,8 @@ import {
   Camera,
   FileSpreadsheet,
   Sparkles,
-  Timer
+  Timer,
+  X
 } from "lucide-react"
 import { 
   Card, 
@@ -64,7 +64,6 @@ export default function MarketplacePage() {
   const [configuring, setConfiguring] = useState<string | null>(null)
   const [activating, setActivating] = useState<string | null>(null)
   const [whatsappData, setWhatsappData] = useState({ number: "", autoReply: true })
-  const [isSimulating, setIsSimulating] = useState(false)
 
   const userProfileRef = useMemoFirebase(() => {
     if (!db || !user?.email) return null
@@ -117,19 +116,6 @@ export default function MarketplacePage() {
     },
     // --- PREMIUM ---
     {
-      id: "delivery-sync",
-      title: "Delivery Hub Sync",
-      description: "Conecta Rappi, UberEats e iFood sin re-digitación. Sincronía total de stock.",
-      icon: Truck,
-      category: "Logística",
-      installed: false,
-      price: "$ 30/mes",
-      tag: "AHORRO IA",
-      tagColor: "bg-orange-500",
-      roi: "Ahorra 2 horas diarias de trabajo administrativo.",
-      isPremium: true
-    },
-    {
       id: "forecasting-pro",
       title: "Cero AI: Forecasting",
       description: "Predicción avanzada de compras y ventas. Evita el sobrestock y las mermas.",
@@ -168,19 +154,6 @@ export default function MarketplacePage() {
       roi: "Visión global de rentabilidad en tiempo real.",
       isPremium: true
     },
-    {
-      id: "marketing-auto",
-      title: "Marketing Automation",
-      description: "Envía promos automáticas a clientes que no han vuelto en 15 días.",
-      icon: Zap,
-      category: "CRM",
-      installed: false,
-      price: "$ 10/mes",
-      tag: "FIDELIZACIÓN",
-      tagColor: "bg-emerald-600",
-      roi: "Recupera hasta el 20% de clientes perdidos.",
-      isPremium: true
-    },
     // --- FUTURISTAS ---
     {
       id: "kds-pro",
@@ -205,18 +178,6 @@ export default function MarketplacePage() {
       tag: "LAB AURORA",
       tagColor: "bg-secondary",
       roi: "Detección de fraudes y desperdicios al 100%."
-    },
-    {
-      id: "supplier-portal",
-      title: "Portal de Proveedores",
-      description: "Espacio para que proveedores suban facturas que Aurora procesa con OCR.",
-      icon: FileSpreadsheet,
-      category: "ERP",
-      installed: false,
-      price: "$ 15/mes",
-      tag: "PRÓXIMAMENTE",
-      tagColor: "bg-slate-400",
-      roi: "Carga de inventario sin intervención humana."
     }
   ]
 
@@ -340,19 +301,17 @@ export default function MarketplacePage() {
       {/* WhatsApp Lite Configuration Dialog */}
       <Dialog open={configuring === 'whatsapp-lite'} onOpenChange={(open) => !open && setConfiguring(null)}>
         <DialogContent className="max-w-md rounded-[2.5rem] p-10 bg-white border-none shadow-2xl">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-3 text-2xl font-black uppercase tracking-tighter text-slate-900">
+          <div className="p-8 bg-slate-900 text-white flex justify-between items-center rounded-t-[2.5rem]">
+            <div className="flex items-center gap-3">
               <div className="h-10 w-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center">
                 <MessageSquare className="h-6 w-6" />
               </div>
-              WhatsApp Lite Setup
-            </DialogTitle>
-            <DialogDescription className="text-xs font-bold text-slate-400 italic">
-              Configura tu número para recibir pedidos en el POS.
-            </DialogDescription>
-          </DialogHeader>
+              <h3 className="text-xl font-black uppercase tracking-tighter">WhatsApp Setup</h3>
+            </div>
+            <button onClick={() => setConfiguring(null)} className="text-white/50 hover:text-white"><X className="h-6 w-6" /></button>
+          </div>
           
-          <div className="space-y-8 py-8">
+          <div className="p-10 space-y-8">
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Número de WhatsApp</Label>
               <div className="relative">
@@ -380,7 +339,7 @@ export default function MarketplacePage() {
             </div>
           </div>
 
-          <DialogFooter>
+          <DialogFooter className="p-10 pt-0">
             <Button 
               className="w-full bg-primary hover:bg-primary/90 h-14 rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20"
               onClick={() => { setConfiguring(null); toast({ title: "Sincronizado", description: "Número vinculado exitosamente." }); }}
