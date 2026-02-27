@@ -48,7 +48,7 @@ import {
   DialogContent, 
   DialogHeader, 
   DialogTitle, 
-  DialogTrigger,
+  DialogTrigger, 
   DialogFooter,
   DialogDescription
 } from "@/components/ui/dialog"
@@ -97,7 +97,7 @@ export default function InventoryPage() {
 
   const isSupport = profile?.role === 'SUPPORT' || isSuperUser;
   const effectiveBusinessId = profile?.businessId || (isSuperUser ? 'matu' : null);
-  const effectiveVenueName = isSupport ? 'GLOBAL' : (profile?.assignedVenue || 'Sede Central');
+  const effectiveVenueName = isSupport ? 'GESTIÓN GLOBAL' : (profile?.assignedVenue || 'Sede Central');
 
   const suppliesRef = useMemoFirebase(() => {
     if (!db) return null
@@ -189,80 +189,78 @@ export default function InventoryPage() {
           <h1 className="text-2xl font-black tracking-tighter text-slate-900 uppercase">Gestión Operativa • {effectiveVenueName}</h1>
           <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Control de Activos, Carta y Gastos Auditados.</p>
         </div>
-        {!isSupport && (
-          <div className="flex gap-3 w-full md:w-auto">
-            <Dialog open={isExpenseOpen} onOpenChange={setIsExpenseOpen}>
-              <DialogTrigger asChild>
-                <Button variant="outline" className="flex-1 md:flex-none rounded-xl h-14 md:h-12 px-8 border-slate-200 font-black text-[10px] uppercase tracking-widest hover:bg-slate-50 transition-all shadow-sm">
-                  <Receipt className="mr-2 h-4 w-4 text-primary" /> Registrar Egreso
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-md rounded-[2.5rem] p-10 bg-white border-none shadow-2xl">
-                <DialogHeader>
-                  <DialogTitle className="text-2xl font-black uppercase tracking-tighter flex items-center gap-3">
-                    <DollarSign className="h-6 w-6 text-primary" />
-                    Nuevo Gasto ERP
-                  </DialogTitle>
-                  <DialogDescription className="text-xs font-bold text-slate-400 italic">
-                    El egreso se descontará del balance de {effectiveVenueName}.
-                  </DialogDescription>
-                </DialogHeader>
-                <div className="space-y-6 py-8">
+        <div className="flex gap-3 w-full md:w-auto">
+          <Dialog open={isExpenseOpen} onOpenChange={setIsExpenseOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline" className="flex-1 md:flex-none rounded-xl h-14 md:h-12 px-8 border-slate-200 font-black text-[10px] uppercase tracking-widest hover:bg-slate-50 transition-all shadow-sm">
+                <Receipt className="mr-2 h-4 w-4 text-primary" /> Registrar Gasto
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-md rounded-[2.5rem] p-10 bg-white border-none shadow-2xl">
+              <DialogHeader>
+                <DialogTitle className="text-2xl font-black uppercase tracking-tighter flex items-center gap-3">
+                  <DollarSign className="h-6 w-6 text-primary" />
+                  Nuevo Gasto ERP
+                </DialogTitle>
+                <DialogDescription className="text-xs font-bold text-slate-400 italic">
+                  El egreso se descontará del balance de {effectiveVenueName}.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-6 py-8">
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">¿Qué se pagó?</Label>
+                  <Input 
+                    placeholder="Ej: Reparación campana / Compra Carne" 
+                    className="h-14 rounded-2xl bg-slate-50 border-none px-6 font-bold text-sm uppercase"
+                    value={expenseData.description}
+                    onChange={(e) => setExpenseData({...expenseData, description: e.target.value})}
+                  />
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">¿Qué se pagó?</Label>
-                    <Input 
-                      placeholder="Ej: Reparación campana / Compra Carne" 
-                      className="h-14 rounded-2xl bg-slate-50 border-none px-6 font-bold text-sm uppercase"
-                      value={expenseData.description}
-                      onChange={(e) => setExpenseData({...expenseData, description: e.target.value})}
-                    />
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Monto Total</Label>
+                    <div className="relative">
+                      <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-primary" />
+                      <Input 
+                        type="number" 
+                        placeholder="0.00" 
+                        className="h-14 pl-10 rounded-2xl bg-slate-50 border-none font-black text-primary text-lg"
+                        value={expenseData.amount}
+                        onChange={(e) => setExpenseData({...expenseData, amount: e.target.value})}
+                      />
+                    </div>
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Monto Total</Label>
-                      <div className="relative">
-                        <DollarSign className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-primary" />
-                        <Input 
-                          type="number" 
-                          placeholder="0.00" 
-                          className="h-14 pl-10 rounded-2xl bg-slate-50 border-none font-black text-primary text-lg"
-                          value={expenseData.amount}
-                          onChange={(e) => setExpenseData({...expenseData, amount: e.target.value})}
-                        />
-                      </div>
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Categoría</Label>
-                      <Select value={expenseData.category} onValueChange={(v) => setExpenseData({...expenseData, category: v})}>
-                        <SelectTrigger className="h-14 rounded-2xl bg-slate-50 border-none px-6 font-bold text-xs uppercase">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent className="rounded-2xl shadow-2xl bg-white border-slate-100">
-                          <SelectItem value="Insumos" className="text-xs font-bold uppercase py-3">Insumos (Materia Prima)</SelectItem>
-                          <SelectItem value="Mantenimiento" className="text-xs font-bold uppercase py-3">Reparaciones (Mantenimiento)</SelectItem>
-                          <SelectItem value="Equipos" className="text-xs font-bold uppercase py-3">Equipos y Herramientas</SelectItem>
-                          <SelectItem value="Servicios" className="text-xs font-bold uppercase py-3">Servicios Públicos</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
+                  <div className="space-y-2">
+                    <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Categoría</Label>
+                    <Select value={expenseData.category} onValueChange={(v) => setExpenseData({...expenseData, category: v})}>
+                      <SelectTrigger className="h-14 rounded-2xl bg-slate-50 border-none px-6 font-bold text-xs uppercase">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="rounded-2xl shadow-2xl bg-white border-slate-100">
+                        <SelectItem value="Insumos" className="text-xs font-bold uppercase py-3">Insumos (Materia Prima)</SelectItem>
+                        <SelectItem value="Mantenimiento" className="text-xs font-bold uppercase py-3">Reparaciones (Mantenimiento)</SelectItem>
+                        <SelectItem value="Equipos" className="text-xs font-bold uppercase py-3">Equipos y Herramientas</SelectItem>
+                        <SelectItem value="Servicios" className="text-xs font-bold uppercase py-3">Servicios Públicos</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
-                <DialogFooter>
-                  <Button 
-                    className="w-full h-16 bg-primary hover:bg-primary/90 rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20 flex gap-3 transition-all active:scale-95" 
-                    onClick={handleAddExpense} 
-                    disabled={isAddingExpense || !expenseData.description || !expenseData.amount}
-                  >
-                    {isAddingExpense ? <Loader2 className="animate-spin h-5 w-5" /> : <><CheckCircle2 className="h-5 w-5" /> Confirmar Egreso</>}
-                  </Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
-            <Button className="flex-1 md:flex-none rounded-xl h-14 md:h-12 px-10 bg-secondary hover:bg-secondary/90 shadow-xl shadow-secondary/20 font-black text-[10px] uppercase tracking-widest transition-all active:scale-95" onClick={() => router.push('/settings')}>
-              <Plus className="mr-2 h-5 w-5" /> Agregar Activo
-            </Button>
-          </div>
-        )}
+              </div>
+              <DialogFooter>
+                <Button 
+                  className="w-full h-16 bg-primary hover:bg-primary/90 rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20 flex gap-3 transition-all active:scale-95" 
+                  onClick={handleAddExpense} 
+                  disabled={isAddingExpense || !expenseData.description || !expenseData.amount}
+                >
+                  {isAddingExpense ? <Loader2 className="animate-spin h-5 w-5" /> : <><CheckCircle2 className="h-5 w-5" /> Confirmar Egreso</>}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+          <Button className="flex-1 md:flex-none rounded-xl h-14 md:h-12 px-10 bg-secondary hover:bg-secondary/90 shadow-xl shadow-secondary/20 font-black text-[10px] uppercase tracking-widest transition-all active:scale-95" onClick={() => router.push('/settings')}>
+            <Plus className="mr-2 h-5 w-5" /> Agregar Activo
+          </Button>
+        </div>
       </div>
 
       <div className="flex flex-col lg:flex-row gap-10">
@@ -277,7 +275,7 @@ export default function InventoryPage() {
             />
           </div>
 
-          <Tabs defaultValue="menu" className="space-y-10">
+          <Tabs defaultValue="menu" className="w-full space-y-10">
             <TabsList className="bg-slate-100 p-1.5 rounded-[1.8rem] h-16 w-full max-w-2xl grid grid-cols-3 border border-slate-100 overflow-hidden">
               <TabsTrigger value="menu" className="rounded-2xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:shadow-md transition-all">
                 <Utensils className="mr-3 h-4 w-4" /> La Carta
@@ -369,14 +367,12 @@ export default function InventoryPage() {
                   <AlertCircle className="h-5 w-5 text-primary" />
                   <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Registro de Egresos Auditados</p>
                 </div>
-                {!isSupport && (
-                  <Button 
-                    className="bg-primary hover:bg-primary/90 h-12 rounded-xl px-8 font-black text-[9px] uppercase tracking-widest shadow-lg shadow-primary/20"
-                    onClick={() => setIsExpenseOpen(true)}
-                  >
-                    <Plus className="mr-2 h-4 w-4" /> Nuevo Gasto
-                  </Button>
-                )}
+                <Button 
+                  className="bg-primary hover:bg-primary/90 h-12 rounded-xl px-8 font-black text-[9px] uppercase tracking-widest shadow-lg shadow-primary/20"
+                  onClick={() => setIsExpenseOpen(true)}
+                >
+                  <Plus className="mr-2 h-4 w-4" /> Nuevo Gasto
+                </Button>
               </div>
 
               <div className="rounded-[2.5rem] border border-slate-100 bg-white overflow-hidden shadow-2xl">
