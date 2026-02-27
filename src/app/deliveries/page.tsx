@@ -22,7 +22,9 @@ import {
   Hash,
   TrendingUp,
   Eye,
-  Receipt
+  Receipt,
+  UserPlus,
+  Edit2
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -49,7 +51,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { useLanguage } from "@/context/language-context"
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from "@/firebase"
-import { collection, query, orderBy, addDoc, updateDoc, doc, where, limit } from "firebase/firestore"
+import { collection, query, orderBy, addDoc, updateDoc, doc, where, getDocs, setDoc, serverTimestamp } from "firebase/firestore"
 import { useToast } from "@/hooks/use-toast"
 import { cn, formatCurrencyDetailed } from "@/lib/utils"
 import { formatDistanceToNow, format } from "date-fns"
@@ -74,6 +76,7 @@ export default function DeliveriesPage() {
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
   const [selectedOrder, setSelectedOrder] = useState<any>(null)
   const [loading, setLoading] = useState(false)
+  const [isSearchingCustomer, setIsSearchingCustomer] = useState(false)
 
   // Form State
   const [deliveryData, setDeliveryData] = useState({
@@ -130,6 +133,43 @@ export default function DeliveriesPage() {
     return deliveries.filter(d => new Date(d.createdAt) >= startOfToday).length
   }, [deliveries])
 
+  // CRM Logic: Auto-fetch customer by phone
+  useEffect(() => {
+    const fetchCustomer = async () => {
+      if (deliveryData.phone.length >= 7 && db && effectiveBusinessId) {
+        setIsSearchingCustomer(true)
+        try {
+          const q = query(
+            collection(db, "customers"), 
+            where("phone", "==", deliveryData.phone),
+            where("businessId", "==", effectiveBusinessId)
+          )
+          const snap = await getDocs(q)
+          if (!snap.empty) {
+            const customer = snap.docs[0].data()
+            setDeliveryData(prev => ({
+              ...prev,
+              customerName: customer.name || prev.customerName,
+              address: customer.address || prev.address
+            }))
+            toast({
+              title: "Cliente Reconocido",
+              description: `Cero ha recuperado los datos de ${customer.name}.`,
+              duration: 2000
+            })
+          }
+        } catch (error) {
+          console.error(error)
+        } finally {
+          setIsSearchingCustomer(false)
+        }
+      }
+    }
+
+    const timer = setTimeout(fetchCustomer, 1000)
+    return () => clearTimeout(timer)
+  }, [deliveryData.phone, db, effectiveBusinessId])
+
   const filteredMenuItems = useMemo(() => {
     if (!menuSearch) return []
     return menuItems?.filter(item => 
@@ -167,7 +207,7 @@ export default function DeliveriesPage() {
       windowPrint.document.write(`
         <html>
           <head>
-            <title>Ticket Domicilio</title>
+            <title>Ticket Domicilio Fiscal</title>
             <style>
               body { font-family: 'Courier New', Courier, monospace; padding: 20px; color: #000; width: 300px; margin: 0 auto; }
               .header { text-align: center; border-bottom: 1px dashed #000; padding-bottom: 10px; margin-bottom: 10px; }
@@ -184,29 +224,30 @@ export default function DeliveriesPage() {
             <div class="header">
               <div class="order-num">#DOM-${order.orderNumber}</div>
               <div style="text-transform: uppercase; font-weight: bold; margin-top: 5px;">${order.assignedVenue || effectiveVenueName}</div>
-              <div style="font-size: 10px; margin-top: 2px;">${format(new Date(), 'dd/MM/yyyy HH:mm')}</div>
+              <div style="font-size: 10px; margin-top: 2px;">FECHA: ${format(new Date(), 'dd/MM/yyyy HH:mm')}</div>
+              <div style="font-size: 8px; opacity: 0.6; margin-top: 4px;">CONTROL FISCAL AURORA V4.0</div>
             </div>
             <div class="details">
-              <strong>CLIENTE:</strong> ${order.customerName}<br>
-              <strong>TEL:</strong> ${order.phone}<br>
-              <strong>DIR:</strong> ${order.address}<br>
-              ${order.notes ? `<strong>NOTAS:</strong> ${order.notes}` : ''}
+              <strong>CLIENTE:</strong> ${order.customerName.toUpperCase()}<br>
+              <strong>TELÉFONO:</strong> ${order.phone}<br>
+              <strong>DIRECCIÓN:</strong> ${order.address.toUpperCase()}<br>
+              ${order.notes ? `<strong>NOTAS:</strong> ${order.notes.toUpperCase()}` : ''}
             </div>
-            <div style="border-bottom: 1px dashed #000; margin-bottom: 5px; font-weight: bold; font-size: 11px;">PRODUCTOS</div>
+            <div style="border-bottom: 1px dashed #000; margin-bottom: 5px; font-weight: bold; font-size: 11px;">DETALLE DE COMANDA</div>
             <table class="items">
               ${order.items.map((i: any) => `
                 <tr>
-                  <td>${i.quantity}x ${i.name}</td>
+                  <td>${i.quantity}x ${i.name.toUpperCase()}</td>
                   <td align="right">$${(i.price * i.quantity).toLocaleString()}</td>
                 </tr>
               `).join('')}
             </table>
             <div class="total">
-              TOTAL: $${order.total.toLocaleString()}
+              TOTAL A COBRAR: $${order.total.toLocaleString()}
             </div>
             <div class="footer">
-              AURORA OS - PROTOCOLO DE DESPACHO<br>
-              Gracias por su preferencia
+              AURORA OS — PROTOCOLO DE DESPACHO<br>
+              Soberanía Tecnológica por Umbral Cero
             </div>
           </body>
         </html>
@@ -247,9 +288,22 @@ export default function DeliveriesPage() {
         registeredBy: user?.email || "System"
       };
 
+      // 1. Guardar Domicilio
       const docRef = await addDoc(collection(db, "deliveries"), orderData)
       
-      toast({ title: "Domicilio Registrado", description: `Comanda #${orderNumber} enviada a despacho.` })
+      // 2. Sincronizar con CRM (Customers)
+      const customerId = deliveryData.phone.replace(/\s+/g, '');
+      const customerRef = doc(db, "customers", `${effectiveBusinessId}_${customerId}`);
+      await setDoc(customerRef, {
+        name: deliveryData.customerName,
+        phone: deliveryData.phone,
+        address: deliveryData.address,
+        businessId: effectiveBusinessId,
+        lastVisit: new Date().toISOString(),
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+
+      toast({ title: "Despacho Iniciado", description: `Comanda #${orderNumber} enviada. Cliente sincronizado en CRM.` })
       
       handlePrint({ id: docRef.id, ...orderData });
 
@@ -286,78 +340,92 @@ export default function DeliveriesPage() {
   ) || []
 
   return (
-    <div className="p-10 space-y-10 bg-white min-h-full max-w-[1400px] mx-auto font-body">
+    <div className="p-6 md:p-10 space-y-8 bg-white min-h-full max-w-[1400px] mx-auto font-body">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-2xl font-black tracking-tighter text-slate-900 uppercase flex items-center gap-4">
             <Truck className="h-8 w-8 text-primary" />
             {t.deliveries.title} • {effectiveVenueName}
           </h1>
-          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Control de trazabilidad y despacho automático.</p>
+          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">CRM Instantáneo y Protocolo de Despacho.</p>
         </div>
-        <div className="flex gap-3">
+        <div className="flex gap-3 w-full md:w-auto">
           <Dialog open={isRegisterOpen} onOpenChange={setIsRegisterOpen}>
             <DialogTrigger asChild>
-              <Button className="bg-primary hover:bg-primary/90 rounded-xl h-12 px-8 font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20 transition-all">
-                <Plus className="mr-2 h-4 w-4" /> {t.deliveries.register}
+              <Button className="flex-1 md:flex-none bg-primary hover:bg-primary/90 rounded-xl h-14 md:h-12 px-8 font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20 transition-all active:scale-95">
+                <Plus className="mr-2 h-5 w-5" /> {t.deliveries.register}
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-2xl rounded-[2.5rem] p-0 overflow-hidden bg-white border-none shadow-2xl">
-              <div className="flex h-[600px]">
-                <div className="flex-1 p-10 space-y-6 border-r border-slate-50">
+            <DialogContent className="max-w-[95vw] md:max-w-2xl rounded-[2rem] md:rounded-[2.5rem] p-0 overflow-hidden bg-white border-none shadow-2xl">
+              <div className="flex flex-col md:flex-row h-auto md:h-[600px]">
+                <div className="flex-1 p-6 md:p-10 space-y-6 border-r border-slate-50">
                   <DialogHeader>
                     <DialogTitle className="text-xl font-black uppercase tracking-tighter flex items-center gap-2">
                       <Hash className="h-5 w-5 text-primary" />
                       Comanda #{todayCount + 1}
                     </DialogTitle>
-                    <DialogDescription className="text-xs font-bold italic text-slate-400">Numeración automática para {effectiveVenueName}.</DialogDescription>
+                    <DialogDescription className="text-xs font-bold italic text-slate-400">Numeración fiscal para {effectiveVenueName}.</DialogDescription>
                   </DialogHeader>
                   <div className="space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="space-y-1">
-                        <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-2">Cliente</Label>
-                        <Input 
-                          className="h-11 rounded-xl bg-slate-50 border-none font-bold text-xs"
-                          value={deliveryData.customerName}
-                          onChange={(e) => setDeliveryData({...deliveryData, customerName: e.target.value})}
-                        />
+                        <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-2">Teléfono (ID Cliente)</Label>
+                        <div className="relative">
+                          <Phone className={cn("absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300", isSearchingCustomer && "animate-pulse text-primary")} />
+                          <Input 
+                            type="tel"
+                            placeholder="300 000 0000"
+                            className="h-12 pl-12 rounded-xl bg-slate-50 border-none font-black text-sm"
+                            value={deliveryData.phone}
+                            onChange={(e) => setDeliveryData({...deliveryData, phone: e.target.value})}
+                          />
+                        </div>
                       </div>
                       <div className="space-y-1">
-                        <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-2">Teléfono</Label>
-                        <Input 
-                          className="h-11 rounded-xl bg-slate-50 border-none font-bold text-xs"
-                          value={deliveryData.phone}
-                          onChange={(e) => setDeliveryData({...deliveryData, phone: e.target.value})}
-                        />
+                        <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-2">Nombre del Huésped</Label>
+                        <div className="relative">
+                          <User className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300" />
+                          <Input 
+                            className="h-12 pl-12 rounded-xl bg-slate-50 border-none font-bold text-xs uppercase"
+                            value={deliveryData.customerName}
+                            onChange={(e) => setDeliveryData({...deliveryData, customerName: e.target.value})}
+                          />
+                        </div>
                       </div>
                     </div>
                     <div className="space-y-1">
                       <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-2">Dirección de Entrega</Label>
-                      <Input 
-                        className="h-11 rounded-xl bg-slate-50 border-none font-bold text-xs"
-                        value={deliveryData.address}
-                        onChange={(e) => setDeliveryData({...deliveryData, address: e.target.value})}
-                      />
+                      <div className="relative">
+                        <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300" />
+                        <Input 
+                          className="h-12 pl-12 rounded-xl bg-slate-50 border-none font-bold text-xs uppercase"
+                          value={deliveryData.address}
+                          onChange={(e) => setDeliveryData({...deliveryData, address: e.target.value})}
+                        />
+                      </div>
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-2">Notas para Motorizado</Label>
+                      <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-2">Instrucciones Especiales</Label>
                       <Textarea 
-                        className="h-20 rounded-xl bg-slate-50 border-none font-bold text-xs pt-3"
+                        className="h-20 rounded-xl bg-slate-50 border-none font-bold text-xs pt-3 uppercase"
+                        placeholder="Ej: Portería, apto 201..."
                         value={deliveryData.notes}
                         onChange={(e) => setDeliveryData({...deliveryData, notes: e.target.value})}
                       />
                     </div>
                   </div>
                 </div>
-                <div className="w-[320px] bg-slate-50/50 flex flex-col">
-                  <div className="p-8 pb-4 space-y-4">
+                
+                {/* Cart Section (Right Side on Desktop, Below on Mobile) */}
+                <div className="w-full md:w-[320px] bg-slate-50/50 flex flex-col border-t md:border-t-0">
+                  <div className="p-6 md:p-8 pb-4 space-y-4">
                     <h4 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2">
                       <UtensilsCrossed className="h-3 w-3" /> Añadir Platos
                     </h4>
                     <div className="relative">
                       <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-300" />
                       <Input 
-                        placeholder="Buscar plato..."
+                        placeholder="Buscar en la carta..."
                         className="pl-9 h-10 rounded-xl bg-white border-slate-100 text-xs font-bold"
                         value={menuSearch}
                         onChange={(e) => setMenuSearch(e.target.value)}
@@ -381,32 +449,38 @@ export default function DeliveriesPage() {
                       )}
                     </div>
                   </div>
-                  <ScrollArea className="flex-1 px-8">
+                  <ScrollArea className="flex-1 px-6 md:px-8 max-h-[200px] md:max-h-none">
                     <div className="space-y-4 py-4">
-                      {selectedItems.map(item => (
-                        <div key={item.id} className="bg-white p-3 rounded-xl border border-slate-100 shadow-sm space-y-2">
-                          <div className="flex justify-between items-start">
-                            <p className="text-[10px] font-black uppercase text-slate-700 leading-tight">{item.name}</p>
-                            <button onClick={() => removeItem(item.id)}><X className="h-3 w-3 text-slate-300 hover:text-destructive" /></button>
-                          </div>
-                          <div className="flex justify-between items-center">
-                            <div className="flex items-center gap-2">
-                              <button onClick={() => updateQuantity(item.id, -1)} className="h-5 w-5 rounded-md bg-slate-50 flex items-center justify-center text-slate-400"><Minus className="h-2 w-2" /></button>
-                              <span className="text-[10px] font-black text-primary">{item.quantity}</span>
-                              <button onClick={() => updateQuantity(item.id, 1)} className="h-5 w-5 rounded-md bg-slate-50 flex items-center justify-center text-slate-400"><Plus className="h-2 w-2" /></button>
-                            </div>
-                            <p className="text-[10px] font-black text-slate-900">{formatCurrencyDetailed(item.price * item.quantity)}</p>
-                          </div>
+                      {selectedItems.length === 0 ? (
+                        <div className="py-10 text-center opacity-20">
+                          <p className="text-[8px] font-black uppercase tracking-widest">Sin platos</p>
                         </div>
-                      ))}
+                      ) : (
+                        selectedItems.map(item => (
+                          <div key={item.id} className="bg-white p-3 rounded-xl border border-slate-100 shadow-sm space-y-2">
+                            <div className="flex justify-between items-start">
+                              <p className="text-[10px] font-black uppercase text-slate-700 leading-tight">{item.name}</p>
+                              <button onClick={() => removeItem(item.id)}><X className="h-3 w-3 text-slate-300 hover:text-destructive" /></button>
+                            </div>
+                            <div className="flex justify-between items-center">
+                              <div className="flex items-center gap-2">
+                                <button onClick={() => updateQuantity(item.id, -1)} className="h-6 w-6 rounded-md bg-slate-50 flex items-center justify-center text-slate-400 active:scale-90"><Minus className="h-3 w-3" /></button>
+                                <span className="text-[10px] font-black text-primary w-4 text-center">{item.quantity}</span>
+                                <button onClick={() => updateQuantity(item.id, 1)} className="h-6 w-6 rounded-md bg-slate-50 flex items-center justify-center text-slate-400 active:scale-90"><Plus className="h-3 w-3" /></button>
+                              </div>
+                              <p className="text-[10px] font-black text-slate-900">{formatCurrencyDetailed(item.price * item.quantity)}</p>
+                            </div>
+                          </div>
+                        ))
+                      )}
                     </div>
                   </ScrollArea>
-                  <div className="p-8 bg-white border-t border-slate-100 space-y-4">
+                  <div className="p-6 md:p-8 bg-white border-t border-slate-100 space-y-4">
                     <div className="flex justify-between items-center">
-                      <span className="text-[9px] font-black uppercase text-slate-400">Subtotal</span>
+                      <span className="text-[9px] font-black uppercase text-slate-400">Total Pedido</span>
                       <span className="text-xl font-black text-primary tracking-tighter">{formatCurrencyDetailed(total)}</span>
                     </div>
-                    <Button className="w-full bg-primary hover:bg-primary/90 h-12 rounded-xl font-black text-[9px] uppercase tracking-widest shadow-lg shadow-primary/20 flex gap-2" onClick={handleRegister} disabled={loading}>
+                    <Button className="w-full bg-primary hover:bg-primary/90 h-14 rounded-xl font-black text-[10px] uppercase tracking-widest shadow-lg shadow-primary/20 flex gap-2 active:scale-95" onClick={handleRegister} disabled={loading}>
                       {loading ? <Loader2 className="animate-spin h-4 w-4" /> : <><Printer className="h-4 w-4" /> Despachar e Imprimir</>}
                     </Button>
                   </div>
@@ -417,8 +491,8 @@ export default function DeliveriesPage() {
         </div>
       </div>
 
-      <div className="grid gap-8 md:grid-cols-3">
-        <Card className="bg-slate-50 border-slate-100 shadow-xl rounded-[2rem] p-2">
+      <div className="grid gap-6 md:grid-cols-3">
+        <Card className="bg-slate-50 border-slate-100 shadow-xl rounded-[2rem] p-2 transition-all hover:shadow-2xl">
           <CardHeader className="pb-2">
             <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Domicilios de Hoy</CardTitle>
           </CardHeader>
@@ -429,7 +503,7 @@ export default function DeliveriesPage() {
             </p>
           </CardContent>
         </Card>
-        <Card className="bg-slate-50 border-slate-100 shadow-xl rounded-[2rem] p-2">
+        <Card className="bg-slate-50 border-slate-100 shadow-xl rounded-[2rem] p-2 transition-all hover:shadow-2xl">
           <CardHeader className="pb-2">
             <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">En Camino</CardTitle>
           </CardHeader>
@@ -437,19 +511,20 @@ export default function DeliveriesPage() {
             <div className="text-4xl font-black text-slate-900 tracking-tighter">
               {deliveries?.filter(d => d.status === 'En Camino').length || 0}
             </div>
-            <p className="text-[9px] mt-2 text-muted-foreground font-black uppercase tracking-tight">Tráfico en tiempo real.</p>
+            <p className="text-[9px] mt-2 text-muted-foreground font-black uppercase tracking-tight">Monitor de Tráfico en Tiempo Real.</p>
           </CardContent>
         </Card>
-        <Card className="bg-slate-50 border-slate-100 shadow-xl rounded-[2rem] p-2">
+        <Card className="bg-slate-900 text-white border-none shadow-xl rounded-[2rem] p-2 relative overflow-hidden group">
+          <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 group-hover:scale-150 transition-transform duration-700" />
           <CardHeader className="pb-2">
-            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Estado de Impresión</CardTitle>
+            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">CRM Aurora</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-xl font-black text-emerald-500 tracking-tighter uppercase flex items-center gap-2">
-              <div className="h-2 w-2 bg-emerald-500 rounded-full animate-pulse" />
-              Sincronizada
+            <div className="text-xl font-black text-primary tracking-tighter uppercase flex items-center gap-2">
+              <UserPlus className="h-5 w-5" />
+              Recuperación Auto
             </div>
-            <p className="text-[9px] mt-2 text-muted-foreground font-black uppercase tracking-tight italic">Auto-Print: Activado para tablets.</p>
+            <p className="text-[9px] mt-2 text-slate-400 font-black uppercase tracking-tight italic">Detectando por teléfono...</p>
           </CardContent>
         </Card>
       </div>
@@ -458,7 +533,7 @@ export default function DeliveriesPage() {
         <Search className="absolute left-6 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
         <Input 
           placeholder="Buscar por # Comanda, teléfono o nombre..."
-          className="pl-16 h-16 rounded-[1.8rem] bg-slate-50 border-none text-sm font-bold placeholder:text-slate-300"
+          className="pl-16 h-16 rounded-[1.8rem] bg-slate-50 border-none text-sm font-bold placeholder:text-slate-300 shadow-none focus:ring-2 focus:ring-primary/10"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
         />
@@ -474,7 +549,7 @@ export default function DeliveriesPage() {
           {filteredDeliveries.length === 0 ? (
             <div className="col-span-full py-40 text-center border-4 border-dashed rounded-[2.5rem] bg-slate-50/50">
               <Truck className="h-16 w-16 mx-auto mb-6 opacity-10 text-slate-400" />
-              <p className="text-slate-300 font-black uppercase text-xs tracking-widest">No hay domicilios en curso</p>
+              <p className="text-slate-300 font-black uppercase text-xs tracking-widest">No hay domicilios registrados</p>
             </div>
           ) : (
             filteredDeliveries.map((delivery) => (
@@ -527,7 +602,7 @@ export default function DeliveriesPage() {
 
                   <div className="flex justify-between items-end border-t border-slate-50 pt-6">
                     <div className="space-y-1">
-                      <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Total cobrado</p>
+                      <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Total recaudado</p>
                       <p className="text-2xl font-black text-primary tracking-tighter">{formatCurrencyDetailed(delivery.total)}</p>
                     </div>
                     <div className="flex gap-2">
@@ -588,17 +663,17 @@ export default function DeliveriesPage() {
               </div>
 
               <div className="space-y-1">
-                <p><strong>CLIENTE:</strong> {selectedOrder?.customerName}</p>
+                <p><strong>CLIENTE:</strong> {selectedOrder?.customerName.toUpperCase()}</p>
                 <p><strong>TEL:</strong> {selectedOrder?.phone}</p>
-                <p><strong>DIR:</strong> {selectedOrder?.address}</p>
-                {selectedOrder?.notes && <p className="italic"><strong>NOTAS:</strong> {selectedOrder?.notes}</p>}
+                <p><strong>DIR:</strong> {selectedOrder?.address.toUpperCase()}</p>
+                {selectedOrder?.notes && <p className="italic"><strong>NOTAS:</strong> {selectedOrder?.notes.toUpperCase()}</p>}
               </div>
 
               <div className="border-y border-dashed border-slate-300 py-4 my-4 space-y-2">
                 <p className="font-black uppercase tracking-widest text-[9px]">PRODUCTOS</p>
                 {selectedOrder?.items?.map((item: any, idx: number) => (
                   <div key={idx} className="flex justify-between">
-                    <span>{item.quantity}x {item.name}</span>
+                    <span>{item.quantity}x {item.name.toUpperCase()}</span>
                     <span>${(item.price * item.quantity).toLocaleString()}</span>
                   </div>
                 ))}
@@ -617,10 +692,10 @@ export default function DeliveriesPage() {
 
           <div className="p-6 pt-0">
             <Button 
-              className="w-full h-14 bg-primary hover:bg-primary/90 rounded-xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20 flex gap-3"
+              className="w-full h-14 bg-primary hover:bg-primary/90 rounded-xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20 flex gap-3 active:scale-95"
               onClick={() => handlePrint(selectedOrder)}
             >
-              <Printer className="h-5 w-5" /> Imprimir Documento
+              <Printer className="h-5 w-5" /> Imprimir Ticket Fiscal
             </Button>
           </div>
         </DialogContent>

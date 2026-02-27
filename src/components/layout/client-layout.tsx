@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useEffect, useState } from 'react';
@@ -51,8 +52,12 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
     }
   }, [user, isUserLoading, pathname, router, isMounted]);
 
-  // ELIMINADA LA REDIRECCIÓN AUTOMÁTICA DESDE '/'
-  // Ahora el usuario puede entrar libremente al Dashboard.
+  // Redirección especial por rol: Recepcionista a Domicilios
+  useEffect(() => {
+    if (isMounted && user && profile?.role === 'RECEPTIONIST' && pathname === '/') {
+      router.push('/deliveries');
+    }
+  }, [user, profile, pathname, router, isMounted]);
 
   if (!isMounted) return null;
 
