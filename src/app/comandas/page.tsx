@@ -6,13 +6,14 @@ import {
   Trash2, 
   Plus, 
   Minus, 
-  ChefHat,
-  Loader2,
-  UtensilsCrossed,
-  ShoppingCart,
-  LayoutGrid,
-  ChevronRight,
-  ChevronLeft
+  ChefHat, 
+  Loader2, 
+  UtensilsCrossed, 
+  ShoppingCart, 
+  LayoutGrid, 
+  ChevronRight, 
+  ChevronLeft,
+  X
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -87,8 +88,7 @@ export default function ComandasPage() {
       }
       return [...prev, { id: item.id, name: item.name, price: Number(item.price), quantity: 1 }]
     })
-    // Efecto visual de feedback
-    toast({ title: "Agregado", description: `${item.name} al pedido.`, duration: 1000 })
+    toast({ title: "Agregado", description: `${item.name} al pedido.`, duration: 800 })
   }
 
   const handleSendToKitchen = async () => {
@@ -147,21 +147,21 @@ export default function ComandasPage() {
               onClick={() => setShowCartMobile(true)}
             >
               <ShoppingCart className="h-4 w-4 mr-2" />
-              Ver Pedido ({cart.length})
+              Pedido ({cart.length})
             </Button>
           </div>
         </div>
 
-        {/* Selector de Mesas - Scroll Horizontal Táctil */}
+        {/* Selector de Mesas */}
         <div className="bg-slate-50 p-4 border-b">
           <p className="text-[9px] font-black uppercase text-slate-400 mb-3 ml-1 tracking-widest">Seleccionar Mesa</p>
           <div className="flex gap-2 overflow-x-auto no-scrollbar pb-2">
-            {["1", "2", "3", "4", "5", "6", "7", "8", "10", "11", "Bar 1", "Bar 2"].map(table => (
+            {["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "Bar 1", "Bar 2"].map(table => (
               <Button 
                 key={table} 
                 variant={selectedTable === table ? "default" : "outline"} 
                 className={cn(
-                  "min-w-[70px] h-14 rounded-2xl font-black text-sm transition-all active:scale-95 shadow-sm",
+                  "min-w-[80px] h-16 rounded-2xl font-black text-sm transition-all active:scale-95 shadow-sm",
                   selectedTable === table ? "bg-primary scale-105" : "bg-white"
                 )}
                 onClick={() => setSelectedTable(table)}
