@@ -40,7 +40,7 @@ import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useLanguage } from "@/context/language-context"
 import { useAuth, useUser, useDoc, useFirestore, useMemoFirebase, useCollection } from "@/firebase"
-import { doc, collection, query, where, limit, orderBy } from "firebase/firestore"
+import { doc, collection, query, where, limit } from "firebase/firestore"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -86,20 +86,20 @@ export function AppSidebar() {
   
   const role = isSuperUser ? 'SUPPORT' : (profile?.role || 'WAITER');
   const isSupport = role === 'SUPPORT';
-  const businessId = profile?.businessId || (isSuperUser ? 'global' : null);
+  const businessId = profile?.businessId || (isSuperUser ? 'matu' : null);
   
   const venueDisplay = isSupport ? "Aurora Global HQ" : (profile?.assignedVenue || "Aurora Sede Central");
 
+  // Query simpler to avoid composite index requirement
   const notificationsRef = useMemoFirebase(() => {
     if (!db) return null
-    if (isSupport) return query(collection(db, "notifications"), where("status", "==", "unread"), limit(5))
+    if (isSupport) return query(collection(db, "notifications"), where("status", "==", "unread"), limit(10))
     if (!businessId) return null
     return query(
       collection(db, "notifications"), 
       where("businessId", "==", businessId),
       where("status", "==", "unread"),
-      orderBy("createdAt", "desc"),
-      limit(5)
+      limit(10)
     )
   }, [db, businessId, isSupport])
 
@@ -131,7 +131,7 @@ export function AppSidebar() {
       url: "/comandas",
       icon: ShoppingCart,
       roles: ['ADMIN', 'WAITER', 'SUPPORT'],
-      alert: hasNotifications
+      alert: hasNotifications // El punto rojo aparecerá aquí
     },
     {
       title: t.nav.pos,
@@ -243,7 +243,7 @@ export function AppSidebar() {
                       <div className="relative">
                         <item.icon className={isActive ? "text-primary stroke-[2.5px] h-5 w-5 md:h-6 md:w-6" : "text-slate-400 stroke-[2px] h-5 w-5 md:h-6 md:w-6"} />
                         {item.alert && (
-                          <span className="absolute -top-1 -right-1 h-2 w-2 bg-destructive rounded-full animate-pulse" />
+                          <span className="absolute -top-1 -right-1 h-2.5 w-2.5 bg-destructive rounded-full border-2 border-white animate-pulse" />
                         )}
                       </div>
                       <span className="text-[11px] md:text-xs uppercase tracking-widest font-black group-data-[collapsible=icon]:hidden">{item.title}</span>

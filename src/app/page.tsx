@@ -48,7 +48,7 @@ import {
   DialogFooter
 } from "@/components/ui/dialog"
 import { useUser, useDoc, useFirestore, useMemoFirebase, useCollection } from "@/firebase"
-import { doc, collection, query, where, orderBy, limit } from "firebase/firestore"
+import { doc, collection, query, where, limit } from "firebase/firestore"
 
 const salesData = [
   { name: "Lun", value: 0 },
@@ -82,14 +82,13 @@ export default function Dashboard() {
   const role = profile?.role || 'WAITER';
   const businessId = profile?.businessId || (user?.email?.toLowerCase() === 'umbralcero7@gmail.com' ? 'matu' : null);
 
-  // Notifications for Bell
+  // Notifications for Bell - removed orderBy to avoid index issues
   const notificationsQuery = useMemoFirebase(() => {
     if (!db || !businessId) return null
     return query(
       collection(db, "notifications"),
       where("businessId", "==", businessId),
       where("status", "==", "unread"),
-      orderBy("createdAt", "desc"),
       limit(5)
     )
   }, [db, businessId])
@@ -132,8 +131,8 @@ export default function Dashboard() {
       setShowTutorial(false);
       setTutorialStep(0);
       const landingPages: Record<string, string> = {
-        'WAITER': '/pos?tab=menu',
-        'CASHIER': '/pos?tab=billing',
+        'WAITER': '/comandas',
+        'CASHIER': '/pos',
         'INVENTORY': '/inventory',
         'FINANCE': '/fiscal-control',
         'ADMIN': '/reports',
@@ -172,7 +171,7 @@ export default function Dashboard() {
           <div className="flex gap-3 w-full sm:w-auto justify-end">
             <button 
               className="relative rounded-xl md:rounded-[1.5rem] bg-slate-50 h-12 w-12 md:h-14 md:w-14 border border-slate-100 shrink-0 flex items-center justify-center transition-all hover:bg-slate-100"
-              onClick={() => router.push('/pos?tab=menu')}
+              onClick={() => router.push('/comandas')}
             >
               <Bell className="h-5 w-5 md:h-6 md:w-6 text-slate-500" />
               {notifications && notifications.length > 0 && (
