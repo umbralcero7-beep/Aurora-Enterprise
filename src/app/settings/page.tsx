@@ -106,6 +106,21 @@ export default function SettingsPage() {
     defaultInvoiceType: 'Fiscal'
   });
 
+  // Sync form with loaded config
+  useEffect(() => {
+    if (config) {
+      setFormData({
+        businessName: config.businessName || '',
+        taxId: config.taxId || '',
+        address: config.address || '',
+        currency: config.currency || 'COP',
+        taxRate: config.taxRate || 15,
+        lowStockThreshold: config.lowStockThreshold || 10,
+        defaultInvoiceType: config.defaultInvoiceType || 'Fiscal'
+      });
+    }
+  }, [config]);
+
   const handleSave = async () => {
     if (!db || !configRef) return;
     setSaving(true);
@@ -122,7 +137,7 @@ export default function SettingsPage() {
     }
   };
 
-  // Funciòn para limpiar colecciones
+  // Funciòn para limpiar colecciones de forma segura
   const clearCollection = async (collectionName: string, title: string) => {
     if (!db || !isSupport) return;
     
@@ -164,7 +179,7 @@ export default function SettingsPage() {
 
     setCleaning("all-trans");
     try {
-      const collections = ["orders", "invoices", "deliveries", "notifications", "expenses"];
+      const collections = ["orders", "invoices", "deliveries", "notifications", "expenses", "fiscal_reports"];
       for (const col of collections) {
         const snapshot = await getDocs(query(collection(db, col)));
         const batch = writeBatch(db);
@@ -314,15 +329,6 @@ export default function SettingsPage() {
     }
   };
 
-  if (isLoading) {
-    return (
-      <div className="h-full w-full flex flex-col items-center justify-center p-20 gap-4 bg-white">
-        <Loader2 className="h-10 w-10 animate-spin text-primary" />
-        <p className="font-black text-primary animate-pulse uppercase text-xs tracking-[0.3em]">Sincronizando Aurora...</p>
-      </div>
-    );
-  }
-
   return (
     <div className="p-8 space-y-8 max-w-[1400px] mx-auto bg-white min-h-full font-body">
       <div className="flex justify-between items-start">
@@ -456,7 +462,7 @@ export default function SettingsPage() {
                     </div>
                   </div>
                   <div className="flex gap-3">
-                    <Button variant="outline" size="sm" onClick={() => downloadTemplate('menu')} className="flex-1 rounded-xl h-10 font-black text-[9px] uppercase tracking-widest">Plantilla</Button>
+                    <Button variant="outline" size="sm" onClick={() => downloadTemplate('menu')} className="flex-1 rounded-xl h-10 font-black text-[10px] uppercase tracking-widest">Plantilla</Button>
                     <Button size="sm" onClick={() => fileInputRef.current?.click()} className="flex-1 bg-primary hover:bg-primary/90 rounded-xl h-10 font-black text-[9px] uppercase tracking-widest">Subir Excel</Button>
                     <input type="file" className="hidden" ref={fileInputRef} accept=".xlsx, .xls" onChange={(e) => handleFileUpload(e, 'menu')} />
                   </div>
@@ -561,7 +567,6 @@ export default function SettingsPage() {
               )}
             </TabsContent>
 
-            {/* Nueva pestaña de Mantenimiento */}
             <TabsContent value="maintenance">
               <Card className="rounded-[2.5rem] border-slate-100 shadow-xl p-8 border-destructive/20 bg-destructive/5">
                 <CardHeader className="p-0 pb-8">

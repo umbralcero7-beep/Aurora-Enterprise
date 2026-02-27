@@ -49,16 +49,7 @@ import {
 } from "@/components/ui/dialog"
 import { useUser, useDoc, useFirestore, useMemoFirebase, useCollection } from "@/firebase"
 import { doc, collection, query, where, limit } from "firebase/firestore"
-
-const salesData = [
-  { name: "Lun", value: 0 },
-  { name: "Mar", value: 0 },
-  { name: "Mie", value: 0 },
-  { name: "Jue", value: 0 },
-  { name: "Vie", value: 0 },
-  { name: "Sab", value: 0 },
-  { name: "Dom", value: 0 },
-]
+import { formatCurrencyDetailed } from "@/lib/utils"
 
 export default function Dashboard() {
   const router = useRouter();
@@ -82,7 +73,24 @@ export default function Dashboard() {
   const role = profile?.role || 'WAITER';
   const businessId = profile?.businessId || (user?.email?.toLowerCase() === 'umbralcero7@gmail.com' ? 'matu' : null);
 
-  // Notifications for Bell - removed orderBy to avoid index issues
+  // Fetch real data for stats
+  const invoicesQuery = useMemoFirebase(() => {
+    if (!db || !businessId) return null
+    return query(collection(db, "invoices"), where("businessId", "==", businessId))
+  }, [db, businessId])
+
+  const expensesQuery = useMemoFirebase(() => {
+    if (!db || !businessId) return null
+    return query(collection(db, "expenses"), where("businessId", "==", businessId))
+  }, [db, businessId])
+
+  const { data: invoices } = useCollection(invoicesQuery)
+  const { data: expenses } = useCollection(expensesQuery)
+
+  const totalSales = useMemo(() => invoices?.reduce((acc, inv) => acc + (Number(inv.total) || 0), 0) || 0, [invoices])
+  const totalExpenses = useMemo(() => expenses?.reduce((acc, exp) => acc + (Number(exp.amount) || 0), 0) || 0, [expenses])
+
+  // Notifications for Bell
   const notificationsQuery = useMemoFirebase(() => {
     if (!db || !businessId) return null
     return query(
@@ -130,21 +138,6 @@ export default function Dashboard() {
     } else {
       setShowTutorial(false);
       setTutorialStep(0);
-      const landingPages: Record<string, string> = {
-        'WAITER': '/comandas',
-        'CASHIER': '/pos',
-        'INVENTORY': '/inventory',
-        'FINANCE': '/fiscal-control',
-        'ADMIN': '/reports',
-        'SUPPORT': '/reports'
-      };
-      router.push(landingPages[role] || '/pos');
-    }
-  };
-
-  const handlePrevStep = () => {
-    if (tutorialStep > 0) {
-      setTutorialStep(tutorialStep - 1);
     }
   };
 
@@ -187,22 +180,22 @@ export default function Dashboard() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-8">
             <Card className="shadow-xl shadow-slate-200/20 border-slate-100 rounded-[1.5rem] md:rounded-[2rem] p-4 md:p-6 bg-primary text-white overflow-hidden relative group transition-all hover:shadow-2xl">
               <CardHeader className="p-0 pb-2">
-                <CardTitle className="text-[9px] md:text-[10px] font-black text-white/60 uppercase tracking-widest">Ventas del Mes</CardTitle>
+                <CardTitle className="text-[9px] md:text-[10px] font-black text-white/60 uppercase tracking-widest">Ventas Totales</CardTitle>
               </CardHeader>
               <CardContent className="p-0">
-                <div className="text-2xl md:text-4xl font-black tracking-tighter">$ 0</div>
+                <div className="text-2xl md:text-4xl font-black tracking-tighter">{formatCurrencyDetailed(totalSales)}</div>
                 <p className="text-[8px] md:text-[9px] mt-3 font-bold uppercase tracking-widest opacity-80 flex items-center gap-1">
-                  <TrendingUp className="h-3 w-3" /> Auditando Sede
+                  <TrendingUp className="h-3 w-3" /> Auditado por Cero
                 </p>
               </CardContent>
             </Card>
 
             <Card className="shadow-xl shadow-slate-200/20 border-slate-100 rounded-[1.5rem] md:rounded-[2rem] p-4 md:p-6 bg-white transition-all hover:shadow-2xl">
               <CardHeader className="p-0 pb-2">
-                <CardTitle className="text-[9px] md:text-[10px] font-black text-slate-400 uppercase tracking-widest">Gastos Auditados</CardTitle>
+                <CardTitle className="text-[9px] md:text-[10px] font-black text-slate-400 uppercase tracking-widest">Gastos Registrados</CardTitle>
               </CardHeader>
               <CardContent className="p-0">
-                <div className="text-2xl md:text-4xl font-black text-destructive tracking-tighter">$ 0</div>
+                <div className="text-2xl md:text-4xl font-black text-destructive tracking-tighter">-{formatCurrencyDetailed(totalExpenses)}</div>
                 <p className="text-[8px] md:text-[9px] text-muted-foreground mt-3 font-bold uppercase tracking-widest flex items-center gap-1">
                   <Receipt className="h-3 w-3 text-destructive" /> Compras y Reparaciones
                 </p>
@@ -211,10 +204,12 @@ export default function Dashboard() {
 
             <Card className="shadow-xl shadow-slate-200/20 border-slate-100 rounded-[1.5rem] md:rounded-[2rem] p-4 md:p-6 bg-white transition-all hover:shadow-2xl">
               <CardHeader className="p-0 pb-2">
-                <CardTitle className="text-[9px] md:text-[10px] font-black text-slate-400 uppercase tracking-widest">Meta de ROI</CardTitle>
+                <CardTitle className="text-[9px] md:text-[10px] font-black text-slate-400 uppercase tracking-widest">Balance Neto</CardTitle>
               </CardHeader>
               <CardContent className="p-0">
-                <div className="text-2xl md:text-4xl font-black text-slate-900 tracking-tighter">0%</div>
+                <div className={cn("text-2xl md:text-4xl font-black tracking-tighter", totalSales - totalExpenses >= 0 ? "text-emerald-600" : "text-destructive")}>
+                  {formatCurrencyDetailed(totalSales - totalExpenses)}
+                </div>
                 <p className="text-[8px] md:text-[9px] text-muted-foreground mt-3 font-bold uppercase tracking-widest flex items-center gap-1">
                   <Target className="h-3 w-3 text-emerald-500" /> Rendimiento Global
                 </p>
@@ -225,52 +220,16 @@ export default function Dashboard() {
           <Card className="shadow-2xl shadow-slate-200/20 border-slate-100 rounded-[1.5rem] md:rounded-[2rem] p-6 md:p-10 bg-white relative overflow-hidden">
             <CardHeader className="p-0 pb-8 md:pb-10 flex flex-row justify-between items-start">
               <div>
-                <CardTitle className="text-lg md:text-xl font-black text-slate-900 uppercase tracking-tighter">Flujo de Caja Semanal</CardTitle>
+                <CardTitle className="text-lg md:text-xl font-black text-slate-900 uppercase tracking-tighter">Actividad Reciente</CardTitle>
                 <p className="text-[9px] md:text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1">Sincronización Aurora V3.0</p>
               </div>
               <Badge variant="outline" className="rounded-full border-slate-100 text-[7px] md:text-[8px] font-black uppercase px-3 py-1 tracking-widest shrink-0">Multi-Sede Cloud</Badge>
             </CardHeader>
-            <CardContent className="h-[250px] md:h-[350px] w-full p-0">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={salesData}>
-                  <XAxis dataKey="name" hide />
-                  <YAxis hide />
-                  <Tooltip 
-                    contentStyle={{ borderRadius: '24px', border: 'none', boxShadow: '0 25px 50px -12px rgb(0 0 0 / 0.1)', padding: '20px' }}
-                  />
-                  <Line 
-                    type="monotone" 
-                    dataKey="value" 
-                    stroke="hsl(var(--primary))" 
-                    strokeWidth={6} 
-                    dot={{ r: 6, fill: 'hsl(var(--primary))', strokeWidth: 3, stroke: 'white' }}
-                    activeDot={{ r: 10, strokeWidth: 0 }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
+            <CardContent className="h-[200px] md:h-[300px] w-full p-0 flex flex-col items-center justify-center border-4 border-dashed rounded-[2rem] bg-slate-50/50">
+               <Activity className="h-12 w-12 text-slate-200 mb-4" />
+               <p className="text-[10px] font-black uppercase text-slate-300">Esperando datos de la jornada para graficar</p>
             </CardContent>
           </Card>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 md:gap-8">
-            {[
-              { icon: ClipboardList, label: t.nav.pos, path: "/pos", bg: "bg-primary/5", color: "text-primary" },
-              { icon: Package, label: t.nav.products, path: "/inventory", bg: "bg-secondary/5", color: "text-secondary" },
-              { icon: Activity, label: t.nav.fiscalControl, path: "/fiscal-control", bg: "bg-slate-50", color: "text-slate-500" },
-            ].map((item, i) => (
-              <Card 
-                key={i}
-                className="group cursor-pointer shadow-xl hover:shadow-2xl shadow-slate-200/20 border-slate-100 rounded-[1.5rem] md:rounded-[2rem] hover:bg-slate-50 transition-all duration-500 p-6 md:p-8"
-                onClick={() => router.push(item.path)}
-              >
-                <CardContent className="p-0 flex flex-col items-center gap-4 md:gap-6 text-center">
-                  <div className={`${item.bg} h-16 w-16 md:h-20 md:w-20 rounded-2xl md:rounded-[1.8rem] flex items-center justify-center group-hover:bg-slate-900 transition-all duration-700`}>
-                    <item.icon className={`h-8 w-8 md:h-10 md:w-10 ${item.color} group-hover:text-white transition-all`} />
-                  </div>
-                  <p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-slate-900">{item.label}</p>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
         </div>
 
         <div className="lg:col-span-4 space-y-6 md:space-y-10">
@@ -284,7 +243,7 @@ export default function Dashboard() {
                 "Acceso verificado. He sincronizado tus módulos operativos según tu sede asignada."
               </p>
               <Button className="w-full h-12 rounded-xl bg-primary hover:bg-primary/90 font-black text-[9px] md:text-[10px] uppercase tracking-widest shadow-lg shadow-primary/20 transition-all active:scale-95" onClick={() => { setTutorialStep(0); setShowTutorial(true); }}>
-                <Sparkles className="mr-2 h-4 w-4" /> Iniciar Tutorial Guiado
+                <Sparkles className="mr-2 h-4 w-4" /> Re-iniciar Tutorial
               </Button>
             </div>
           </div>
@@ -355,7 +314,7 @@ export default function Dashboard() {
               <Button variant="ghost" onClick={() => setShowTutorial(false)} className="h-12 md:h-14 rounded-xl md:rounded-2xl font-black text-[9px] md:text-[10px] uppercase tracking-widest">Omitir</Button>
             </div>
             <Button className="flex-1 h-12 md:h-14 bg-primary hover:bg-primary/90 text-white rounded-xl md:rounded-2xl font-black text-[9px] md:text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20 transition-all active:scale-95" onClick={handleNextStep}>
-              {tutorialStep < tutorialSteps.length - 1 ? "Siguiente" : "Comenzar Entrenamiento"} <ArrowRight className="ml-2 h-4 w-4" />
+              {tutorialStep < tutorialSteps.length - 1 ? "Siguiente" : "Finalizar"} <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           </DialogFooter>
         </DialogContent>
