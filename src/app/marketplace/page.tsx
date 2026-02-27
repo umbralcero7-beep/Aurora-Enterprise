@@ -154,11 +154,6 @@ export default function MarketplacePage() {
     setTimeout(() => setCopied(false), 3000)
   }
 
-  const handleCompose = () => {
-    // Usamos navegación de ventana para asegurar que se mantenga en el mismo navegador
-    window.location.assign("https://mail.google.com/mail/u/0/#inbox")
-  }
-
   if (!isAdmin) {
     return (
       <div className="h-full w-full flex flex-col items-center justify-center p-20 gap-6 bg-slate-50/30 font-body">
@@ -285,13 +280,15 @@ export default function MarketplacePage() {
                 </div>
                 <div className="space-y-4">
                   <p className="text-[10px] font-black text-slate-500 uppercase leading-relaxed text-center px-4">
-                    Haz clic abajo para ir a tu bandeja de Gmail en esta misma pestaña.
+                    Al pulsar abajo se abrirá tu gestor de correo para una consulta directa.
                   </p>
                   <Button 
-                    onClick={handleCompose}
+                    asChild
                     className="w-full h-16 bg-primary hover:bg-primary/90 text-white rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl flex items-center justify-center gap-3 transition-all active:scale-95 border-none"
                   >
-                    <ExternalLink className="h-5 w-5" /> Abrir Gmail
+                    <a href="mailto:umbralcero7@gmail.com?subject=Soporte%20Aurora%20OS%20-%20Consulta">
+                      <Mail className="h-5 w-5" /> Redactar Correo
+                    </a>
                   </Button>
                 </div>
               </div>
