@@ -47,7 +47,8 @@ import {
   Database,
   Receipt,
   Bell,
-  ArrowRight
+  ArrowRight,
+  Utensils
 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import Link from 'next/link';
@@ -171,7 +172,7 @@ export default function SettingsPage() {
         description: "No se pudieron borrar los documentos.",
       });
     } finally {
-      setCleaning(null);
+      cleaning === collectionName && setCleaning(null);
     }
   };
 
