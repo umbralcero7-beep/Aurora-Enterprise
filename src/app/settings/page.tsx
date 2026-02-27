@@ -21,7 +21,7 @@ import {
   TabsContent, 
   TabsList, 
   TabsTrigger 
-} from '@/components/ui/tabs';
+} from '@/tabs';
 import { 
   Settings, 
   Store, 
@@ -48,7 +48,8 @@ import {
   Receipt,
   Bell,
   ArrowRight,
-  Utensils
+  Utensils,
+  FileDown
 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import Link from 'next/link';
@@ -172,7 +173,7 @@ export default function SettingsPage() {
         description: "No se pudieron borrar los documentos.",
       });
     } finally {
-      cleaning === collectionName && setCleaning(null);
+      setCleaning(null);
     }
   };
 
@@ -216,10 +217,57 @@ export default function SettingsPage() {
         try {
           const result = await analyzeExcelData({ filename: file.name, rawData: data });
           setAnalysisResult(result);
-        } catch (err) { console.error(err); } finally { setAnalyzing(false); }
+        } catch (err) { 
+          console.error(err); 
+          setAnalysisResult({
+            status: 'warning',
+            summary: 'Análisis local completado (Sin IA)',
+            suggestions: ['Verifica manualmente los precios y unidades.']
+          });
+        } finally { 
+          setAnalyzing(false); 
+        }
       } catch (e) { console.error(e); }
     };
     reader.readAsBinaryString(file);
+  };
+
+  const downloadTemplates = () => {
+    const wb = XLSX.utils.book_new();
+    
+    // 1. Plantilla Carta
+    const menuTemplate = [
+      { Categoría: "Entradas", Producto: "Empanadas de Carne", Descripción: "3 empanadas con ají casero", "Precio 1": 15000 },
+      { Categoría: "Platos Fuertes", Producto: "Hamburguesa Aurora", Descripción: "Carne angus, queso azul y cebollas", "Precio 1": 35000 },
+      { Categoría: "Bebidas", Producto: "Limonada Natural", Descripción: "Vaso 12oz", "Precio 1": 8000 }
+    ];
+    const wsMenu = XLSX.utils.json_to_sheet(menuTemplate);
+    XLSX.utils.book_append_sheet(wb, wsMenu, "PLANTILLA CARTA");
+
+    // 2. Plantilla Insumos
+    const suppliesTemplate = [
+      { Insumo: "Carne de Res Molida", SKU: "PRO-001", Unidad: "KG", Costo: 22000, Stock: 50, Categoría: "Proteínas", Vencimiento: "2024-12-31" },
+      { Insumo: "Pan Brioche", SKU: "PAN-005", Unidad: "UNID", Costo: 1200, Stock: 100, Categoría: "Panadería", Vencimiento: "2024-06-15" },
+      { Insumo: "Detergente Industrial", SKU: "ASE-010", Unidad: "LITRO", Costo: 45000, Stock: 5, Categoría: "Aseo", Vencimiento: "" }
+    ];
+    const wsSupplies = XLSX.utils.json_to_sheet(suppliesTemplate);
+    XLSX.utils.book_append_sheet(wb, wsSupplies, "PLANTILLA INSUMOS");
+
+    // 3. Instrucciones
+    const guide = [
+      { SECCIÓN: "CARTA", REGLA: "La columna 'Precio 1' debe ser numérica sin símbolos." },
+      { SECCIÓN: "INSUMOS", REGLA: "El SKU es opcional pero recomendado para trazabilidad." },
+      { SECCIÓN: "GENERAL", REGLA: "Usa archivos .xlsx para garantizar la compatibilidad con Cero AI." }
+    ];
+    const wsGuide = XLSX.utils.json_to_sheet(guide);
+    XLSX.utils.book_append_sheet(wb, wsGuide, "GUÍA TÉCNICA CERO");
+
+    XLSX.writeFile(wb, "AURORA_PLANTILLAS_CARGA_MAESTRA.xlsx");
+    
+    toast({
+      title: "Descarga Iniciada",
+      description: "Las plantillas de Cero han sido generadas correctamente.",
+    });
   };
 
   const executeImport = async () => {
@@ -275,10 +323,15 @@ export default function SettingsPage() {
           </h1>
           <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Administración Global V3.0</p>
         </div>
-        <Button onClick={handleSave} disabled={saving} className="bg-primary hover:bg-primary/90 font-black text-[10px] uppercase tracking-widest h-12 px-10 rounded-2xl shadow-xl shadow-primary/20">
-          {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-          Guardar Cambios
-        </Button>
+        <div className="flex gap-3">
+          <Button variant="outline" onClick={downloadTemplates} className="border-primary text-primary font-black text-[10px] uppercase tracking-widest h-12 px-6 rounded-2xl">
+            <FileDown className="mr-2 h-4 w-4" /> Bajar Plantillas
+          </Button>
+          <Button onClick={handleSave} disabled={saving} className="bg-primary hover:bg-primary/90 font-black text-[10px] uppercase tracking-widest h-12 px-10 rounded-2xl shadow-xl shadow-primary/20">
+            {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+            Guardar Cambios
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-10">

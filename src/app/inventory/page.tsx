@@ -28,7 +28,8 @@ import {
   FileSpreadsheet,
   Download,
   Database,
-  X
+  X,
+  FileDown
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -231,6 +232,27 @@ export default function InventoryPage() {
     reader.readAsBinaryString(file);
   };
 
+  const downloadTemplates = () => {
+    const wb = XLSX.utils.book_new();
+    
+    // 1. Plantilla Carta
+    const menuTemplate = [
+      { Categoría: "Entradas", Producto: "Ejemplo Plato", Descripción: "Detalle ingredientes", "Precio 1": 25000 },
+    ];
+    const wsMenu = XLSX.utils.json_to_sheet(menuTemplate);
+    XLSX.utils.book_append_sheet(wb, wsMenu, "PLANTILLA CARTA");
+
+    // 2. Plantilla Insumos
+    const suppliesTemplate = [
+      { Insumo: "Harina de Trigo", SKU: "MAT-001", Unidad: "KG", Costo: 5000, Stock: 20, Categoría: "Secos", Vencimiento: "2024-12-01" },
+    ];
+    const wsSupplies = XLSX.utils.json_to_sheet(suppliesTemplate);
+    XLSX.utils.book_append_sheet(wb, wsSupplies, "PLANTILLA INSUMOS");
+
+    XLSX.writeFile(wb, "PLANTILLAS_CARGA_AURORA.xlsx");
+    toast({ title: "Plantilla Descargada", description: "Completa los datos y sube el archivo." });
+  };
+
   const executeImport = async () => {
     if (!db || previewData.length === 0 || !effectiveBusinessId) return;
     setImporting(true);
@@ -385,7 +407,12 @@ export default function InventoryPage() {
                     <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Protocolo de Carga Deep ERP • {effectiveVenueName}</p>
                   </div>
                 </div>
-                <button onClick={() => setIsImportOpen(false)} className="text-white/50 hover:text-white transition-colors"><X className="h-6 w-6" /></button>
+                <div className="flex items-center gap-4">
+                  <Button variant="ghost" size="sm" onClick={downloadTemplates} className="text-primary hover:bg-primary/10 h-8 font-black text-[8px] uppercase tracking-widest">
+                    <FileDown className="mr-2 h-3.5 w-3.5" /> Bajar Plantilla
+                  </Button>
+                  <button onClick={() => setIsImportOpen(false)} className="text-white/50 hover:text-white transition-colors"><X className="h-6 w-6" /></button>
+                </div>
               </div>
 
               <div className="p-10 space-y-8">
@@ -396,7 +423,7 @@ export default function InventoryPage() {
                     </div>
                     <div className="text-center space-y-2">
                       <h4 className="text-sm font-black uppercase text-slate-900">Selecciona tu Archivo Excel</h4>
-                      <p className="text-[10px] font-bold text-slate-400 uppercase italic">Formato aceptado: .xlsx / .xls</p>
+                      <p className="text-[10px] font-bold text-slate-400 uppercase italic">¿No tienes el archivo? Descarga la plantilla arriba.</p>
                     </div>
                     <Button onClick={() => supplyInputRef.current?.click()} disabled={analyzing} className="bg-primary hover:bg-primary/90 h-12 px-10 rounded-xl font-black text-[10px] uppercase tracking-widest">
                       {analyzing ? <Loader2 className="animate-spin mr-2 h-4 w-4" /> : "Buscar en mi equipo"}
