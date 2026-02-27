@@ -223,7 +223,11 @@ export default function MarketplacePage() {
             asChild
             className="bg-primary hover:bg-primary/90 h-14 px-10 rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20 transition-all active:scale-95"
           >
-            <a href="mailto:umbralcero7@gmail.com?subject=Consulta Marketplace Aurora OS">
+            <a 
+              href="mailto:umbralcero7@gmail.com?subject=Consulta Marketplace Aurora OS"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               Contactar a Soporte Aurora
             </a>
           </Button>
