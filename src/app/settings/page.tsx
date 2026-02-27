@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { useFirestore, useDoc, useMemoFirebase, useUser } from '@/firebase';
-import { doc, setDoc, collection, addDoc } from 'firebase/firestore';
+import { doc, setDoc, collection, addDoc, getDocs, writeBatch, query, where } from 'firebase/firestore';
 import { useLanguage } from '@/context/language-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -40,7 +40,10 @@ import {
   Info,
   Package,
   Zap,
-  ZapOff
+  ZapOff,
+  Trash2,
+  AlertTriangle,
+  Database
 } from 'lucide-react';
 import { useToast } from "@/hooks/use-toast";
 import Link from 'next/link';
@@ -67,6 +70,9 @@ export default function SettingsPage() {
   const [previewData, setPreviewData] = useState<any[]>([]);
   const [activeImportType, setActiveImportType] = useState<'menu' | 'supplies'>('menu');
 
+  // Maintenance State
+  const [cleaning, setCleaning] = useState<string | null>(null);
+
   useEffect(() => {
     setAiStatus(process.env.NEXT_PUBLIC_GOOGLE_GENAI_API_KEY ? 'active' : 'local');
   }, []);
@@ -88,6 +94,7 @@ export default function SettingsPage() {
   const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
   const effectiveBusinessId = profile?.businessId || (isSuperUser ? 'matu' : null);
   const effectiveVenueName = profile?.assignedVenue || (isSuperUser ? 'Matu' : 'Sede Central');
+  const isSupport = profile?.role === 'SUPPORT' || isSuperUser;
 
   const [formData, setFormData] = useState({
     businessName: '',
@@ -112,6 +119,63 @@ export default function SettingsPage() {
       console.error(error);
     } finally {
       setSaving(false);
+    }
+  };
+
+  // Funciòn para limpiar colecciones
+  const clearCollection = async (collectionName: string, title: string) => {
+    if (!db || !isSupport) return;
+    
+    if (!confirm(`¿Estás seguro de que deseas borrar TODO en ${title}? Esta acción no se puede deshacer.`)) {
+      return;
+    }
+
+    setCleaning(collectionName);
+    try {
+      const q = query(collection(db, collectionName));
+      const snapshot = await getDocs(q);
+      
+      const batch = writeBatch(db);
+      snapshot.docs.forEach((doc) => {
+        batch.delete(doc.ref);
+      });
+      
+      await batch.commit();
+      
+      toast({
+        title: "Limpieza Completada",
+        description: `La colección ${title} ha sido vaciada con éxito.`,
+      });
+    } catch (error) {
+      console.error(error);
+      toast({
+        variant: "destructive",
+        title: "Error de Limpieza",
+        description: "No se pudieron borrar los documentos.",
+      });
+    } finally {
+      setCleaning(null);
+    }
+  };
+
+  const clearAllTransactionalData = async () => {
+    if (!db || !isSupport) return;
+    if (!confirm("ADVERTENCIA: Vas a borrar todas las Comandas, Facturas, Domicilios y Notificaciones. ¿Continuar?")) return;
+
+    setCleaning("all-trans");
+    try {
+      const collections = ["orders", "invoices", "deliveries", "notifications", "expenses"];
+      for (const col of collections) {
+        const snapshot = await getDocs(query(collection(db, col)));
+        const batch = writeBatch(db);
+        snapshot.docs.forEach(d => batch.delete(d.ref));
+        await batch.commit();
+      }
+      toast({ title: "Base de Datos Limpia", description: "Todos los registros transaccionales han sido borrados." });
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setCleaning(null);
     }
   };
 
@@ -320,7 +384,7 @@ export default function SettingsPage() {
 
         <div className="lg:col-span-3">
           <Tabs defaultValue="import" className="w-full space-y-10">
-            <TabsList className="bg-slate-100 p-1.5 rounded-[1.5rem] h-14 w-full grid grid-cols-4 border border-slate-100">
+            <TabsList className="bg-slate-100 p-1.5 rounded-[1.5rem] h-14 w-full grid grid-cols-5 border border-slate-100">
               <TabsTrigger value="business" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white data-[state=active]:shadow-sm">
                 <Store className="mr-2 h-4 w-4" /> Negocio
               </TabsTrigger>
@@ -331,8 +395,13 @@ export default function SettingsPage() {
                 <PackageSearch className="mr-2 h-4 w-4" /> Stock
               </TabsTrigger>
               <TabsTrigger value="import" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-primary data-[state=active]:text-white shadow-lg">
-                <Upload className="mr-2 h-4 w-4" /> Importar Datos
+                <Upload className="mr-2 h-4 w-4" /> Importar
               </TabsTrigger>
+              {isSupport && (
+                <TabsTrigger value="maintenance" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-destructive data-[state=active]:text-white shadow-lg">
+                  <Database className="mr-2 h-4 w-4" /> Limpieza
+                </TabsTrigger>
+              )}
             </TabsList>
 
             <TabsContent value="business">
@@ -490,6 +559,75 @@ export default function SettingsPage() {
                   </CardFooter>
                 </Card>
               )}
+            </TabsContent>
+
+            {/* Nueva pestaña de Mantenimiento */}
+            <TabsContent value="maintenance">
+              <Card className="rounded-[2.5rem] border-slate-100 shadow-xl p-8 border-destructive/20 bg-destructive/5">
+                <CardHeader className="p-0 pb-8">
+                  <div className="flex items-center gap-4">
+                    <AlertTriangle className="h-8 w-8 text-destructive" />
+                    <div>
+                      <CardTitle className="text-xl font-black text-slate-900 uppercase tracking-tighter">Zona de Peligro: Limpieza</CardTitle>
+                      <CardDescription className="text-xs font-bold text-destructive uppercase tracking-widest">Estas acciones son irreversibles. Purgan las colecciones de la base de datos.</CardDescription>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-0 space-y-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <Card className="p-6 rounded-3xl border-none shadow-sm bg-white">
+                      <h4 className="text-sm font-black uppercase text-slate-900 mb-2">Transacciones</h4>
+                      <p className="text-[10px] text-slate-400 font-bold mb-6 uppercase">Borrar todas las Comandas, Facturas, Domicilios y Notificaciones.</p>
+                      <Button 
+                        variant="destructive" 
+                        className="w-full h-12 rounded-xl font-black text-[10px] uppercase tracking-widest"
+                        onClick={clearAllTransactionalData}
+                        disabled={cleaning === "all-trans"}
+                      >
+                        {cleaning === "all-trans" ? <Loader2 className="animate-spin h-4 w-4" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                        Borrar Todo el Historial
+                      </Button>
+                    </Card>
+
+                    <Card className="p-6 rounded-3xl border-none shadow-sm bg-white">
+                      <h4 className="text-sm font-black uppercase text-slate-900 mb-2">Catálogo e Insumos</h4>
+                      <p className="text-[10px] text-slate-400 font-bold mb-6 uppercase">Borrar la Carta de Platos y la lista de Insumos (Materia Prima).</p>
+                      <div className="flex gap-2">
+                        <Button 
+                          variant="outline" 
+                          className="flex-1 h-12 rounded-xl border-destructive text-destructive font-black text-[10px] uppercase tracking-widest"
+                          onClick={() => clearCollection("menu", "La Carta")}
+                          disabled={!!cleaning}
+                        >
+                          Borrar Carta
+                        </Button>
+                        <Button 
+                          variant="outline" 
+                          className="flex-1 h-12 rounded-xl border-destructive text-destructive font-black text-[10px] uppercase tracking-widest"
+                          onClick={() => clearCollection("supplies", "Insumos")}
+                          disabled={!!cleaning}
+                        >
+                          Borrar ERP
+                        </Button>
+                      </div>
+                    </Card>
+
+                    <Card className="p-6 rounded-3xl border-none shadow-sm bg-white">
+                      <h4 className="text-sm font-black uppercase text-slate-900 mb-2">Base de Clientes</h4>
+                      <p className="text-[10px] text-slate-400 font-bold mb-6 uppercase">Borrar toda la base de datos del CRM (Clientes).</p>
+                      <Button 
+                        variant="destructive" 
+                        className="w-full h-12 rounded-xl font-black text-[10px] uppercase tracking-widest bg-orange-600 hover:bg-orange-700"
+                        onClick={() => clearCollection("customers", "Clientes CRM")}
+                        disabled={cleaning === "customers"}
+                      >
+                        {cleaning === "customers" ? <Loader2 className="animate-spin h-4 w-4" /> : <Trash2 className="mr-2 h-4 w-4" />}
+                        Purgar CRM
+                      </Button>
+                    </Card>
+                  </div>
+                </CardContent>
+              </Card>
             </TabsContent>
 
             <TabsContent value="billing">
