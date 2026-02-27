@@ -17,7 +17,9 @@ import {
   Clock,
   Mail,
   X,
-  ExternalLink
+  ExternalLink,
+  Copy,
+  CheckCircle2
 } from "lucide-react"
 import { 
   Card, 
@@ -41,12 +43,15 @@ import { useLanguage } from "@/context/language-context"
 import { useUser, useDoc, useFirestore, useMemoFirebase } from "@/firebase"
 import { doc } from "firebase/firestore"
 import { cn } from "@/lib/utils"
+import { useToast } from "@/hooks/use-toast"
 
 export default function MarketplacePage() {
   const { t } = useLanguage()
   const db = useFirestore()
   const { user } = useUser()
+  const { toast } = useToast()
   const [isContactOpen, setIsContactOpen] = useState(false)
+  const [copied, setCopied] = useState(false)
 
   const userProfileRef = useMemoFirebase(() => {
     if (!db || !user?.email) return null
@@ -141,6 +146,18 @@ export default function MarketplacePage() {
       roi: "Detección de desperdicios asistida por IA."
     }
   ]
+
+  const copyEmail = () => {
+    navigator.clipboard.writeText("umbralcero7@gmail.com")
+    setCopied(true)
+    toast({ title: "Correo Copiado", description: "umbralcero7@gmail.com está en tu portapapeles." })
+    setTimeout(() => setCopied(false), 3000)
+  }
+
+  const handleCompose = () => {
+    // Usamos navegación de ventana para asegurar que se mantenga en el mismo navegador
+    window.location.assign("https://mail.google.com/mail/u/0/#inbox")
+  }
 
   if (!isAdmin) {
     return (
@@ -242,31 +259,40 @@ export default function MarketplacePage() {
                     <Bot className="h-6 w-6 text-primary" />
                     Asistencia Directa
                   </DialogTitle>
-                  <DialogDescription className="text-slate-400 font-bold italic mt-2">
+                  <DialogDescription className="text-slate-400 font-bold italic mt-2 uppercase tracking-widest text-[9px]">
                     "Soy Cero. He habilitado un canal de consulta técnica para tu sede."
                   </DialogDescription>
                 </DialogHeader>
               </div>
               <div className="p-10 space-y-8">
-                <div className="bg-slate-50 p-8 rounded-3xl border border-slate-100 text-center space-y-4">
+                <div className="bg-slate-50 p-8 rounded-3xl border border-slate-100 text-center space-y-6">
                   <div className="h-16 w-16 bg-white rounded-2xl mx-auto flex items-center justify-center shadow-md">
                     <Mail className="h-8 w-8 text-primary" />
                   </div>
-                  <div className="space-y-1">
+                  <div className="space-y-3">
                     <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Canal Oficial</p>
-                    <p className="text-lg font-black text-slate-900 select-all">umbralcero7@gmail.com</p>
+                    <p className="text-lg font-black text-slate-900 select-all tracking-tighter">umbralcero7@gmail.com</p>
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      onClick={copyEmail}
+                      className="h-8 text-[9px] font-black uppercase tracking-widest text-primary hover:bg-primary/5"
+                    >
+                      {copied ? <CheckCircle2 className="mr-2 h-3.5 w-3.5 text-emerald-500" /> : <Copy className="mr-2 h-3.5 w-3.5" />}
+                      {copied ? "Copiado" : "Copiar Correo"}
+                    </Button>
                   </div>
                 </div>
                 <div className="space-y-4">
                   <p className="text-[10px] font-black text-slate-500 uppercase leading-relaxed text-center px-4">
-                    Haz clic abajo para abrir tu bandeja de entrada y redactar tu solicitud de integración.
+                    Haz clic abajo para ir a tu bandeja de Gmail en esta misma pestaña.
                   </p>
-                  <a 
-                    href="https://mail.google.com/mail/u/0/#inbox" 
-                    className="w-full h-16 bg-primary hover:bg-primary/90 text-white rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl flex items-center justify-center gap-3 transition-all active:scale-95"
+                  <Button 
+                    onClick={handleCompose}
+                    className="w-full h-16 bg-primary hover:bg-primary/90 text-white rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl flex items-center justify-center gap-3 transition-all active:scale-95 border-none"
                   >
-                    <ExternalLink className="h-5 w-5" /> Redactar Correo
-                  </a>
+                    <ExternalLink className="h-5 w-5" /> Abrir Gmail
+                  </Button>
                 </div>
               </div>
               <div className="p-6 bg-slate-50 border-t flex justify-center">
