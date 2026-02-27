@@ -17,7 +17,9 @@ import {
   Sparkles,
   Timer,
   Clock,
-  Mail
+  Mail,
+  X,
+  ExternalLink
 } from "lucide-react"
 import { 
   Card, 
@@ -29,6 +31,15 @@ import {
 } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogDescription,
+  DialogTrigger,
+  DialogFooter
+} from "@/components/ui/dialog"
 import { useLanguage } from "@/context/language-context"
 import { useUser, useDoc, useFirestore, useMemoFirebase } from "@/firebase"
 import { doc } from "firebase/firestore"
@@ -38,6 +49,7 @@ export default function MarketplacePage() {
   const { t } = useLanguage()
   const db = useFirestore()
   const { user } = useUser()
+  const [isContactOpen, setIsContactOpen] = useState(false)
 
   const userProfileRef = useMemoFirebase(() => {
     if (!db || !user?.email) return null
@@ -219,16 +231,52 @@ export default function MarketplacePage() {
               Nuestro equipo de ingeniería puede desarrollar módulos específicos para los flujos de tu negocio.
             </p>
           </div>
-          <div className="bg-white/5 border border-white/10 px-8 py-6 rounded-3xl flex flex-col items-center gap-2">
-            <span className="text-[10px] font-black uppercase text-primary tracking-[0.3em]">Soporte Aurora</span>
-            <a 
-              href="mailto:umbralcero7@gmail.com?subject=Soporte%20Aurora%20OS%20-%20Consulta" 
-              className="flex items-center gap-3 text-xl font-black text-white tracking-tighter hover:text-primary transition-colors"
-            >
-              <Mail className="h-6 w-6 text-primary" />
-              umbralcero7@gmail.com
-            </a>
-          </div>
+          
+          <Dialog open={isContactOpen} onOpenChange={setIsContactOpen}>
+            <DialogTrigger asChild>
+              <Button className="bg-primary hover:bg-primary/90 text-white font-black text-[10px] uppercase tracking-widest h-16 px-10 rounded-2xl shadow-2xl flex gap-3 transition-all active:scale-95">
+                <Mail className="h-5 w-5" /> Contactar a Soporte Aurora
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-md rounded-[2.5rem] p-0 overflow-hidden bg-white border-none shadow-2xl">
+              <div className="p-8 bg-slate-900 text-white">
+                <DialogHeader>
+                  <DialogTitle className="text-2xl font-black uppercase tracking-tighter flex items-center gap-3">
+                    <Bot className="h-6 w-6 text-primary" />
+                    Asistencia Directa
+                  </DialogTitle>
+                  <DialogDescription className="text-slate-400 font-bold italic mt-2">
+                    "Soy Cero. He habilitado un canal de consulta técnica para tu sede."
+                  </DialogDescription>
+                </DialogHeader>
+              </div>
+              <div className="p-10 space-y-8">
+                <div className="bg-slate-50 p-8 rounded-3xl border border-slate-100 text-center space-y-4">
+                  <div className="h-16 w-16 bg-white rounded-2xl mx-auto flex items-center justify-center shadow-md">
+                    <Mail className="h-8 w-8 text-primary" />
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Canal Oficial</p>
+                    <p className="text-lg font-black text-slate-900 select-all">umbralcero7@gmail.com</p>
+                  </div>
+                </div>
+                <div className="space-y-4">
+                  <p className="text-[10px] font-black text-slate-500 uppercase leading-relaxed text-center px-4">
+                    Haz clic abajo para abrir tu cliente de correo local y enviar tu solicitud de integración.
+                  </p>
+                  <a 
+                    href="mailto:umbralcero7@gmail.com?subject=Soporte%20Aurora%20OS%20-%20Consulta" 
+                    className="w-full h-16 bg-primary hover:bg-primary/90 text-white rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl flex items-center justify-center gap-3 transition-all active:scale-95"
+                  >
+                    <ExternalLink className="h-5 w-5" /> Redactar Correo
+                  </a>
+                </div>
+              </div>
+              <div className="p-6 bg-slate-50 border-t flex justify-center">
+                <button onClick={() => setIsContactOpen(false)} className="text-[9px] font-black uppercase text-slate-400 hover:text-slate-900 transition-colors">Cerrar Ventana</button>
+              </div>
+            </DialogContent>
+          </Dialog>
         </div>
       </div>
 
