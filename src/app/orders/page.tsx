@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from "react"
@@ -7,12 +8,11 @@ import {
   UtensilsCrossed, 
   Loader2,
   ChefHat,
-  ArrowRight,
-  MessageSquare,
   CheckCircle2,
   User,
   ShieldCheck,
-  Bell
+  Bell,
+  Utensils
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -57,11 +57,14 @@ export default function OrdersPage() {
 
   const ordersRef = useMemoFirebase(() => {
     if (!db) return null
-    if (isSupport) return query(collection(db, "orders"), orderBy("createdAt", "desc"))
+    // Los pedidos LISTOS o CERRADOS no se muestran en el monitor de cocina principal para no saturar
+    const baseQuery = collection(db, "orders");
+    if (isSupport) return query(baseQuery, where("status", "in", ["Open", "Preparing"]), orderBy("createdAt", "desc"))
     if (!effectiveBusinessId) return null
     return query(
-      collection(db, "orders"), 
+      baseQuery, 
       where("businessId", "==", effectiveBusinessId),
+      where("status", "in", ["Open", "Preparing"]),
       orderBy("createdAt", "desc")
     )
   }, [db, effectiveBusinessId, isSupport])
@@ -70,7 +73,6 @@ export default function OrdersPage() {
 
   const filteredOrders = orders?.filter(order => 
     order.tableNumber?.toString().includes(searchTerm) ||
-    order.status?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     order.waiterName?.toLowerCase().includes(searchTerm.toLowerCase())
   ) || []
 
@@ -85,8 +87,9 @@ export default function OrdersPage() {
       await updateDoc(doc(db, "orders", order.id), { status: newStatus })
       
       if (newStatus === "Ready") {
+        // Inyectamos notificación para el mesero
         await addDoc(collection(db, "notifications"), {
-          businessId: effectiveBusinessId,
+          businessId: order.businessId || effectiveBusinessId,
           type: 'ORDER_READY',
           message: `¡Mesa #${order.tableNumber} está lista!`,
           tableNumber: order.tableNumber,
@@ -94,9 +97,9 @@ export default function OrdersPage() {
           createdAt: new Date().toISOString(),
           assignedVenue: order.assignedVenue || effectiveVenueName
         })
-        toast({ title: "Notificación Enviada", description: `El mesero ha sido alertado sobre la Mesa ${order.tableNumber}.` })
+        toast({ title: "Notificación Enviada", description: `Mesa ${order.tableNumber} lista para servir.` })
       } else {
-        toast({ title: "En Marcha", description: "El pedido ha entrado en fase de preparación." })
+        toast({ title: "Comanda en Marcha", description: `Preparando Mesa ${order.tableNumber}.` })
       }
     } catch (error) {
       console.error(error)
@@ -106,43 +109,44 @@ export default function OrdersPage() {
   const dateLocale = language === 'es' ? es : enUS
 
   return (
-    <div className="p-10 space-y-10 bg-white min-h-full font-body">
+    <div className="p-10 space-y-10 bg-white min-h-full font-body max-w-[1600px] mx-auto">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-black tracking-tighter text-slate-900 uppercase">Monitor de Producción</h1>
+          <h1 className="text-2xl font-black tracking-tighter text-slate-900 uppercase flex items-center gap-4">
+            <ChefHat className="h-8 w-8 text-primary" />
+            Monitor de Cocina • {isSupport ? 'Global' : effectiveVenueName}
+          </h1>
           <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">
-            {isSupport ? 'Soberanía Global: Visualizando todas las cocinas de la red.' : `Sincronización Crítica: ${effectiveVenueName.toUpperCase()}`}
+            Visualización de comandas en tiempo real.
           </p>
         </div>
         <div className="bg-primary/10 px-6 py-3 rounded-[1.2rem] border border-primary/20 flex items-center gap-3">
-          {isSupport ? <ShieldCheck className="h-5 w-5 text-secondary" /> : <ChefHat className="h-5 w-5 text-primary" />}
-          <span className="text-[9px] font-black text-primary uppercase tracking-[0.2em]">{isSupport ? 'Autoridad Global' : 'Cocina Activa'}</span>
+          {isSupport ? <ShieldCheck className="h-5 w-5 text-secondary" /> : <Utensils className="h-5 w-5 text-primary" />}
+          <span className="text-[9px] font-black text-primary uppercase tracking-[0.2em]">Producción Activa</span>
         </div>
       </div>
 
-      <div className="flex gap-4 max-w-md">
-        <div className="relative flex-1">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-          <Input 
-            placeholder="Mesa, Mesero o Estado..." 
-            className="pl-12 h-14 rounded-[1.5rem] bg-slate-50 border-none text-xs font-bold"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-        </div>
+      <div className="relative max-w-md">
+        <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+        <Input 
+          placeholder="Filtrar por mesa o mesero..." 
+          className="pl-12 h-14 rounded-[1.5rem] bg-slate-50 border-none text-xs font-bold"
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+        />
       </div>
 
       {isLoading ? (
         <div className="flex flex-col items-center justify-center py-40 gap-4">
           <Loader2 className="h-10 w-10 animate-spin text-primary" />
-          <p className="font-black text-primary uppercase text-[10px] tracking-widest">Consultando Comandas...</p>
+          <p className="font-black text-primary uppercase text-[10px] tracking-widest">Sincronizando Comandas...</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
           {filteredOrders.length === 0 ? (
             <div className="col-span-full py-40 text-center border-4 border-dashed rounded-[2.5rem] bg-slate-50/50">
               <UtensilsCrossed className="h-16 w-16 mx-auto mb-6 opacity-10 text-slate-400" />
-              <p className="text-slate-300 font-black uppercase text-xs tracking-widest">Sin actividad en cocina</p>
+              <p className="text-slate-300 font-black uppercase text-xs tracking-widest px-10">Sin órdenes pendientes en cocina</p>
             </div>
           ) : (
             filteredOrders.map((order) => (
@@ -151,39 +155,31 @@ export default function OrdersPage() {
                   <div className="flex justify-between items-start mb-4">
                     <div className="space-y-1">
                       <CardTitle className="text-2xl font-black text-slate-900 uppercase tracking-tighter">Mesa #{order.tableNumber}</CardTitle>
-                      <div className="flex flex-col gap-1">
-                        <div className="flex items-center gap-2 text-[9px] font-black uppercase text-slate-400 tracking-widest">
-                          <User className="h-3 w-3 text-primary" />
-                          {order.waiterName || "Anónimo"}
-                        </div>
-                        {isSupport && (
-                          <Badge variant="outline" className="text-[7px] font-black uppercase border-slate-200 text-slate-400 w-fit">
-                            {order.assignedVenue}
-                          </Badge>
-                        )}
+                      <div className="flex items-center gap-2 text-[9px] font-black uppercase text-slate-400 tracking-widest">
+                        <User className="h-3 w-3 text-primary" />
+                        {order.waiterName || "Anónimo"}
                       </div>
                     </div>
-                    <Badge className={cn("border-none rounded-full font-black text-[8px] uppercase px-3 py-1", 
-                      order.status === 'Open' ? "bg-orange-500 text-white" : 
-                      order.status === 'Preparing' ? "bg-blue-500 text-white" : "bg-emerald-500 text-white"
+                    <Badge className={cn("border-none rounded-full font-black text-[8px] uppercase px-3 py-1 shadow-sm", 
+                      order.status === 'Open' ? "bg-orange-500 text-white" : "bg-blue-500 text-white"
                     )}>
-                      {order.status === 'Open' ? 'NUEVA' : order.status === 'Preparing' ? 'COCINANDO' : 'LISTA'}
+                      {order.status === 'Open' ? 'NUEVA' : 'COCINANDO'}
                     </Badge>
+                  </div>
+                  <div className="text-[9px] font-black text-slate-400 uppercase flex items-center gap-2">
+                    <Clock className="h-3 w-3" />
+                    Entrada: {order.createdAt ? formatDistanceToNow(new Date(order.createdAt), { locale: dateLocale, addSuffix: true }) : '---'}
                   </div>
                 </CardHeader>
                 <CardContent className="flex-1 pt-8 px-8">
                   <ScrollArea className="h-48 pr-4">
-                    <ul className="space-y-6">
+                    <ul className="space-y-4">
                       {order.items?.map((item: any, idx: number) => (
-                        <li key={idx} className="space-y-2">
-                          <div className="flex justify-between items-center">
-                            <span className="flex items-center gap-3">
-                              <span className="h-6 w-6 rounded-lg bg-slate-900 flex items-center justify-center text-[10px] font-black text-white">
-                                {item.quantity}
-                              </span>
-                              <span className="text-xs font-black text-slate-700 uppercase tracking-tight">{item.name}</span>
-                            </span>
-                          </div>
+                        <li key={idx} className="flex items-center gap-3">
+                          <span className="h-6 w-6 rounded-lg bg-slate-900 flex items-center justify-center text-[10px] font-black text-white shrink-0">
+                            {item.quantity}
+                          </span>
+                          <span className="text-xs font-black text-slate-700 uppercase tracking-tight line-clamp-2">{item.name}</span>
                         </li>
                       ))}
                     </ul>
@@ -193,14 +189,11 @@ export default function OrdersPage() {
                   <Button 
                     className={cn(
                       "w-full h-12 rounded-xl font-black text-[9px] uppercase tracking-widest shadow-lg transition-all",
-                      order.status === 'Open' ? "bg-slate-900 hover:bg-slate-800" : 
-                      order.status === 'Preparing' ? "bg-emerald-600 hover:bg-emerald-700" : "bg-slate-100 text-slate-400"
+                      order.status === 'Open' ? "bg-slate-900 hover:bg-slate-800" : "bg-emerald-600 hover:bg-emerald-700"
                     )}
                     onClick={() => updateOrderStatus(order)}
-                    disabled={order.status === 'Ready' || order.status === 'Closed'}
                   >
-                    {order.status === 'Open' ? 'Marcar en Preparación' : 
-                     order.status === 'Preparing' ? 'Marcar como Lista' : 'Orden Lista'}
+                    {order.status === 'Open' ? 'Marcar en Preparación' : 'Marcar como Lista'}
                   </Button>
                 </CardFooter>
               </Card>
