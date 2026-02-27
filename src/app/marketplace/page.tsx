@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState } from "react"
@@ -17,7 +16,8 @@ import {
   Camera,
   Sparkles,
   Timer,
-  Clock
+  Clock,
+  Mail
 } from "lucide-react"
 import { 
   Card, 
@@ -219,16 +219,13 @@ export default function MarketplacePage() {
               Nuestro equipo de ingeniería puede desarrollar módulos específicos para los flujos de tu negocio.
             </p>
           </div>
-          <Button 
-            asChild
-            className="bg-primary hover:bg-primary/90 h-14 px-10 rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20 transition-all active:scale-95"
-          >
-            <a 
-              href="mailto:umbralcero7@gmail.com?subject=Consulta Marketplace Aurora OS"
-            >
-              Contactar a Soporte Aurora
-            </a>
-          </Button>
+          <div className="bg-white/5 border border-white/10 px-8 py-6 rounded-3xl flex flex-col items-center gap-2">
+            <span className="text-[10px] font-black uppercase text-primary tracking-[0.3em]">Soporte Aurora</span>
+            <div className="flex items-center gap-3 text-xl font-black text-white tracking-tighter">
+              <Mail className="h-6 w-6 text-primary" />
+              umbralcero7@gmail.com
+            </div>
+          </div>
         </div>
       </div>
 
