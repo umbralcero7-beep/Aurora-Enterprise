@@ -59,7 +59,6 @@ export default function OrdersPage() {
     if (!db) return null
     const baseQuery = collection(db, "orders");
     
-    // El Súper Usuario ve todas las comandas de todas las sedes para monitoreo global
     if (isSupport) {
       return query(baseQuery, where("status", "in", ["Open", "Preparing"]), orderBy("createdAt", "desc"))
     }
@@ -175,9 +174,9 @@ export default function OrdersPage() {
                       Sede: {order.assignedVenue || 'Global'}
                     </Badge>
                   )}
-                  <div className="text-[9px] font-black text-slate-400 uppercase flex items-center gap-2">
+                  <div className="text-[10px] font-black text-slate-400 uppercase flex items-center gap-2">
                     <Clock className="h-3 w-3" />
-                    Entrada: {order.createdAt ? formatDistanceToNow(new Date(order.createdAt), { locale: dateLocale, addSuffix: true }) : '---'}
+                    {order.createdAt ? formatDistanceToNow(new Date(order.createdAt), { locale: dateLocale, addSuffix: true }) : '---'}
                   </div>
                 </CardHeader>
                 <CardContent className="flex-1 pt-8 px-8">
