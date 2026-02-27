@@ -74,7 +74,7 @@ export default function POSPage() {
   const { data: orders, isLoading } = useCollection(openOrdersQuery)
 
   // Mapa de mesas fijo para el plano visual
-  const tables = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "Bar 1", "Bar 2"]
+  const tables = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
 
   // Mapear órdenes a sus respectivas mesas
   const tableData = useMemo(() => {

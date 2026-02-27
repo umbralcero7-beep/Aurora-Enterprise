@@ -10,9 +10,6 @@ import {
   Loader2, 
   UtensilsCrossed, 
   ShoppingCart, 
-  LayoutGrid, 
-  ChevronRight, 
-  ChevronLeft,
   X
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -156,7 +153,7 @@ export default function ComandasPage() {
         <div className="bg-slate-50 p-4 border-b">
           <p className="text-[9px] font-black uppercase text-slate-400 mb-3 ml-1 tracking-widest">Seleccionar Mesa</p>
           <div className="flex gap-2 overflow-x-auto no-scrollbar pb-2">
-            {["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "Bar 1", "Bar 2"].map(table => (
+            {["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"].map(table => (
               <Button 
                 key={table} 
                 variant={selectedTable === table ? "default" : "outline"} 
