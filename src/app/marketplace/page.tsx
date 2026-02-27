@@ -259,10 +259,10 @@ export default function MarketplacePage() {
                 </div>
                 <div className="space-y-4">
                   <p className="text-[10px] font-black text-slate-500 uppercase leading-relaxed text-center px-4">
-                    Haz clic abajo para abrir tu cliente de correo local y enviar tu solicitud de integración.
+                    Haz clic abajo para abrir tu bandeja de entrada y redactar tu solicitud de integración.
                   </p>
                   <a 
-                    href="mailto:umbralcero7@gmail.com?subject=Soporte%20Aurora%20OS%20-%20Consulta" 
+                    href="https://mail.google.com/mail/u/0/#inbox" 
                     className="w-full h-16 bg-primary hover:bg-primary/90 text-white rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl flex items-center justify-center gap-3 transition-all active:scale-95"
                   >
                     <ExternalLink className="h-5 w-5" /> Redactar Correo
