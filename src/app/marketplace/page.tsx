@@ -321,16 +321,16 @@ export default function MarketplacePage() {
       </div>
 
       <Dialog open={configuring === 'whatsapp-lite'} onOpenChange={(open) => !open && setConfiguring(null)}>
-        <DialogContent className="max-w-md rounded-[2.5rem] p-10 bg-white border-none shadow-2xl">
-          <div className="p-8 bg-slate-900 text-white flex justify-between items-center rounded-t-[2.5rem]">
+        <DialogContent className="max-w-md rounded-[2.5rem] p-0 overflow-hidden bg-white border-none shadow-2xl">
+          <DialogHeader className="p-8 bg-slate-900 text-white flex flex-row justify-between items-center rounded-t-[2.5rem] space-y-0">
             <div className="flex items-center gap-3">
               <div className="h-10 w-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center">
                 <MessageSquare className="h-6 w-6" />
               </div>
-              <h3 className="text-xl font-black uppercase tracking-tighter">WhatsApp Setup</h3>
+              <DialogTitle className="text-xl font-black uppercase tracking-tighter">WhatsApp Setup</DialogTitle>
             </div>
-            <button onClick={() => setConfiguring(null)} className="text-white/50 hover:text-white"><X className="h-6 w-6" /></button>
-          </div>
+            <button onClick={() => setConfiguring(null)} className="text-white/50 hover:text-white transition-colors"><X className="h-6 w-6" /></button>
+          </DialogHeader>
           
           <div className="p-10 space-y-8">
             <div className="space-y-2">
