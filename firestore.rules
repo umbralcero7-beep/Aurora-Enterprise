@@ -3,7 +3,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     /**
-     * AURORA OS V3.7 - PROTOCOLO DE SEGURIDAD UNIVERSAL
+     * AURORA OS V3.9 - PROTOCOLO DE SEGURIDAD UNIVERSAL
      * Permitimos acceso total de lectura y escritura a cualquier usuario autenticado
      * para garantizar la fluidez multi-sede y el soporte global sin bloqueos.
      */
@@ -13,7 +13,7 @@ service cloud.firestore {
       allow get: if true;
     }
 
-    // Regla global para todos los módulos operativos
+    // Regla global para todos los módulos operativos (POS, Inventario, Facturas, Notificaciones)
     match /{document=**} {
       allow read, write: if request.auth != null;
     }
