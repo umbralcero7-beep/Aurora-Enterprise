@@ -57,9 +57,13 @@ export default function OrdersPage() {
 
   const ordersRef = useMemoFirebase(() => {
     if (!db) return null
-    // Los pedidos LISTOS o CERRADOS no se muestran en el monitor de cocina principal para no saturar
     const baseQuery = collection(db, "orders");
-    if (isSupport) return query(baseQuery, where("status", "in", ["Open", "Preparing"]), orderBy("createdAt", "desc"))
+    
+    // El Súper Usuario ve todas las comandas de todas las sedes para monitoreo global
+    if (isSupport) {
+      return query(baseQuery, where("status", "in", ["Open", "Preparing"]), orderBy("createdAt", "desc"))
+    }
+    
     if (!effectiveBusinessId) return null
     return query(
       baseQuery, 
@@ -73,11 +77,12 @@ export default function OrdersPage() {
 
   const filteredOrders = orders?.filter(order => 
     order.tableNumber?.toString().includes(searchTerm) ||
-    order.waiterName?.toLowerCase().includes(searchTerm.toLowerCase())
+    order.waiterName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    order.assignedVenue?.toLowerCase().includes(searchTerm.toLowerCase())
   ) || []
 
   const updateOrderStatus = async (order: any) => {
-    if (!db || !effectiveBusinessId) return
+    if (!db) return
     
     let newStatus = "Preparing"
     if (order.status === "Preparing") newStatus = "Ready"
@@ -87,15 +92,14 @@ export default function OrdersPage() {
       await updateDoc(doc(db, "orders", order.id), { status: newStatus })
       
       if (newStatus === "Ready") {
-        // Inyectamos notificación para el mesero
         await addDoc(collection(db, "notifications"), {
-          businessId: order.businessId || effectiveBusinessId,
+          businessId: order.businessId || 'global',
           type: 'ORDER_READY',
           message: `¡Mesa #${order.tableNumber} está lista!`,
           tableNumber: order.tableNumber,
           status: 'unread',
           createdAt: new Date().toISOString(),
-          assignedVenue: order.assignedVenue || effectiveVenueName
+          assignedVenue: order.assignedVenue || 'Sede Aurora'
         })
         toast({ title: "Notificación Enviada", description: `Mesa ${order.tableNumber} lista para servir.` })
       } else {
@@ -114,7 +118,7 @@ export default function OrdersPage() {
         <div>
           <h1 className="text-2xl font-black tracking-tighter text-slate-900 uppercase flex items-center gap-4">
             <ChefHat className="h-8 w-8 text-primary" />
-            Monitor de Cocina • {isSupport ? 'Global' : effectiveVenueName}
+            Monitor de Cocina • {isSupport ? 'Soberanía Global' : effectiveVenueName}
           </h1>
           <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">
             Visualización de comandas en tiempo real.
@@ -129,7 +133,7 @@ export default function OrdersPage() {
       <div className="relative max-w-md">
         <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
         <Input 
-          placeholder="Filtrar por mesa o mesero..." 
+          placeholder="Filtrar por mesa, mesero o sede..." 
           className="pl-12 h-14 rounded-[1.5rem] bg-slate-50 border-none text-xs font-bold"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
@@ -166,6 +170,11 @@ export default function OrdersPage() {
                       {order.status === 'Open' ? 'NUEVA' : 'COCINANDO'}
                     </Badge>
                   </div>
+                  {isSupport && (
+                    <Badge variant="outline" className="mb-4 bg-white border-slate-100 text-[7px] font-black uppercase px-2 py-0.5 w-fit">
+                      Sede: {order.assignedVenue || 'Global'}
+                    </Badge>
+                  )}
                   <div className="text-[9px] font-black text-slate-400 uppercase flex items-center gap-2">
                     <Clock className="h-3 w-3" />
                     Entrada: {order.createdAt ? formatDistanceToNow(new Date(order.createdAt), { locale: dateLocale, addSuffix: true }) : '---'}

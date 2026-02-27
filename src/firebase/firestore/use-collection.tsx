@@ -55,8 +55,8 @@ export function useCollection<T = any>(
         setIsLoading(false);
       },
       (err: FirestoreError) => {
-        // Fallback ultra-seguro: evitamos acceder a propiedades privadas del SDK
-        const safePath = 'firestore-collection';
+        // Fallback ultra-seguro: evitamos acceder a propiedades privadas o _query
+        const safePath = 'collection';
 
         const contextualError = new FirestorePermissionError({
           operation: 'list',
