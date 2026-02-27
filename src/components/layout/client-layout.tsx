@@ -44,36 +44,15 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
 
   const { data: profile, isLoading: isProfileLoading } = useDoc(userProfileRef);
 
+  // Redirección solo si no hay usuario y no estamos en login
   useEffect(() => {
     if (isMounted && !isUserLoading && !user && pathname !== '/login') {
       router.push('/login');
     }
   }, [user, isUserLoading, pathname, router, isMounted]);
 
-  useEffect(() => {
-    if (isMounted && user && (pathname === '/' || pathname === '/index')) {
-      if (isSuperUser) {
-        router.push('/reports');
-        return;
-      }
-      
-      if (profile) {
-        const role = profile.role || 'WAITER';
-        const landingPages: Record<string, string> = {
-          'WAITER': '/comandas',
-          'INVENTORY': '/inventory',
-          'CHEF': '/orders',
-          'RECEPTIONIST': '/deliveries',
-          'FINANCE': '/fiscal-control',
-          'CASHIER': '/pos',
-          'ADMIN': '/reports',
-          'SUPPORT': '/reports'
-        };
-        const target = landingPages[role] || '/comandas';
-        router.push(target);
-      }
-    }
-  }, [user, profile, pathname, router, isMounted, isSuperUser]);
+  // ELIMINADA LA REDIRECCIÓN AUTOMÁTICA DESDE '/'
+  // Ahora el usuario puede entrar libremente al Dashboard.
 
   if (!isMounted) return null;
 
