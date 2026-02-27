@@ -49,7 +49,7 @@ import {
 } from "@/components/ui/dialog"
 import { useUser, useDoc, useFirestore, useMemoFirebase, useCollection } from "@/firebase"
 import { doc, collection, query, where, limit } from "firebase/firestore"
-import { formatCurrencyDetailed } from "@/lib/utils"
+import { cn, formatCurrencyDetailed } from "@/lib/utils"
 
 export default function Dashboard() {
   const router = useRouter();
@@ -70,7 +70,6 @@ export default function Dashboard() {
   }, [db, user?.email]);
 
   const { data: profile } = useDoc(userProfileRef);
-  const role = profile?.role || 'WAITER';
   const businessId = profile?.businessId || (user?.email?.toLowerCase() === 'umbralcero7@gmail.com' ? 'matu' : null);
 
   // Fetch real data for stats
@@ -138,6 +137,12 @@ export default function Dashboard() {
     } else {
       setShowTutorial(false);
       setTutorialStep(0);
+    }
+  };
+
+  const handlePrevStep = () => {
+    if (tutorialStep > 0) {
+      setTutorialStep(tutorialStep - 1);
     }
   };
 
