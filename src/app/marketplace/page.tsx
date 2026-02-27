@@ -225,8 +225,6 @@ export default function MarketplacePage() {
           >
             <a 
               href="mailto:umbralcero7@gmail.com?subject=Consulta Marketplace Aurora OS"
-              target="_blank"
-              rel="noopener noreferrer"
             >
               Contactar a Soporte Aurora
             </a>
