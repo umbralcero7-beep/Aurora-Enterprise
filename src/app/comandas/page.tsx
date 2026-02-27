@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from "react"
@@ -10,19 +11,26 @@ import {
   Loader2, 
   UtensilsCrossed, 
   ShoppingCart, 
-  X
+  X,
+  LayoutGrid,
+  ChevronUp,
+  ChevronDown
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { 
   Card, 
   CardContent, 
-  CardFooter, 
-  CardHeader, 
-  CardTitle 
 } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { ScrollArea } from "@/components/ui/scroll-area"
+import { 
+  Sheet, 
+  SheetContent, 
+  SheetHeader, 
+  SheetTitle, 
+  SheetTrigger 
+} from "@/components/ui/sheet"
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from "@/firebase"
 import { collection, query, where, addDoc, doc } from "firebase/firestore"
 import { useToast } from "@/hooks/use-toast"
@@ -45,7 +53,7 @@ export default function ComandasPage() {
   const [activeCategory, setActiveCategory] = useState("Todos")
   const [selectedTable, setSelectedTable] = useState<string | null>(null)
   const [isFinishing, setIsFinishing] = useState(false)
-  const [showCartMobile, setShowCartMobile] = useState(false)
+  const [isCartOpen, setIsCartOpen] = useState(false)
 
   const categories = ["Todos", "Entradas", "Platos Fuertes", "Bebidas", "Postres"]
 
@@ -85,7 +93,7 @@ export default function ComandasPage() {
       }
       return [...prev, { id: item.id, name: item.name, price: Number(item.price), quantity: 1 }]
     })
-    toast({ title: "Agregado", description: `${item.name} al pedido.`, duration: 800 })
+    toast({ title: "Agregado", description: `${item.name}`, duration: 500 })
   }
 
   const handleSendToKitchen = async () => {
@@ -109,7 +117,7 @@ export default function ComandasPage() {
       toast({ title: "¡Éxito!", description: `Comanda Mesa ${selectedTable} enviada.` })
       setCart([])
       setSelectedTable(null)
-      setShowCartMobile(false)
+      setIsCartOpen(false)
     } catch (error) {
       console.error(error)
     } finally {
@@ -121,45 +129,93 @@ export default function ComandasPage() {
   const total = subtotal * 1.15
 
   return (
-    <div className="flex flex-col lg:grid lg:grid-cols-12 h-[calc(100vh-64px)] lg:h-screen bg-white font-body overflow-hidden">
+    <div className="flex flex-col h-svh bg-white font-body overflow-hidden safe-area-bottom">
       
-      {/* AREA DE MENU (IZQUIERDA) */}
-      <div className={cn(
-        "lg:col-span-8 flex flex-col h-full transition-all duration-500 overflow-hidden",
-        showCartMobile ? "hidden lg:flex" : "flex"
-      )}>
-        {/* Header Comandas */}
-        <div className="p-4 md:p-6 border-b flex justify-between items-center bg-white sticky top-0 z-20">
-          <div>
-            <h1 className="text-xl md:text-2xl font-black text-slate-900 uppercase flex items-center gap-2">
-              <UtensilsCrossed className="h-6 w-6 text-primary" />
-              Comandas
-            </h1>
-            <Badge variant="outline" className="text-[8px] font-black uppercase mt-1 border-primary/20 text-primary">{effectiveVenueName}</Badge>
-          </div>
+      {/* 1. TOP NAV & SEARCH (ZONA SUPERIOR - INFO) */}
+      <div className="bg-white border-b px-4 py-3 shrink-0 z-20">
+        <div className="flex justify-between items-center mb-3">
           <div className="flex items-center gap-2">
-            <Button 
-              variant="outline" 
-              className="lg:hidden h-12 rounded-xl font-black text-[10px] uppercase px-4 border-primary text-primary"
-              onClick={() => setShowCartMobile(true)}
-            >
-              <ShoppingCart className="h-4 w-4 mr-2" />
-              Pedido ({cart.length})
-            </Button>
+            <UtensilsCrossed className="h-5 w-5 text-primary" />
+            <span className="font-black text-sm uppercase tracking-tighter">Comandas</span>
+            <Badge variant="outline" className="text-[7px] border-primary/20 text-primary uppercase">{effectiveVenueName}</Badge>
           </div>
+          <div className="h-2 w-2 bg-emerald-500 rounded-full animate-pulse" />
         </div>
+        <div className="relative">
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300" />
+          <Input 
+            placeholder="Buscar en la carta..." 
+            className="pl-11 h-12 rounded-xl bg-slate-50 border-none text-xs font-bold"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+        </div>
+      </div>
 
-        {/* Selector de Mesas */}
-        <div className="bg-slate-50 p-4 border-b">
-          <p className="text-[9px] font-black uppercase text-slate-400 mb-3 ml-1 tracking-widest">Seleccionar Mesa</p>
-          <div className="flex gap-2 overflow-x-auto no-scrollbar pb-2">
+      {/* 2. CATEGORIES (SCROLL HORIZONTAL) */}
+      <div className="bg-white border-b py-2 px-4 shrink-0 overflow-x-auto no-scrollbar flex gap-2">
+        {categories.map(cat => (
+          <Button 
+            key={cat} 
+            variant={activeCategory === cat ? "default" : "ghost"} 
+            className={cn(
+              "rounded-full font-black text-[9px] uppercase tracking-widest px-5 h-9 whitespace-nowrap border",
+              activeCategory === cat ? "bg-primary border-primary shadow-lg" : "bg-slate-50 border-transparent text-slate-400"
+            )}
+            onClick={() => setActiveCategory(cat)}
+          >
+            {cat}
+          </Button>
+        ))}
+      </div>
+
+      {/* 3. MENU LIST (ZONA CENTRAL - SCROLLABLE) */}
+      <ScrollArea className="flex-1 px-4">
+        {menuLoading ? (
+          <div className="flex flex-col items-center justify-center py-20">
+            <Loader2 className="h-8 w-8 animate-spin text-primary opacity-20" />
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 py-4 pb-48">
+            {filteredMenu.map(item => (
+              <Card 
+                key={item.id} 
+                className={cn(
+                  "flex items-center p-3 gap-4 border-slate-100 rounded-2xl shadow-sm active:scale-95 transition-all overflow-hidden relative",
+                  !item.available && "opacity-40 grayscale"
+                )} 
+                onClick={() => addToCart(item)}
+              >
+                <div className="h-16 w-16 bg-slate-100 rounded-xl shrink-0 overflow-hidden">
+                  <img src={item.imageUrl || `https://picsum.photos/seed/${item.id}/200/200`} className="object-cover w-full h-full" alt={item.name} />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-black text-xs text-slate-900 uppercase truncate mb-1">{item.name}</p>
+                  <p className="text-[10px] text-slate-400 font-bold uppercase">{formatCurrencyDetailed(item.price)}</p>
+                </div>
+                <div className="h-8 w-8 rounded-full bg-primary/5 flex items-center justify-center">
+                  <Plus className="h-4 w-4 text-primary" />
+                </div>
+              </Card>
+            ))}
+          </div>
+        )}
+      </ScrollArea>
+
+      {/* 4. BOTTOM BAR (ZONA DE PULGARES) */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t shadow-[0_-10px_40px_rgba(0,0,0,0.1)] p-4 space-y-4">
+        
+        {/* Table Selector (Thumb Zone - Above Cart) */}
+        <div className="flex flex-col gap-2">
+          <p className="text-[8px] font-black uppercase text-slate-400 tracking-[0.2em] ml-1">Mesa Seleccionada</p>
+          <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
             {["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"].map(table => (
               <Button 
                 key={table} 
                 variant={selectedTable === table ? "default" : "outline"} 
                 className={cn(
-                  "min-w-[80px] h-16 rounded-2xl font-black text-sm transition-all active:scale-95 shadow-sm",
-                  selectedTable === table ? "bg-primary scale-105" : "bg-white"
+                  "min-w-[56px] h-12 rounded-xl font-black text-sm transition-all",
+                  selectedTable === table ? "bg-primary text-white scale-110 shadow-lg shadow-primary/20" : "bg-slate-50 border-transparent text-slate-400"
                 )}
                 onClick={() => setSelectedTable(table)}
               >
@@ -169,145 +225,111 @@ export default function ComandasPage() {
           </div>
         </div>
 
-        {/* Buscador y Categorías */}
-        <div className="p-4 space-y-4 shadow-sm bg-white z-10">
-          <div className="relative">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-300" />
-            <Input 
-              placeholder="Buscar plato o bebida..." 
-              className="pl-12 h-14 rounded-2xl bg-slate-50 border-none text-base font-bold"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-          <div className="flex gap-2 overflow-x-auto no-scrollbar py-1">
-            {categories.map(cat => (
-              <Button 
-                key={cat} 
-                variant={activeCategory === cat ? "default" : "ghost"} 
-                className={cn(
-                  "rounded-xl font-black text-[10px] uppercase tracking-widest px-6 h-11 whitespace-nowrap border border-transparent",
-                  activeCategory === cat ? "shadow-lg" : "bg-slate-50"
-                )}
-                onClick={() => setActiveCategory(cat)}
-              >
-                {cat}
-              </Button>
-            ))}
-          </div>
-        </div>
-
-        {/* Grid de Platos */}
-        <ScrollArea className="flex-1 p-4 md:p-6">
-          {menuLoading ? (
-            <div className="flex flex-col items-center justify-center py-20">
-              <Loader2 className="h-10 w-10 animate-spin text-primary" />
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6 pb-24">
-              {filteredMenu.map(item => (
-                <Card 
-                  key={item.id} 
-                  className={cn(
-                    "cursor-pointer group active:scale-95 transition-all duration-200 border-slate-100 rounded-[2rem] shadow-md overflow-hidden",
-                    !item.available && "opacity-40 grayscale pointer-events-none"
-                  )} 
-                  onClick={() => addToCart(item)}
-                >
-                  <div className="aspect-square relative overflow-hidden bg-slate-50">
-                    <img src={item.imageUrl || `https://picsum.photos/seed/${item.id}/400/400`} alt={item.name} className="object-cover w-full h-full" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                    <div className="absolute bottom-3 left-3 right-3 flex justify-between items-center">
-                       <Badge className="bg-primary text-white font-black px-2 py-0.5 rounded-lg text-[9px]">{formatCurrencyDetailed(item.price)}</Badge>
-                    </div>
+        {/* Cart Bar & FAB */}
+        <div className="flex items-center gap-3">
+          <Sheet open={isCartOpen} onOpenChange={setIsCartOpen}>
+            <SheetTrigger asChild>
+              <div className="flex-1 h-14 bg-slate-900 rounded-2xl flex items-center justify-between px-5 shadow-xl active:scale-95 transition-all">
+                <div className="flex items-center gap-3">
+                  <div className="relative">
+                    <ShoppingCart className="h-5 w-5 text-primary" />
+                    {cart.length > 0 && <span className="absolute -top-2 -right-2 bg-primary text-white text-[8px] font-black h-4 w-4 rounded-full flex items-center justify-center border-2 border-slate-900">{cart.length}</span>}
                   </div>
-                  <CardContent className="p-4 bg-white">
-                    <p className="font-black text-[11px] md:text-xs text-slate-900 uppercase tracking-tight line-clamp-2 h-8 leading-tight">{item.name}</p>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          )}
-        </ScrollArea>
-      </div>
-
-      {/* CARRITO (DERECHA / FULL MOBILE) */}
-      <Card className={cn(
-        "lg:col-span-4 rounded-none border-none lg:border-l flex flex-col shadow-2xl bg-white transition-all duration-500 z-30",
-        showCartMobile ? "fixed inset-0 h-full w-full" : "hidden lg:flex"
-      )}>
-        <CardHeader className="bg-slate-900 text-white p-6 shrink-0">
-          <div className="flex justify-between items-center">
-            <div className="flex items-center gap-3">
-              <ShoppingCart className="h-6 w-6 text-primary" />
-              <CardTitle className="text-xl font-black uppercase tracking-tighter">Pedido Mesa {selectedTable || '?'}</CardTitle>
-            </div>
-            <Button variant="ghost" className="lg:hidden text-white hover:bg-white/10" onClick={() => setShowCartMobile(false)}>
-              <X className="h-6 w-6" />
-            </Button>
-          </div>
-        </CardHeader>
-
-        <CardContent className="flex-1 p-0 overflow-hidden flex flex-col bg-slate-50/30">
-          <ScrollArea className="flex-1">
-            {cart.length === 0 ? (
-              <div className="py-24 text-center px-10 opacity-20">
-                <UtensilsCrossed className="h-16 w-16 mx-auto mb-4" />
-                <p className="font-black uppercase text-xs tracking-[0.2em]">Comanda Vacía</p>
-              </div>
-            ) : (
-              <div className="divide-y divide-slate-100">
-                {cart.map(item => (
-                  <div key={item.id} className="p-6 bg-white hover:bg-slate-50 transition-colors">
-                    <div className="flex justify-between items-start mb-4">
-                      <p className="font-black text-xs text-slate-900 uppercase pr-4">{item.name}</p>
-                      <button onClick={() => setCart(prev => prev.filter(i => i.id !== item.id))} className="text-slate-300 hover:text-destructive transition-colors">
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <div className="flex items-center bg-slate-50 rounded-2xl p-1.5 border">
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          className="h-10 w-10 rounded-xl hover:bg-white shadow-sm"
-                          onClick={() => setCart(prev => prev.map(i => i.id === item.id ? { ...i, quantity: Math.max(1, i.quantity - 1) } : i))}
-                        >
-                          <Minus className="h-4 w-4" />
-                        </Button>
-                        <span className="w-12 text-center text-sm font-black text-primary">{item.quantity}</span>
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          className="h-10 w-10 rounded-xl hover:bg-white shadow-sm"
-                          onClick={() => setCart(prev => prev.map(i => i.id === item.id ? { ...i, quantity: i.quantity + 1 } : i))}
-                        >
-                          <Plus className="h-4 w-4" />
-                        </Button>
-                      </div>
-                      <p className="font-black text-slate-900 text-lg tracking-tighter">{formatCurrencyDetailed(item.price * item.quantity)}</p>
-                    </div>
+                  <div className="flex flex-col">
+                    <span className="text-[10px] font-black text-white uppercase tracking-tighter">Total Pedido</span>
+                    <span className="text-sm font-black text-primary tracking-tighter">{formatCurrencyDetailed(total)}</span>
                   </div>
-                ))}
+                </div>
+                <ChevronUp className="h-4 w-4 text-slate-500 animate-bounce" />
               </div>
-            )}
-          </ScrollArea>
-        </CardContent>
+            </SheetTrigger>
+            <SheetContent side="bottom" className="h-[80vh] rounded-t-[2.5rem] p-0 border-none">
+              <div className="h-full flex flex-col bg-white">
+                <div className="p-8 bg-slate-900 text-white shrink-0">
+                  <div className="flex justify-between items-center mb-2">
+                    <SheetTitle className="text-white font-black uppercase tracking-tighter text-2xl flex items-center gap-3">
+                      <ShoppingCart className="h-6 w-6 text-primary" />
+                      Detalle Pedido
+                    </SheetTitle>
+                    <Badge className="bg-primary text-white font-black text-[10px] rounded-lg">Mesa {selectedTable || '?'}</Badge>
+                  </div>
+                  <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest italic">Confirma antes de enviar a cocina.</p>
+                </div>
+                
+                <ScrollArea className="flex-1 bg-slate-50/30">
+                  {cart.length === 0 ? (
+                    <div className="py-20 text-center opacity-20 flex flex-col items-center gap-4">
+                      <UtensilsCrossed className="h-12 w-12" />
+                      <p className="font-black uppercase text-xs">Vacio</p>
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-slate-100">
+                      {cart.map(item => (
+                        <div key={item.id} className="p-6 bg-white flex justify-between items-center">
+                          <div className="flex-1">
+                            <p className="font-black text-xs text-slate-900 uppercase">{item.name}</p>
+                            <p className="text-[10px] text-primary font-bold">{formatCurrencyDetailed(item.price)} c/u</p>
+                          </div>
+                          <div className="flex items-center gap-4">
+                            <div className="flex items-center bg-slate-50 rounded-xl p-1 border">
+                              <Button size="icon" variant="ghost" className="h-8 w-8 rounded-lg" onClick={() => updateQuantity(item.id, -1)}>
+                                <Minus className="h-3 w-3" />
+                              </Button>
+                              <span className="w-8 text-center text-xs font-black">{item.quantity}</span>
+                              <Button size="icon" variant="ghost" className="h-8 w-8 rounded-lg" onClick={() => updateQuantity(item.id, 1)}>
+                                <Plus className="h-3 w-3" />
+                              </Button>
+                            </div>
+                            <Button size="icon" variant="ghost" className="text-slate-300 hover:text-destructive" onClick={() => removeFromCart(item.id)}>
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </ScrollArea>
 
-        <CardFooter className="p-6 md:p-8 bg-white border-t flex flex-col gap-6 shrink-0">
-          <div className="w-full flex justify-between items-end border-b pb-6">
-            <span className="text-[10px] font-black uppercase text-slate-400 tracking-widest mb-1">Total Estimado</span>
-            <span className="text-4xl font-black text-primary tracking-tighter">{formatCurrencyDetailed(total)}</span>
-          </div>
+                <div className="p-8 border-t space-y-6">
+                  <div className="flex justify-between items-end">
+                    <span className="text-[10px] font-black uppercase text-slate-400">Total con Impuestos</span>
+                    <span className="text-4xl font-black text-primary tracking-tighter">{formatCurrencyDetailed(total)}</span>
+                  </div>
+                  <Button 
+                    className="w-full h-16 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl font-black text-xs uppercase tracking-widest shadow-2xl"
+                    disabled={cart.length === 0 || !selectedTable || isFinishing}
+                    onClick={handleSendToKitchen}
+                  >
+                    {isFinishing ? <Loader2 className="animate-spin" /> : <><ChefHat className="mr-2 h-5 w-5" /> Confirmar y Enviar</>}
+                  </Button>
+                </div>
+              </div>
+            </SheetContent>
+          </Sheet>
+
+          {/* FAB: SEND TO KITCHEN (ZONA DE PULGAR DERECHO) */}
           <Button 
-            className="w-full h-20 bg-primary hover:bg-primary/90 text-white rounded-[1.8rem] font-black text-sm uppercase tracking-[0.2em] shadow-2xl shadow-primary/20 transition-all active:scale-95 flex gap-4"
+            className={cn(
+              "h-16 w-16 rounded-full shadow-2xl transition-all duration-500",
+              cart.length > 0 && selectedTable ? "bg-primary scale-110" : "bg-slate-200 scale-100"
+            )}
             disabled={cart.length === 0 || !selectedTable || isFinishing}
             onClick={handleSendToKitchen}
           >
-            {isFinishing ? <Loader2 className="animate-spin h-8 w-8" /> : <><ChefHat className="h-8 w-8" /> Enviar a Cocina</>}
+            {isFinishing ? <Loader2 className="animate-spin h-6 w-6" /> : <ChefHat className="h-6 w-6" />}
           </Button>
-        </CardFooter>
-      </Card>
+        </div>
+      </div>
     </div>
   )
+
+  function updateQuantity(id: string, delta: number) {
+    setCart(prev => prev.map(i => 
+      i.id === id ? { ...i, quantity: Math.max(1, i.quantity + delta) } : i
+    ))
+  }
+
+  function removeFromCart(id: string) {
+    setCart(prev => prev.filter(i => i.id !== id))
+  }
 }
