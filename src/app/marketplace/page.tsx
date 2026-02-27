@@ -34,7 +34,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { useLanguage } from "@/context/language-context"
 import { useUser, useDoc, useFirestore, useMemoFirebase } from "@/firebase"
-import { doc, updateDoc, arrayUnion } from "firebase/firestore"
+import { doc, setDoc, arrayUnion } from "firebase/firestore"
 import {
   Dialog,
   DialogContent,
@@ -187,9 +187,10 @@ export default function MarketplacePage() {
     setActivating(id)
     try {
       const bRef = doc(db, "businesses", effectiveBusinessId)
-      await updateDoc(bRef, {
+      // Usamos setDoc con merge: true para crear el documento si no existe
+      await setDoc(bRef, {
         installedExtensions: arrayUnion(id)
-      })
+      }, { merge: true })
       
       toast({
         title: "Módulo Activado",
