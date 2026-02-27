@@ -110,18 +110,6 @@ export default function MarketplacePage() {
       isPremium: true
     },
     {
-      id: "multisite",
-      title: "Multi-Sede Enterprise",
-      description: "Consolidación de inventarios y finanzas para dueños de cadenas.",
-      icon: TrendingUp,
-      category: "Admin",
-      price: "$ 50/mes",
-      tag: "PRÓXIMAMENTE",
-      tagColor: "bg-slate-400",
-      roi: "Visión global de rentabilidad en tiempo real.",
-      isPremium: true
-    },
-    {
       id: "kds-pro",
       title: "KDS Pro (Kitchen Display)",
       description: "Sustituye el papel por pantallas inteligentes con cronómetros de eficiencia.",
@@ -232,10 +220,12 @@ export default function MarketplacePage() {
             </p>
           </div>
           <Button 
+            asChild
             className="bg-primary hover:bg-primary/90 h-14 px-10 rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20 transition-all active:scale-95"
-            onClick={() => window.location.href = 'mailto:umbralcero7@gmail.com?subject=Consulta Marketplace Aurora OS'}
           >
-            Contactar a Soporte Aurora
+            <a href="mailto:umbralcero7@gmail.com?subject=Consulta Marketplace Aurora OS">
+              Contactar a Soporte Aurora
+            </a>
           </Button>
         </div>
       </div>
