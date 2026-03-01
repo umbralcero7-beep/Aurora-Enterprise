@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState } from "react"
@@ -12,7 +11,9 @@ import {
   User,
   ShieldCheck,
   Bell,
-  Utensils
+  Utensils,
+  Users,
+  Hash
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -77,7 +78,8 @@ export default function OrdersPage() {
   const filteredOrders = orders?.filter(order => 
     order.tableNumber?.toString().includes(searchTerm) ||
     order.waiterName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    order.assignedVenue?.toLowerCase().includes(searchTerm.toLowerCase())
+    order.assignedVenue?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    order.orderNumber?.toString().includes(searchTerm)
   ) || []
 
   const updateOrderStatus = async (order: any) => {
@@ -112,7 +114,7 @@ export default function OrdersPage() {
   const dateLocale = language === 'es' ? es : enUS
 
   return (
-    <div className="p-10 space-y-10 bg-white min-h-full font-body max-w-[1600px] mx-auto">
+    <div className="p-6 md:p-10 space-y-10 bg-white min-h-full font-body max-w-[1600px] mx-auto">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-2xl font-black tracking-tighter text-slate-900 uppercase flex items-center gap-4">
@@ -120,7 +122,7 @@ export default function OrdersPage() {
             Monitor de Cocina • {isSupport ? 'Soberanía Global' : effectiveVenueName}
           </h1>
           <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">
-            Visualización de comandas en tiempo real.
+            Visualización de comandas en tiempo real por # de orden.
           </p>
         </div>
         <div className="bg-primary/10 px-6 py-3 rounded-[1.2rem] border border-primary/20 flex items-center gap-3">
@@ -132,7 +134,7 @@ export default function OrdersPage() {
       <div className="relative max-w-md">
         <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
         <Input 
-          placeholder="Filtrar por mesa, mesero o sede..." 
+          placeholder="Filtrar por comanda, mesa o mesero..." 
           className="pl-12 h-14 rounded-[1.5rem] bg-slate-50 border-none text-xs font-bold"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
@@ -145,7 +147,7 @@ export default function OrdersPage() {
           <p className="font-black text-primary uppercase text-[10px] tracking-widest">Sincronizando Comandas...</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8 pb-32">
           {filteredOrders.length === 0 ? (
             <div className="col-span-full py-40 text-center border-4 border-dashed rounded-[2.5rem] bg-slate-50/50">
               <UtensilsCrossed className="h-16 w-16 mx-auto mb-6 opacity-10 text-slate-400" />
@@ -157,23 +159,27 @@ export default function OrdersPage() {
                 <CardHeader className="bg-slate-50/50 pb-6 pt-8 px-8 border-b border-slate-100">
                   <div className="flex justify-between items-start mb-4">
                     <div className="space-y-1">
-                      <CardTitle className="text-2xl font-black text-slate-900 uppercase tracking-tighter">Mesa #{order.tableNumber}</CardTitle>
-                      <div className="flex items-center gap-2 text-[9px] font-black uppercase text-slate-400 tracking-widest">
-                        <User className="h-3 w-3 text-primary" />
-                        {order.waiterName || "Anónimo"}
+                      <div className="flex items-center gap-2">
+                        <Badge className="bg-primary text-white font-black text-[10px] rounded-lg px-2">#{order.orderNumber || '?'}</Badge>
+                        <CardTitle className="text-2xl font-black text-slate-900 uppercase tracking-tighter">Mesa {order.tableNumber}</CardTitle>
+                      </div>
+                      <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-1.5 text-[9px] font-black uppercase text-slate-400 tracking-widest">
+                          <User className="h-3 w-3 text-primary" />
+                          {order.waiterName || "Anónimo"}
+                        </div>
+                        <div className="flex items-center gap-1.5 text-[9px] font-black uppercase text-slate-400 tracking-widest">
+                          <Users className="h-3 w-3 text-secondary" />
+                          {order.guestCount || 1} Clientes
+                        </div>
                       </div>
                     </div>
                     <Badge className={cn("border-none rounded-full font-black text-[8px] uppercase px-3 py-1 shadow-sm", 
                       order.status === 'Open' ? "bg-orange-500 text-white" : "bg-blue-500 text-white"
                     )}>
-                      {order.status === 'Open' ? 'NUEVA' : 'COCINANDO'}
+                      {order.status === 'Open' ? 'NUEVA' : 'EN PROCESO'}
                     </Badge>
                   </div>
-                  {isSupport && (
-                    <Badge variant="outline" className="mb-4 bg-white border-slate-100 text-[7px] font-black uppercase px-2 py-0.5 w-fit">
-                      Sede: {order.assignedVenue || 'Global'}
-                    </Badge>
-                  )}
                   <div className="text-[10px] font-black text-slate-400 uppercase flex items-center gap-2">
                     <Clock className="h-3 w-3" />
                     {order.createdAt ? formatDistanceToNow(new Date(order.createdAt), { locale: dateLocale, addSuffix: true }) : '---'}
@@ -201,7 +207,7 @@ export default function OrdersPage() {
                     )}
                     onClick={() => updateOrderStatus(order)}
                   >
-                    {order.status === 'Open' ? 'Marcar en Preparación' : 'Marcar como Lista'}
+                    {order.status === 'Open' ? 'Comenzar Preparación' : 'Marcar como Lista'}
                   </Button>
                 </CardFooter>
               </Card>

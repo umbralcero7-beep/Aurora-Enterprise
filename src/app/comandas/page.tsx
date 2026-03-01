@@ -1,7 +1,6 @@
-
 "use client"
 
-import { useState } from "react"
+import { useState, useMemo } from "react"
 import { 
   Search, 
   Trash2, 
@@ -15,7 +14,9 @@ import {
   LayoutGrid,
   ChevronUp,
   ChevronDown,
-  Sparkles
+  Sparkles,
+  Users,
+  Hash
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -33,7 +34,7 @@ import {
   SheetTrigger 
 } from "@/components/ui/sheet"
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from "@/firebase"
-import { collection, query, where, addDoc, doc } from "firebase/firestore"
+import { collection, query, where, addDoc, doc, orderBy } from "firebase/firestore"
 import { useToast } from "@/hooks/use-toast"
 import { cn, formatCurrencyDetailed } from "@/lib/utils"
 
@@ -62,6 +63,7 @@ export default function ComandasPage() {
   const [cart, setCart] = useState<CartItem[]>([])
   const [activeCategory, setActiveCategory] = useState("Todos")
   const [selectedTable, setSelectedTable] = useState<string | null>(null)
+  const [guestCount, setGuestCount] = useState<number>(1)
   const [isFinishing, setIsFinishing] = useState(false)
   const [isCartOpen, setIsCartOpen] = useState(false)
 
@@ -81,16 +83,28 @@ export default function ComandasPage() {
   const effectiveBusinessId = profile?.businessId || (isSuperUser ? 'matu' : null);
   const effectiveVenueName = isSupport ? 'GLOBAL HQ' : (profile?.assignedVenue || 'Sede Central');
 
+  // Consulta para numeración de comandas del día
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const ordersTodayQuery = useMemoFirebase(() => {
+    if (!db || !effectiveBusinessId) return null
+    return query(
+      collection(db, "orders"),
+      where("businessId", "==", effectiveBusinessId),
+      where("createdAt", ">=", today.toISOString())
+    )
+  }, [db, effectiveBusinessId])
+  const { data: todayOrders } = useCollection(ordersTodayQuery)
+
   const menuQuery = useMemoFirebase(() => {
     if (!db) return null
-    if (isSupport) return collection(db, "menu") // Súper usuario ve todo
+    if (isSupport) return collection(db, "menu")
     if (!effectiveBusinessId) return null
     return query(collection(db, "menu"), where("businessId", "==", effectiveBusinessId))
   }, [db, effectiveBusinessId, isSupport])
 
   const { data: menuItems, isLoading: menuLoading } = useCollection(menuQuery)
 
-  // Lógica de Mezcla: Usar precargada si el restaurante está vacío
   const activeMenu = (menuItems && menuItems.length > 0) ? menuItems : DEFAULT_MENU;
 
   const filteredMenu = activeMenu
@@ -123,8 +137,11 @@ export default function ComandasPage() {
     }
     setIsFinishing(true)
     try {
+      const orderNumber = (todayOrders?.length || 0) + 1
       await addDoc(collection(db, "orders"), {
+        orderNumber: orderNumber,
         tableNumber: selectedTable,
+        guestCount: guestCount,
         items: cart,
         total: cart.reduce((acc, i) => acc + (i.price * i.quantity), 0) * 1.15,
         status: "Open",
@@ -132,11 +149,12 @@ export default function ComandasPage() {
         businessId: effectiveBusinessId,
         venueId: effectiveBusinessId,
         assignedVenue: effectiveVenueName,
-        waiterName: user?.displayName || user?.email?.split('@')[0] || 'Mesero'
+        waiterName: (profile?.displayName || user?.email?.split('@')[0] || 'Mesero').toUpperCase()
       })
-      toast({ title: "¡Éxito!", description: `Comanda Mesa ${selectedTable} enviada.` })
+      toast({ title: "¡Éxito!", description: `Comanda #${orderNumber} enviada.` })
       setCart([])
       setSelectedTable(null)
+      setGuestCount(1)
       setIsCartOpen(false)
     } catch (error) {
       console.error(error)
@@ -159,9 +177,7 @@ export default function ComandasPage() {
             <span className="font-black text-sm uppercase tracking-tighter text-slate-900">Comandas</span>
             <Badge variant="outline" className="text-[7px] border-primary/20 text-primary uppercase font-black">{effectiveVenueName}</Badge>
           </div>
-          {(!menuItems || menuItems.length === 0) && (
-            <Badge className="bg-amber-500 text-white border-none font-black text-[7px] uppercase animate-pulse">Carta Precargada Activa</Badge>
-          )}
+          <Badge className="bg-slate-100 text-slate-400 border-none font-black text-[7px] uppercase">Orden #{ (todayOrders?.length || 0) + 1 }</Badge>
         </div>
         <div className="relative">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300" />
@@ -198,7 +214,7 @@ export default function ComandasPage() {
             <Loader2 className="h-8 w-8 animate-spin text-primary opacity-20" />
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 py-4 pb-48">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 py-4 pb-64">
             {filteredMenu.map(item => (
               <Card 
                 key={item.id} 
@@ -227,23 +243,42 @@ export default function ComandasPage() {
       {/* 4. BOTTOM BAR */}
       <div className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t shadow-[0_-10px_40px_rgba(0,0,0,0.1)] p-4 space-y-4">
         
-        {/* Table Selector */}
-        <div className="flex flex-col gap-2">
-          <p className="text-[8px] font-black uppercase text-slate-400 tracking-[0.2em] ml-1">Mesa Seleccionada</p>
-          <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-            {["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"].map(table => (
-              <Button 
-                key={table} 
-                variant={selectedTable === table ? "default" : "outline"} 
-                className={cn(
-                  "min-w-[56px] h-12 rounded-xl font-black text-sm transition-all",
-                  selectedTable === table ? "bg-primary text-white scale-110 shadow-lg shadow-primary/20" : "bg-slate-50 border-transparent text-slate-400"
-                )}
-                onClick={() => setSelectedTable(table)}
-              >
-                {table}
+        {/* Guest & Table Selectors */}
+        <div className="flex gap-4">
+          <div className="flex flex-col gap-2 flex-1">
+            <p className="text-[8px] font-black uppercase text-slate-400 tracking-[0.2em] ml-1 flex items-center gap-1">
+              <LayoutGrid className="h-2 w-2" /> Mesa
+            </p>
+            <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+              {["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"].map(table => (
+                <Button 
+                  key={table} 
+                  variant={selectedTable === table ? "default" : "outline"} 
+                  className={cn(
+                    "min-w-[48px] h-10 rounded-xl font-black text-xs transition-all",
+                    selectedTable === table ? "bg-primary text-white scale-105 shadow-lg shadow-primary/20" : "bg-slate-50 border-transparent text-slate-400"
+                  )}
+                  onClick={() => setSelectedTable(table)}
+                >
+                  {table}
+                </Button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2 shrink-0">
+            <p className="text-[8px] font-black uppercase text-slate-400 tracking-[0.2em] ml-1 flex items-center gap-1">
+              <Users className="h-2 w-2" /> Clientes
+            </p>
+            <div className="flex items-center bg-slate-50 rounded-xl p-1 border h-10">
+              <Button size="icon" variant="ghost" className="h-8 w-8 rounded-lg" onClick={() => setGuestCount(Math.max(1, guestCount - 1))}>
+                <Minus className="h-3 w-3" />
               </Button>
-            ))}
+              <span className="w-8 text-center text-xs font-black text-primary">{guestCount}</span>
+              <Button size="icon" variant="ghost" className="h-8 w-8 rounded-lg" onClick={() => setGuestCount(guestCount + 1)}>
+                <Plus className="h-3 w-3" />
+              </Button>
+            </div>
           </div>
         </div>
 
@@ -265,7 +300,7 @@ export default function ComandasPage() {
                 <ChevronUp className="h-4 w-4 text-slate-500 animate-bounce" />
               </div>
             </SheetTrigger>
-            <SheetContent side="bottom" className="h-[80vh] rounded-t-[2.5rem] p-0 border-none">
+            <SheetContent side="bottom" className="h-[85vh] rounded-t-[2.5rem] p-0 border-none">
               <div className="h-full flex flex-col bg-white">
                 <div className="p-8 bg-slate-900 text-white shrink-0">
                   <div className="flex justify-between items-center mb-2">
@@ -273,9 +308,12 @@ export default function ComandasPage() {
                       <ShoppingCart className="h-6 w-6 text-primary" />
                       Detalle Pedido
                     </SheetTitle>
-                    <Badge className="bg-primary text-white font-black text-[10px] rounded-lg">Mesa {selectedTable || '?'}</Badge>
+                    <div className="flex gap-2">
+                      <Badge className="bg-primary text-white font-black text-[10px] rounded-lg">Mesa {selectedTable || '?'}</Badge>
+                      <Badge className="bg-slate-800 text-slate-400 font-black text-[10px] rounded-lg">{guestCount} Pax</Badge>
+                    </div>
                   </div>
-                  <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest italic">Confirma antes de enviar a cocina.</p>
+                  <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest italic">Confirmar comanda para despacho.</p>
                 </div>
                 
                 <ScrollArea className="flex-1 bg-slate-50/30">
@@ -322,7 +360,7 @@ export default function ComandasPage() {
                     disabled={cart.length === 0 || !selectedTable || isFinishing}
                     onClick={handleSendToKitchen}
                   >
-                    {isFinishing ? <Loader2 className="animate-spin" /> : <><ChefHat className="mr-2 h-5 w-5" /> Confirmar y Enviar</>}
+                    {isFinishing ? <Loader2 className="animate-spin" /> : <><ChefHat className="mr-2 h-5 w-5" /> Enviar Comanda a Cocina</>}
                   </Button>
                 </div>
               </div>
