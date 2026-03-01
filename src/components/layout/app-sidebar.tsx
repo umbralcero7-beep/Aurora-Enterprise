@@ -98,6 +98,8 @@ export function AppSidebar() {
   const emailLower = user?.email?.toLowerCase();
   const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
   
+  // PROTOCOLO DE AUTORIDAD: Los Super Usuarios ven todo (SUPPORT), 
+  // los demás usuarios respetan el rol asignado en su documento de Firestore.
   const role = isSuperUser ? 'SUPPORT' : (profile?.role || 'WAITER');
   const isSupport = role === 'SUPPORT';
   const businessId = profile?.businessId || (isSuperUser ? 'matu' : null);
