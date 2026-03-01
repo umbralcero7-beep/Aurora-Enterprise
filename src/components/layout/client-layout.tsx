@@ -10,7 +10,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { useUser, useDoc, useFirestore, useMemoFirebase } from "@/firebase";
 import { usePathname, useRouter } from "next/navigation";
 import { doc } from "firebase/firestore";
-import { WifiOff, Loader2, Menu, UserCircle } from "lucide-react";
+import { WifiOff, Menu, UserCircle } from "lucide-react";
 import { Logo } from '@/components/ui/logo';
 
 function AuthWrapper({ children }: { children: React.ReactNode }) {
@@ -61,6 +61,7 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (isMounted && user && profile) {
+      // Redirección forzada para roles operativos
       if (profile.role === 'WAITER' && pathname === '/') {
         router.push('/comandas');
       } else if (profile.role === 'RECEPTIONIST' && pathname === '/') {

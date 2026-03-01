@@ -13,7 +13,6 @@ import {
   Package,
   TrendingUp,
   ChevronDown,
-  Heart,
   Puzzle,
   RefreshCw,
   Truck,
@@ -105,7 +104,6 @@ export function AppSidebar() {
   
   const venueDisplay = isSupport ? "Aurora Global HQ" : (profile?.assignedVenue || "Aurora Sede Central");
 
-  // Identidad prioritaria de Cero
   const userDisplayName = (profile?.displayName || user?.displayName || user?.email?.split('@')[0] || "USUARIO").toUpperCase();
 
   const notificationsRef = useMemoFirebase(() => {
