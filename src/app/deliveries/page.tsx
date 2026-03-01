@@ -26,7 +26,10 @@ import {
   UserPlus,
   Edit2,
   Sparkles,
-  SearchCode
+  SearchCode,
+  Check,
+  History,
+  Bot
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -88,6 +91,7 @@ export default function DeliveriesPage() {
   const [selectedOrder, setSelectedOrder] = useState<any>(null)
   const [loading, setLoading] = useState(false)
   const [isSearchingCustomer, setIsSearchingCustomer] = useState(false)
+  const [customerRecognized, setCustomerRecognized] = useState(false)
 
   const [deliveryData, setDeliveryData] = useState({
     customerName: "",
@@ -161,21 +165,26 @@ export default function DeliveriesPage() {
               customerName: customer.name || prev.customerName,
               address: customer.address || prev.address
             }))
+            setCustomerRecognized(true)
             toast({
-              title: "Cliente Reconocido",
-              description: `Cero ha recuperado los datos de ${customer.name}.`,
-              duration: 2000
+              title: "Cero: Cliente Reconocido",
+              description: `Cargando última dirección de ${customer.name}.`,
+              duration: 2500
             })
+          } else {
+            setCustomerRecognized(false)
           }
         } catch (error) {
           console.error(error)
         } finally {
           setIsSearchingCustomer(false)
         }
+      } else {
+        setCustomerRecognized(false)
       }
     }
 
-    const timer = setTimeout(fetchCustomer, 1000)
+    const timer = setTimeout(fetchCustomer, 800)
     return () => clearTimeout(timer)
   }, [deliveryData.phone, db, effectiveBusinessId])
 
@@ -314,13 +323,14 @@ export default function DeliveriesPage() {
         updatedAt: serverTimestamp()
       }, { merge: true });
 
-      toast({ title: "Despacho Iniciado", description: `Comanda #${orderNumber} enviada. Datos del cliente sincronizados.` })
+      toast({ title: "Despacho Iniciado", description: `Comanda #${orderNumber} enviada. CRM sincronizado.` })
       
       handlePrint({ id: docRef.id, ...orderData });
 
       setIsRegisterOpen(false)
       setDeliveryData({ customerName: "", phone: "", address: "", notes: "" })
       setSelectedItems([])
+      setCustomerRecognized(false)
     } catch (error) {
       console.error(error)
     } finally {
@@ -369,27 +379,35 @@ export default function DeliveriesPage() {
             </DialogTrigger>
             <DialogContent className="max-w-[95vw] md:max-w-2xl rounded-[2rem] md:rounded-[2.5rem] p-0 overflow-hidden bg-white border-none shadow-2xl">
               <div className="flex flex-col md:flex-row h-auto md:h-[600px]">
-                <div className="flex-1 p-6 md:p-10 space-y-6 border-r border-slate-50">
+                <div className="flex-1 p-6 md:p-10 space-y-6 border-r border-slate-50 overflow-y-auto">
                   <DialogHeader>
-                    <DialogTitle className="text-xl font-black uppercase tracking-tighter flex items-center gap-2">
-                      <Hash className="h-5 w-5 text-primary" />
-                      Nuevo Pedido #{todayCount + 1}
-                    </DialogTitle>
-                    <DialogDescription className="text-xs font-bold italic text-slate-400">El cliente se guardará automáticamente al finalizar.</DialogDescription>
+                    <div className="flex items-center justify-between">
+                      <DialogTitle className="text-xl font-black uppercase tracking-tighter flex items-center gap-2">
+                        <Hash className="h-5 w-5 text-primary" />
+                        Comanda #{todayCount + 1}
+                      </DialogTitle>
+                      {customerRecognized && (
+                        <Badge className="bg-emerald-500 text-white font-black text-[7px] uppercase tracking-widest animate-in fade-in zoom-in-95 duration-500">
+                          <Bot className="h-2.5 w-2.5 mr-1" /> Cero: Conocido
+                        </Badge>
+                      )}
+                    </div>
+                    <DialogDescription className="text-xs font-bold italic text-slate-400">Reconocimiento automático de clientes activo.</DialogDescription>
                   </DialogHeader>
                   <div className="space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="space-y-1">
-                        <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-2">Teléfono (Busca en CRM)</Label>
+                        <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-2">Teléfono (CRM Search)</Label>
                         <div className="relative">
-                          <Phone className={cn("absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300", isSearchingCustomer && "animate-pulse text-primary")} />
+                          <Phone className={cn("absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 transition-colors", isSearchingCustomer ? "animate-pulse text-primary" : customerRecognized ? "text-emerald-500" : "text-slate-300")} />
                           <Input 
                             type="tel"
                             placeholder="300 000 0000"
-                            className="h-12 pl-12 rounded-xl bg-slate-50 border-none font-black text-sm"
+                            className={cn("h-12 pl-12 rounded-xl bg-slate-50 border-none font-black text-sm", customerRecognized && "ring-2 ring-emerald-500/20 bg-emerald-50/10")}
                             value={deliveryData.phone}
                             onChange={(e) => setDeliveryData({...deliveryData, phone: e.target.value})}
                           />
+                          {customerRecognized && <Check className="absolute right-4 top-1/2 -translate-y-1/2 h-4 w-4 text-emerald-500 animate-in zoom-in duration-300" />}
                         </div>
                       </div>
                       <div className="space-y-1">
@@ -405,20 +423,33 @@ export default function DeliveriesPage() {
                       </div>
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-2">Dirección de Entrega</Label>
-                      <div className="relative">
-                        <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300" />
+                      <div className="flex justify-between items-center ml-2">
+                        <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400">Dirección de Entrega</Label>
+                        {customerRecognized && (
+                          <span className="text-[7px] font-black text-primary uppercase flex items-center gap-1 animate-pulse">
+                            <History className="h-2 w-2" /> Última registrada
+                          </span>
+                        )}
+                      </div>
+                      <div className="relative group">
+                        <MapPin className={cn("absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4", customerRecognized ? "text-primary" : "text-slate-300")} />
                         <Input 
-                          className="h-12 pl-12 rounded-xl bg-slate-50 border-none font-bold text-xs uppercase"
+                          className={cn("h-12 pl-12 rounded-xl bg-slate-50 border-none font-bold text-xs uppercase transition-all", customerRecognized && "bg-white border-2 border-primary/10 shadow-inner")}
                           value={deliveryData.address}
                           onChange={(e) => setDeliveryData({...deliveryData, address: e.target.value})}
                         />
+                        <button 
+                          className="absolute right-4 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity"
+                          title="Editar dirección"
+                        >
+                          <Edit2 className="h-3 w-3 text-slate-300 hover:text-primary" />
+                        </button>
                       </div>
                     </div>
                     <div className="space-y-1">
                       <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-2">Instrucciones Especiales</Label>
                       <Textarea 
-                        className="h-20 rounded-xl bg-slate-50 border-none font-bold text-xs pt-3 uppercase"
+                        className="h-20 rounded-xl bg-slate-50 border-none font-bold text-xs pt-3 uppercase resize-none"
                         placeholder="Ej: Portería, apto 201..."
                         value={deliveryData.notes}
                         onChange={(e) => setDeliveryData({...deliveryData, notes: e.target.value})}
@@ -532,9 +563,9 @@ export default function DeliveriesPage() {
           <CardContent>
             <div className="text-xl font-black text-primary tracking-tighter uppercase flex items-center gap-2">
               <SearchCode className="h-5 w-5" />
-              Auto-Completado
+              Reconocimiento
             </div>
-            <p className="text-[9px] mt-2 text-slate-400 font-black uppercase tracking-tight italic">Registrando cada pedido en la nube.</p>
+            <p className="text-[9px] mt-2 text-slate-400 font-black uppercase tracking-tight italic">Cero detecta clientes por teléfono.</p>
           </CardContent>
         </Card>
       </div>
@@ -697,7 +728,7 @@ export default function DeliveriesPage() {
 
           <div className="p-6 pt-0">
             <Button 
-              className="w-full h-14 bg-primary hover:bg-primary/90 rounded-xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20 flex gap-3 active:scale-95"
+              className="w-full h-14 bg-primary hover:bg-primary/90 rounded-xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20 flex gap-3 transition-all active:scale-95"
               onClick={() => handlePrint(selectedOrder)}
             >
               <Printer className="h-5 w-5" /> Imprimir Ticket Fiscal
