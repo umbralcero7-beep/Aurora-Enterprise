@@ -412,8 +412,8 @@ export default function FiscalControlPage() {
               <ShieldCheck className="h-10 w-10" />
             </div>
             <div className="space-y-2">
-              <h2 className="text-2xl font-black uppercase tracking-tighter text-slate-900">Jornada Cerrada</h2>
-              <p className="text-xs font-bold text-slate-400 italic">Cero AI ha consolidado las ventas fiscales de {effectiveVenueName}.</p>
+              <DialogTitle className="text-2xl font-black uppercase tracking-tighter text-slate-900">Jornada Cerrada</DialogTitle>
+              <DialogDescription className="text-xs font-bold text-slate-400 italic">Cero AI ha consolidado las ventas fiscales de {effectiveVenueName}.</DialogDescription>
             </div>
             
             <div className="bg-slate-900 p-6 rounded-3xl text-white space-y-4 shadow-2xl relative overflow-hidden">

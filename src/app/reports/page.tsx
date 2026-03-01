@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect, useMemo } from "react"
@@ -413,13 +414,13 @@ export default function ReportsPage() {
 
       <Dialog open={isAuditOpen} onOpenChange={setIsAuditOpen}>
         <DialogContent className="max-w-[95vw] sm:max-w-[400px] p-0 overflow-hidden bg-slate-100 border-none shadow-2xl rounded-[2rem]">
-          <div className="p-6 md:p-8 bg-slate-900 text-white flex justify-between items-center">
+          <DialogHeader className="p-6 md:p-8 bg-slate-900 text-white flex flex-row justify-between items-center space-y-0">
             <div className="flex items-center gap-3">
               <BrainCircuit className="h-6 w-6 text-primary" />
-              <h3 className="text-xl font-black uppercase tracking-tighter">Auditoría Insumos</h3>
+              <DialogTitle className="text-xl font-black uppercase tracking-tighter">Auditoría Insumos</DialogTitle>
             </div>
             <button onClick={() => setIsAuditOpen(false)} className="text-white/50 hover:text-white transition-colors"><X className="h-5 w-5" /></button>
-          </div>
+          </DialogHeader>
           
           <ScrollArea className="max-h-[60vh] bg-white m-4 md:m-6 mt-0 rounded-2xl shadow-inner">
             <div className="p-6 md:p-8 font-mono text-[11px] text-slate-900 space-y-6">
