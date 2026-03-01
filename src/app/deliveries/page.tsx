@@ -519,7 +519,7 @@ export default function DeliveriesPage() {
         </div>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-3">
+      <div className="grid gap-6 md:grid-cols-2">
         <Card className="bg-slate-50 border-slate-100 shadow-xl rounded-[2rem] p-2 transition-all hover:shadow-2xl">
           <CardHeader className="pb-2">
             <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Domicilios de Hoy</CardTitle>
@@ -540,23 +540,6 @@ export default function DeliveriesPage() {
               {deliveries?.filter(d => d.status === 'En Camino').length || 0}
             </div>
             <p className="text-[9px] mt-2 text-muted-foreground font-black uppercase tracking-tight">Monitor de Tráfico en Tiempo Real.</p>
-          </CardContent>
-        </Card>
-        <Card className="bg-slate-900 text-white border-none shadow-xl rounded-[2rem] p-2 relative overflow-hidden group">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 group-hover:scale-150 transition-transform duration-700" />
-          <CardHeader className="pb-2">
-            <CardTitle className="text-[10px] font-black text-primary uppercase tracking-widest flex items-center gap-2">
-              <DatabaseZap className="h-3.5 w-3.5" /> Motor Cloud Masivo
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-xl font-black text-white tracking-tighter uppercase flex items-center gap-2">
-              <Globe className="h-5 w-5 text-primary" />
-              15+ Sedes Ready
-            </div>
-            <p className="text-[9px] mt-2 text-slate-400 font-black uppercase tracking-tight italic">
-              Infraestructura escalable para 5M+ clientes por sede con aislamiento total.
-            </p>
           </CardContent>
         </Card>
       </div>
