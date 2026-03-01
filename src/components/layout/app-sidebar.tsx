@@ -96,10 +96,11 @@ export function AppSidebar() {
   const { data: profile } = useDoc(userProfileRef)
   
   const emailLower = user?.email?.toLowerCase();
-  const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
+  // PROTOCOLO AURORA: Única cuenta de Súper Usuario permitida
+  const isSuperUser = emailLower === 'umbralcero7@gmail.com';
   
-  // PROTOCOLO DE AUTORIDAD: Los Super Usuarios ven todo (SUPPORT), 
-  // los demás usuarios respetan el rol asignado en su documento de Firestore.
+  // PROTOCOLO DE AUTORIDAD: El Super Usuario ve todo (SUPPORT), 
+  // los demás usuarios respetan el rol asignado en su perfil de Aurora.
   const role = isSuperUser ? 'SUPPORT' : (profile?.role || 'WAITER');
   const isSupport = role === 'SUPPORT';
   const businessId = profile?.businessId || (isSuperUser ? 'matu' : null);

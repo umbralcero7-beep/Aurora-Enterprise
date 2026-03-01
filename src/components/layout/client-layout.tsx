@@ -44,7 +44,8 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
   }, []);
 
   const emailLower = user?.email?.toLowerCase();
-  const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
+  // PROTOCOLO AURORA: Única cuenta de Súper Usuario permitida
+  const isSuperUser = emailLower === 'umbralcero7@gmail.com';
 
   const userProfileRef = useMemoFirebase(() => {
     if (!db || !user?.email) return null;
