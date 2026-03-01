@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -41,8 +42,7 @@ import {
   RefreshCw,
   Store,
   Pencil,
-  Info,
-  ChefHat
+  Info
 } from 'lucide-react';
 import { 
   Dialog, 
@@ -104,14 +104,17 @@ export default function UserManagementPage() {
       const userRef = doc(db, 'users', email);
       
       const selectedVenue = venues?.find(v => v.id === businessId);
-      const venueName = role === 'SUPPORT' ? 'AURORA GLOBAL HQ' : (selectedVenue?.name || 'Sede Aurora');
+      const venueName = role === 'SUPPORT' ? 'AURORA GLOBAL HQ' : (selectedVenue?.name || 'SEDE AURORA');
+
+      // PROTOCOLO AURORA: Estandarización de nombres en Mayúsculas
+      const finalDisplayName = (displayName.trim() || email.split('@')[0] || 'NUEVO USUARIO').toUpperCase();
 
       const updateData: any = {
         email: email,
-        displayName: displayName || email.split('@')[0] || 'Nuevo Usuario',
+        displayName: finalDisplayName,
         role: role,
         businessId: role === 'SUPPORT' ? 'global' : businessId,
-        assignedVenue: venueName,
+        assignedVenue: venueName.toUpperCase(),
         updatedAt: serverTimestamp(),
       };
 
@@ -175,7 +178,7 @@ export default function UserManagementPage() {
         users: users.map(u => ({
           email: u.email || '---',
           role: u.role || 'WAITER',
-          displayName: u.displayName || 'Usuario'
+          displayName: u.displayName || 'USUARIO'
         }))
       });
       toast({
@@ -257,10 +260,10 @@ export default function UserManagementPage() {
                 <div className="space-y-2">
                   <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Nombre Público</Label>
                   <Input 
-                    placeholder="Ej: Juan Pérez" 
+                    placeholder="Ej: JUAN PÉREZ" 
                     value={displayName} 
                     onChange={(e) => setDisplayName(e.target.value)}
-                    className="h-12 rounded-xl bg-slate-50 border-none px-5 font-bold"
+                    className="h-12 rounded-xl bg-slate-50 border-none px-5 font-bold uppercase"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
@@ -341,14 +344,14 @@ export default function UserManagementPage() {
                 <TableRow key={u.id} className="hover:bg-slate-50/50 border-b border-slate-50 transition-colors">
                   <TableCell className="px-10 py-6">
                     <div className="flex flex-col">
-                      <span className="font-black text-slate-900 uppercase text-xs">{u.displayName || u.email?.split('@')[0] || 'Usuario'}</span>
+                      <span className="font-black text-slate-900 uppercase text-xs">{u.displayName || u.email?.split('@')[0] || 'USUARIO'}</span>
                       <span className="font-mono text-[9px] text-primary font-black uppercase tracking-tighter">{u.email}</span>
                     </div>
                   </TableCell>
                   <TableCell>
                     <Badge variant="outline" className="font-black text-[9px] px-3 py-1 uppercase rounded-full border-slate-200 text-slate-500 flex w-fit items-center gap-2">
                       <Store className="h-3 w-3 text-primary" />
-                      {u.role === 'SUPPORT' ? 'AURORA GLOBAL HQ' : (u.assignedVenue || 'Sede Central')}
+                      {u.role === 'SUPPORT' ? 'AURORA GLOBAL HQ' : (u.assignedVenue || 'SEDE CENTRAL')}
                     </Badge>
                   </TableCell>
                   <TableCell>
