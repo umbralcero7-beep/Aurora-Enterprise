@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -61,20 +62,30 @@ export function AppSidebar() {
   const { user } = useUser()
   const { state } = useSidebar()
   const { language, setLanguage, t } = useLanguage()
-  const [isOnline, setIsOnline] = React.useState<boolean | null>(null)
+  const [isOnline, setIsOnline] = React.useState<boolean>(true)
   const [mounted, setMounted] = React.useState(false)
 
   const isCollapsed = state === "collapsed"
 
   React.useEffect(() => {
     setMounted(true)
-    setIsOnline(typeof navigator !== 'undefined' ? navigator.onLine : true)
-    const handleStatus = () => setIsOnline(navigator.onLine)
-    window.addEventListener('online', handleStatus)
-    window.addEventListener('offline', handleStatus)
-    return () => {
-      window.removeEventListener('online', handleStatus)
-      window.removeEventListener('offline', handleStatus)
+    if (typeof window !== 'undefined') {
+      setIsOnline(navigator.onLine)
+      
+      const handleStatus = () => setIsOnline(navigator.onLine)
+      const handleSimulatedOffline = (e: any) => {
+        setIsOnline(!e.detail.offline)
+      }
+
+      window.addEventListener('online', handleStatus)
+      window.addEventListener('offline', handleStatus)
+      window.addEventListener('aurora:toggle-offline' as any, handleSimulatedOffline)
+
+      return () => {
+        window.removeEventListener('online', handleStatus)
+        window.removeEventListener('offline', handleStatus)
+        window.removeEventListener('aurora:toggle-offline' as any, handleSimulatedOffline)
+      }
     }
   }, [])
 
@@ -291,13 +302,13 @@ export function AppSidebar() {
           <div className="flex flex-col gap-4">
             <div className="flex items-center justify-between px-2">
               <div className="flex items-center gap-2">
-                <RefreshCw className={cn("h-4 w-4", isOnline !== false ? "text-emerald-500 animate-spin-slow" : "text-orange-500")} />
+                <RefreshCw className={cn("h-4 w-4", isOnline ? "text-emerald-500 animate-spin-slow" : "text-orange-500")} />
                 <span className="text-[9px] font-black uppercase tracking-widest text-slate-500">
-                  {isOnline !== false ? "Cloud Sync" : "Modo Offline"}
+                  {isOnline ? "Cloud Sync" : "Modo Offline"}
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                {isOnline !== false ? <Wifi className="h-3 w-3 text-emerald-500" /> : <WifiOff className="h-3 w-3 text-orange-500" />}
+                {isOnline ? <Wifi className="h-3 w-3 text-emerald-500" /> : <WifiOff className="h-3 w-3 text-orange-500" />}
               </div>
             </div>
           </div>
