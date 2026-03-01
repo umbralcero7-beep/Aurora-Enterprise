@@ -15,69 +15,68 @@ Aurora no es un software de administración tradicional; es un **ecosistema de r
 
 ## 💳 2. Módulos Operativos (Front-of-House)
 
-### 2.1 Comandas V3.0 (Smart POS)
-- **Mapa de Mesas Visual**: Gestión en tiempo real del estado del salón (Libre, Ocupada, Lista para Cobro).
-- **Flujo Rápido**: Selección de platos por categorías con interfaz táctil optimizada.
-- **Split Billing**: Capacidad de dividir cuentas por métodos de pago.
-- **Cero Suggest**: La IA analiza el ticket en curso y sugiere productos de alto margen (Upselling) para incrementar el ROI de la mesa.
+### 2.1 Comandas V3.0 (Flujo de Mesero)
+El rol de **Mesero (WAITER)** está blindado operativamente. Solo tiene acceso a Comandas y Cocina.
+- **Registro de Pax**: Permite indicar el número de comensales en mesa para cálculos de ticket promedio.
+- **Trazabilidad Correlativa**: Cada orden recibe un número único diario (`#1`, `#2`, etc.) para evitar confusiones en el despacho.
+- **Identidad Profesional**: Todos los nombres de personal se estandarizan en **MAYÚSCULAS** para tickets y auditoría.
 
-### 2.2 Domicilios & CRM Invisible
+### 2.2 Monitor de Cocina (KDS)
+- **Producción en Tiempo Real**: Las comandas llegan instantáneamente con el detalle de platos, número de orden y cantidad de clientes.
+- **Gestión de Estados**: El Chef marca la orden como "En Preparación" o "Lista", disparando notificaciones automáticas al salón.
+
+### 2.3 Domicilios & CRM Invisible
+No existe un módulo de clientes separado; Aurora lo gestiona de forma silenciosa.
 - **Reconocimiento Inteligente**: Al ingresar el teléfono, **Cero** busca en la base de datos masiva y autocompleta el nombre y la última dirección registrada.
-- **CRM Automatizado**: No necesitas un módulo de clientes; Aurora aprende de cada despacho, construyendo perfiles de lealtad silenciosamente.
-- **Ticket Fiscal Térmico**: Generación de comandas de despacho listas para la impresora de la cocina y el repartidor.
+- **Edición Dinámica**: Permite ajustar la dirección al instante si el cliente ha cambiado de ubicación, actualizando el perfil automáticamente.
+- **Ticket Fiscal Térmico**: Generación de comandas de despacho optimizadas para impresoras de 58mm/80mm.
 
 ---
 
 ## 📦 3. Suministros y Logística (Deep ERP)
 
-### 3.1 Gestión de Insumos
-- **Trazabilidad de Lotes**: Control de inventario con sistema **FEFO** (First Expired, First Out) para minimizar desperdicios.
+### 3.1 Gestión de Insumos y Lotes
+- **Trazabilidad FEFO**: Control de inventario (First Expired, First Out) para minimizar desperdicios.
 - **Alertas de Quiebre**: Monitor predictivo que avisa antes de que un insumo crítico se agote.
-- **Inyección Masiva**: Carga de inventario y carta mediante archivos Excel auditados por IA.
+- **Inyección Masiva**: Capacidad de cargar menús completos e inventarios desde archivos Excel auditados por la IA.
 
 ### 3.2 Control de Gastos
 - **Registro de Egresos**: Captura instantánea de facturas de mantenimiento, servicios y compras menores.
-- **Auditoría de Mermas**: Reportes técnicos de salida de inventario para detectar ineficiencias en la producción.
+- **Auditoría de Mermas**: Reportes técnicos de salida de inventario basados en el flujo de ventas real.
 
 ---
 
 ## 🧾 4. Finanzas y Cumplimiento (Fiscal Auto-Pilot)
 
 ### 4.1 Auditorías X y Z
-- **Reporte X (Parcial)**: Consulta el estado de la caja en cualquier momento del turno sin bloquear la operación.
-- **Reporte Z (Cierre)**: Cierre de jornada fiscal que consolida ventas, impuestos (15% u otros) y métodos de pago, bloqueando la facturación para auditoría física.
-- **Tax Compliance**: Preparado para normativas DIAN/DGI con prefijos de resolución y formatos de impresión de ley.
+- **Reporte X (Parcial)**: Consulta el estado de la caja en cualquier momento sin bloquear la operación.
+- **Reporte Z (Cierre)**: Cierre de jornada fiscal que consolida ventas, impuestos (15% u otros) y métodos de pago, preparando el sistema para el siguiente turno.
+- **Conciliación de Métodos**: Desglose exacto entre Efectivo, Datáfono y Pagos Digitales (Nequi/Otros).
 
 ---
 
 ## 📊 5. Inteligencia Estratégica (Cero AI)
 
 ### 5.1 Pre-Auditoría de Datos
-Antes de subir un Excel, **Cero** escanea los datos para detectar errores de precio, categorías inexistentes o inconsistencias en unidades de medida.
+Antes de inyectar un Excel, **Cero** escanea los datos para detectar errores de precio, categorías inconsistentes o duplicados, garantizando la integridad de la nube.
 
 ### 5.2 Analista BI Conversacional
-En el módulo de **Reportes**, puedes chatear directamente con el núcleo de Aurora para preguntar:
-- *"¿Cuál fue el plato más vendido hoy?"*
-- *"¿Qué insumos debo comprar para el fin de semana?"*
-- *"Dame un balance del ROI operativo actual."*
+En el módulo de **Reportes**, puedes chatear con el núcleo de Aurora:
+- *"¿Cuál fue el consumo de carne hoy según las comandas?"*
+- *"Genera el Master Audit de la semana."*
+- *"¿Qué platos tienen el ROI más bajo este mes?"*
 
 ---
 
 ## 🔐 6. Seguridad y Multi-Sede
 
 ### 6.1 Protocolo Cero Trust
-- **White-list Enrollment**: Solo correos autorizados por el Administrador o Soporte pueden crear una cuenta.
-- **Logs Inalterables**: Cada movimiento (comanda, gasto, borrado) queda registrado con el timestamp y el auditor responsable.
-- **Aislamiento de Sede**: Los datos de cada restaurante están blindados mediante `businessId`, garantizando que la información nunca se mezcle en redes multi-sede.
+- **Soberanía de Súper Usuario**: Solo la cuenta raíz (`umbralcero7@gmail.com`) tiene acceso al control global de sedes.
+- **White-list Enrollment**: Solo correos autorizados pueden crear cuenta. El sistema valida la sede asignada antes de permitir el ingreso.
+- **Logs Inalterables**: Cada movimiento queda registrado con timestamp y responsable.
 
 ### 6.2 Resguardo Local (Modo Offline)
-Gracias a la tecnología de **Persistencia de Firestore**, Aurora permite seguir operando sin internet. Las ventas y movimientos se guardan en el navegador y se sincronizan automáticamente al detectar red nuevamente.
-
----
-
-## ⚙️ 7. Configuración y Escala
-- **Marketplace de Extensiones**: Activa módulos adicionales como Menú QR, Bots de WhatsApp AI o KDS (Pantallas de Cocina).
-- **Personal**: Gestión de roles (WAITER, CHEF, ADMIN, SUPPORT) con permisos granulares.
+Gracias a la tecnología de **Persistencia de Firestore**, Aurora permite seguir operando sin internet. Las ventas se guardan localmente y se sincronizan automáticamente al detectar red, garantizando que el restaurante nunca se detenga.
 
 ---
 **Desarrollado por Umbral Cero — Tecnología de precisión.**
