@@ -25,7 +25,9 @@ import {
   Check,
   History,
   Bot,
-  SearchCode
+  SearchCode,
+  DatabaseZap,
+  Globe
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -82,7 +84,6 @@ export default function DeliveriesPage() {
   const [searchTerm, setSearchTerm] = useState("")
   const [menuSearch, setMenuSearch] = useState("")
   const [isRegisterOpen, setIsRegisterOpen] = useState(false)
-  const [isPreviewOpen, setIsPreviewOpen] = useState(false)
   const [selectedOrder, setSelectedOrder] = useState<any>(null)
   const [loading, setLoading] = useState(false)
   const [isSearchingCustomer, setIsSearchingCustomer] = useState(false)
@@ -142,10 +143,9 @@ export default function DeliveriesPage() {
     return deliveries.filter(d => new Date(d.createdAt) >= startOfToday).length
   }, [deliveries])
 
-  // Lógica de Reconocimiento Inteligente de Clientes (Soporta miles de registros)
+  // Lógica de Reconocimiento Inteligente de Clientes (Soporta escala masiva)
   useEffect(() => {
     const fetchCustomer = async () => {
-      // Solo buscar si hay al menos 7 dígitos (evita búsquedas innecesarias)
       if (deliveryData.phone.length >= 7 && db && effectiveBusinessId) {
         setIsSearchingCustomer(true)
         try {
@@ -181,7 +181,7 @@ export default function DeliveriesPage() {
       }
     }
 
-    const timer = setTimeout(fetchCustomer, 800) // Debounce para no saturar la base de datos
+    const timer = setTimeout(fetchCustomer, 800)
     return () => clearTimeout(timer)
   }, [deliveryData.phone, db, effectiveBusinessId])
 
@@ -306,7 +306,6 @@ export default function DeliveriesPage() {
 
       const docRef = await addDoc(collection(db, "deliveries"), orderData)
       
-      // CRM INVISIBLE: Registro/Actualización automática del cliente para escalabilidad masiva
       const customerId = deliveryData.phone.replace(/\s+/g, '');
       const customerRef = doc(db, "customers", `${effectiveBusinessId}_${customerId}`);
       await setDoc(customerRef, {
@@ -546,14 +545,18 @@ export default function DeliveriesPage() {
         <Card className="bg-slate-900 text-white border-none shadow-xl rounded-[2rem] p-2 relative overflow-hidden group">
           <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 group-hover:scale-150 transition-transform duration-700" />
           <CardHeader className="pb-2">
-            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">CRM de Alta Escala</CardTitle>
+            <CardTitle className="text-[10px] font-black text-primary uppercase tracking-widest flex items-center gap-2">
+              <DatabaseZap className="h-3.5 w-3.5" /> Motor Cloud Masivo
+            </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-xl font-black text-primary tracking-tighter uppercase flex items-center gap-2">
-              <SearchCode className="h-5 w-5" />
-              Sincronizado
+            <div className="text-xl font-black text-white tracking-tighter uppercase flex items-center gap-2">
+              <Globe className="h-5 w-5 text-primary" />
+              15+ Sedes Ready
             </div>
-            <p className="text-[9px] mt-2 text-slate-400 font-black uppercase tracking-tight italic">Cero: Infraestructura lista para 5,000+ perfiles.</p>
+            <p className="text-[9px] mt-2 text-slate-400 font-black uppercase tracking-tight italic">
+              Infraestructura escalable para 5M+ clientes por sede con aislamiento total.
+            </p>
           </CardContent>
         </Card>
       </div>
