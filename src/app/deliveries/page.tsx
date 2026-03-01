@@ -25,7 +25,8 @@ import {
   Receipt,
   UserPlus,
   Edit2,
-  Sparkles
+  Sparkles,
+  SearchCode
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -178,7 +179,6 @@ export default function DeliveriesPage() {
     return () => clearTimeout(timer)
   }, [deliveryData.phone, db, effectiveBusinessId])
 
-  // Lógica de Mezcla: Usar precargada si el restaurante está vacío
   const activeMenu = (menuItems && menuItems.length > 0) ? menuItems : DEFAULT_MENU;
 
   const filteredMenuItems = useMemo(() => {
@@ -301,6 +301,7 @@ export default function DeliveriesPage() {
 
       const docRef = await addDoc(collection(db, "deliveries"), orderData)
       
+      // CRM INVISIBLE: Registro/Actualización automática del cliente
       const customerId = deliveryData.phone.replace(/\s+/g, '');
       const customerRef = doc(db, "customers", `${effectiveBusinessId}_${customerId}`);
       await setDoc(customerRef, {
@@ -308,11 +309,12 @@ export default function DeliveriesPage() {
         phone: deliveryData.phone,
         address: deliveryData.address,
         businessId: effectiveBusinessId,
+        assignedVenue: effectiveVenueName,
         lastVisit: new Date().toISOString(),
         updatedAt: serverTimestamp()
       }, { merge: true });
 
-      toast({ title: "Despacho Iniciado", description: `Comanda #${orderNumber} enviada. Cliente sincronizado en CRM.` })
+      toast({ title: "Despacho Iniciado", description: `Comanda #${orderNumber} enviada. Datos del cliente sincronizados.` })
       
       handlePrint({ id: docRef.id, ...orderData });
 
@@ -356,7 +358,7 @@ export default function DeliveriesPage() {
             <Truck className="h-8 w-8 text-primary" />
             {t.deliveries.title} • {effectiveVenueName}
           </h1>
-          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">CRM Instantáneo y Protocolo de Despacho.</p>
+          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Gestión de Domicilios y CRM Invisible.</p>
         </div>
         <div className="flex gap-3 w-full md:w-auto">
           <Dialog open={isRegisterOpen} onOpenChange={setIsRegisterOpen}>
@@ -371,14 +373,14 @@ export default function DeliveriesPage() {
                   <DialogHeader>
                     <DialogTitle className="text-xl font-black uppercase tracking-tighter flex items-center gap-2">
                       <Hash className="h-5 w-5 text-primary" />
-                      Comanda #{todayCount + 1}
+                      Nuevo Pedido #{todayCount + 1}
                     </DialogTitle>
-                    <DialogDescription className="text-xs font-bold italic text-slate-400">Numeración fiscal para {effectiveVenueName}.</DialogDescription>
+                    <DialogDescription className="text-xs font-bold italic text-slate-400">El cliente se guardará automáticamente al finalizar.</DialogDescription>
                   </DialogHeader>
                   <div className="space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="space-y-1">
-                        <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-2">Teléfono (ID Cliente)</Label>
+                        <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-2">Teléfono (Busca en CRM)</Label>
                         <div className="relative">
                           <Phone className={cn("absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300", isSearchingCustomer && "animate-pulse text-primary")} />
                           <Input 
@@ -391,7 +393,7 @@ export default function DeliveriesPage() {
                         </div>
                       </div>
                       <div className="space-y-1">
-                        <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-2">Nombre del Huésped</Label>
+                        <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-2">Nombre del Cliente</Label>
                         <div className="relative">
                           <User className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300" />
                           <Input 
@@ -525,14 +527,14 @@ export default function DeliveriesPage() {
         <Card className="bg-slate-900 text-white border-none shadow-xl rounded-[2rem] p-2 relative overflow-hidden group">
           <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 group-hover:scale-150 transition-transform duration-700" />
           <CardHeader className="pb-2">
-            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">CRM Aurora</CardTitle>
+            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">CRM Invisible</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-xl font-black text-primary tracking-tighter uppercase flex items-center gap-2">
-              <UserPlus className="h-5 w-5" />
-              Recuperación Auto
+              <SearchCode className="h-5 w-5" />
+              Auto-Completado
             </div>
-            <p className="text-[9px] mt-2 text-slate-400 font-black uppercase tracking-tight italic">Detectando por teléfono...</p>
+            <p className="text-[9px] mt-2 text-slate-400 font-black uppercase tracking-tight italic">Registrando cada pedido en la nube.</p>
           </CardContent>
         </Card>
       </div>
@@ -571,11 +573,6 @@ export default function DeliveriesPage() {
                       )}>
                         #DOM-{delivery.orderNumber} • {delivery.status}
                       </Badge>
-                      {delivery.source === 'whatsapp' && (
-                        <Badge variant="outline" className="bg-emerald-50 border-emerald-200 text-emerald-600 font-black text-[9px] px-3 py-1 rounded-full uppercase tracking-widest flex items-center gap-1.5 w-fit">
-                          <MessageSquare className="h-2.5 w-2.5" /> WhatsApp Bot
-                        </Badge>
-                      )}
                     </div>
                     <span className="text-[10px] font-black text-slate-400 uppercase flex items-center gap-2">
                       <Clock className="h-3 w-3" />

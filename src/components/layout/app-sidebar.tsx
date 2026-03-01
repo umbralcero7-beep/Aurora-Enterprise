@@ -166,12 +166,6 @@ export function AppSidebar() {
       roles: ['ADMIN', 'RECEPTIONIST', 'SUPPORT']
     },
     {
-      title: t.nav.customers,
-      url: "/customers",
-      icon: Heart,
-      roles: ['ADMIN', 'CASHIER', 'SUPPORT', 'RECEPTIONIST']
-    },
-    {
       title: t.nav.orders,
       url: "/orders",
       icon: ChefHat,
