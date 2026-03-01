@@ -24,7 +24,8 @@ import {
   Eye,
   Receipt,
   UserPlus,
-  Edit2
+  Edit2,
+  Sparkles
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -57,6 +58,15 @@ import { cn, formatCurrencyDetailed } from "@/lib/utils"
 import { formatDistanceToNow, format } from "date-fns"
 import { es, enUS } from "date-fns/locale"
 
+// Carta Aurora Precargada para Respaldo Demo
+const DEFAULT_MENU = [
+  { id: 'p1', name: 'Hamburguesa Aurora', price: 35000, category: 'Platos Fuertes', available: true },
+  { id: 'p2', name: 'Empanadas de Carne (3)', price: 15000, category: 'Entradas', available: true },
+  { id: 'p3', name: 'Limonada de Coco', price: 12000, category: 'Bebidas', available: true },
+  { id: 'p4', name: 'Cerveza Club Colombia', price: 10000, category: 'Bebidas', available: true },
+  { id: 'p5', name: 'Torta de Chocolate', price: 14000, category: 'Postres', available: true },
+]
+
 interface DeliveryItem {
   id: string
   name: string
@@ -78,7 +88,6 @@ export default function DeliveriesPage() {
   const [loading, setLoading] = useState(false)
   const [isSearchingCustomer, setIsSearchingCustomer] = useState(false)
 
-  // Form State
   const [deliveryData, setDeliveryData] = useState({
     customerName: "",
     phone: "",
@@ -133,7 +142,6 @@ export default function DeliveriesPage() {
     return deliveries.filter(d => new Date(d.createdAt) >= startOfToday).length
   }, [deliveries])
 
-  // CRM Logic: Auto-fetch customer by phone
   useEffect(() => {
     const fetchCustomer = async () => {
       if (deliveryData.phone.length >= 7 && db && effectiveBusinessId) {
@@ -170,13 +178,16 @@ export default function DeliveriesPage() {
     return () => clearTimeout(timer)
   }, [deliveryData.phone, db, effectiveBusinessId])
 
+  // Lógica de Mezcla: Usar precargada si el restaurante está vacío
+  const activeMenu = (menuItems && menuItems.length > 0) ? menuItems : DEFAULT_MENU;
+
   const filteredMenuItems = useMemo(() => {
     if (!menuSearch) return []
-    return menuItems?.filter(item => 
+    return activeMenu?.filter(item => 
       item.name.toLowerCase().includes(menuSearch.toLowerCase()) ||
       item.category?.toLowerCase().includes(menuSearch.toLowerCase())
     ).slice(0, 5) || []
-  }, [menuItems, menuSearch])
+  }, [activeMenu, menuSearch])
 
   const addItem = (item: any) => {
     setSelectedItems(prev => {
@@ -288,10 +299,8 @@ export default function DeliveriesPage() {
         registeredBy: user?.email || "System"
       };
 
-      // 1. Guardar Domicilio
       const docRef = await addDoc(collection(db, "deliveries"), orderData)
       
-      // 2. Sincronizar con CRM (Customers)
       const customerId = deliveryData.phone.replace(/\s+/g, '');
       const customerRef = doc(db, "customers", `${effectiveBusinessId}_${customerId}`);
       await setDoc(customerRef, {
@@ -416,7 +425,6 @@ export default function DeliveriesPage() {
                   </div>
                 </div>
                 
-                {/* Cart Section (Right Side on Desktop, Below on Mobile) */}
                 <div className="w-full md:w-[320px] bg-slate-50/50 flex flex-col border-t md:border-t-0">
                   <div className="p-6 md:p-8 pb-4 space-y-4">
                     <h4 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2">

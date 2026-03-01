@@ -14,7 +14,8 @@ import {
   X,
   LayoutGrid,
   ChevronUp,
-  ChevronDown
+  ChevronDown,
+  Sparkles
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -35,6 +36,15 @@ import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from "@
 import { collection, query, where, addDoc, doc } from "firebase/firestore"
 import { useToast } from "@/hooks/use-toast"
 import { cn, formatCurrencyDetailed } from "@/lib/utils"
+
+// Carta Aurora Precargada para Respaldo Demo
+const DEFAULT_MENU = [
+  { id: 'p1', name: 'Hamburguesa Aurora', price: 35000, category: 'Platos Fuertes', available: true, imageUrl: 'https://picsum.photos/seed/aurora_h1/400/400' },
+  { id: 'p2', name: 'Empanadas de Carne (3)', price: 15000, category: 'Entradas', available: true, imageUrl: 'https://picsum.photos/seed/aurora_e1/400/400' },
+  { id: 'p3', name: 'Limonada de Coco', price: 12000, category: 'Bebidas', available: true, imageUrl: 'https://picsum.photos/seed/aurora_l1/400/400' },
+  { id: 'p4', name: 'Cerveza Club Colombia', price: 10000, category: 'Bebidas', available: true, imageUrl: 'https://picsum.photos/seed/aurora_b1/400/400' },
+  { id: 'p5', name: 'Torta de Chocolate', price: 14000, category: 'Postres', available: true, imageUrl: 'https://picsum.photos/seed/aurora_c1/400/400' },
+]
 
 interface CartItem {
   id: string
@@ -57,23 +67,33 @@ export default function ComandasPage() {
 
   const categories = ["Todos", "Entradas", "Platos Fuertes", "Bebidas", "Postres"]
 
+  const emailLower = user?.email?.toLowerCase();
+  const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
+
   const userProfileRef = useMemoFirebase(() => {
     if (!db || !user?.email) return null;
     return doc(db, "users", user.email.toLowerCase());
   }, [db, user?.email]);
 
   const { data: profile } = useDoc(userProfileRef);
-  const effectiveBusinessId = profile?.businessId || (user?.email?.toLowerCase() === 'umbralcero7@gmail.com' ? 'matu' : null);
-  const effectiveVenueName = profile?.assignedVenue || 'Sede Central';
+  
+  const isSupport = profile?.role === 'SUPPORT' || isSuperUser;
+  const effectiveBusinessId = profile?.businessId || (isSuperUser ? 'matu' : null);
+  const effectiveVenueName = isSupport ? 'GLOBAL HQ' : (profile?.assignedVenue || 'Sede Central');
 
   const menuQuery = useMemoFirebase(() => {
-    if (!db || !effectiveBusinessId) return null
+    if (!db) return null
+    if (isSupport) return collection(db, "menu") // Súper usuario ve todo
+    if (!effectiveBusinessId) return null
     return query(collection(db, "menu"), where("businessId", "==", effectiveBusinessId))
-  }, [db, effectiveBusinessId])
+  }, [db, effectiveBusinessId, isSupport])
 
   const { data: menuItems, isLoading: menuLoading } = useCollection(menuQuery)
 
-  const filteredMenu = (menuItems || [])
+  // Lógica de Mezcla: Usar precargada si el restaurante está vacío
+  const activeMenu = (menuItems && menuItems.length > 0) ? menuItems : DEFAULT_MENU;
+
+  const filteredMenu = activeMenu
     .sort((a, b) => (a.name || "").localeCompare(b.name || ""))
     .filter(item => {
       const matchesSearch = item.name?.toLowerCase().includes(searchTerm.toLowerCase())
@@ -82,7 +102,7 @@ export default function ComandasPage() {
     })
 
   const addToCart = (item: any) => {
-    if (!item.available) {
+    if (item.available === false) {
       toast({ variant: "destructive", title: "Agotado", description: "Plato no disponible." })
       return
     }
@@ -131,15 +151,17 @@ export default function ComandasPage() {
   return (
     <div className="flex flex-col h-svh bg-white font-body overflow-hidden safe-area-bottom">
       
-      {/* 1. TOP NAV & SEARCH (ZONA SUPERIOR - INFO) */}
+      {/* 1. TOP NAV & SEARCH */}
       <div className="bg-white border-b px-4 py-3 shrink-0 z-20">
         <div className="flex justify-between items-center mb-3">
           <div className="flex items-center gap-2">
             <UtensilsCrossed className="h-5 w-5 text-primary" />
-            <span className="font-black text-sm uppercase tracking-tighter">Comandas</span>
-            <Badge variant="outline" className="text-[7px] border-primary/20 text-primary uppercase">{effectiveVenueName}</Badge>
+            <span className="font-black text-sm uppercase tracking-tighter text-slate-900">Comandas</span>
+            <Badge variant="outline" className="text-[7px] border-primary/20 text-primary uppercase font-black">{effectiveVenueName}</Badge>
           </div>
-          <div className="h-2 w-2 bg-emerald-500 rounded-full animate-pulse" />
+          {(!menuItems || menuItems.length === 0) && (
+            <Badge className="bg-amber-500 text-white border-none font-black text-[7px] uppercase animate-pulse">Carta Precargada Activa</Badge>
+          )}
         </div>
         <div className="relative">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300" />
@@ -152,7 +174,7 @@ export default function ComandasPage() {
         </div>
       </div>
 
-      {/* 2. CATEGORIES (SCROLL HORIZONTAL) */}
+      {/* 2. CATEGORIES */}
       <div className="bg-white border-b py-2 px-4 shrink-0 overflow-x-auto no-scrollbar flex gap-2">
         {categories.map(cat => (
           <Button 
@@ -169,7 +191,7 @@ export default function ComandasPage() {
         ))}
       </div>
 
-      {/* 3. MENU LIST (ZONA CENTRAL - SCROLLABLE) */}
+      {/* 3. MENU LIST */}
       <ScrollArea className="flex-1 px-4">
         {menuLoading ? (
           <div className="flex flex-col items-center justify-center py-20">
@@ -202,10 +224,10 @@ export default function ComandasPage() {
         )}
       </ScrollArea>
 
-      {/* 4. BOTTOM BAR (ZONA DE PULGARES) */}
+      {/* 4. BOTTOM BAR */}
       <div className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t shadow-[0_-10px_40px_rgba(0,0,0,0.1)] p-4 space-y-4">
         
-        {/* Table Selector (Thumb Zone - Above Cart) */}
+        {/* Table Selector */}
         <div className="flex flex-col gap-2">
           <p className="text-[8px] font-black uppercase text-slate-400 tracking-[0.2em] ml-1">Mesa Seleccionada</p>
           <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
@@ -307,7 +329,6 @@ export default function ComandasPage() {
             </SheetContent>
           </Sheet>
 
-          {/* FAB: SEND TO KITCHEN (ZONA DE PULGAR DERECHO) */}
           <Button 
             className={cn(
               "h-16 w-16 rounded-full shadow-2xl transition-all duration-500",
