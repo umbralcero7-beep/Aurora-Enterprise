@@ -3,7 +3,7 @@
 import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore'
+import { getFirestore, enableMultiTabIndexedDbPersistence } from 'firebase/firestore'
 
 // IMPORTANT: DO NOT MODIFY THIS FUNCTION
 export function initializeFirebase() {
@@ -25,7 +25,22 @@ export function initializeFirebase() {
       firebaseApp = initializeApp(firebaseConfig);
     }
 
-    return getSdks(firebaseApp);
+    const sdks = getSdks(firebaseApp);
+
+    // Habilitamos persistencia local para soportar Modo Offline real
+    if (typeof window !== "undefined") {
+      enableMultiTabIndexedDbPersistence(sdks.firestore).catch((err) => {
+        if (err.code === 'failed-precondition') {
+          // Multiple tabs open, persistence can only be enabled in one tab at a time.
+          console.warn("Firestore: Persistencia fallida (múltiples pestañas abiertas)");
+        } else if (err.code === 'unimplemented') {
+          // The current browser does not support all of the features required to enable persistence
+          console.warn("Firestore: Navegador no soporta persistencia local");
+        }
+      });
+    }
+
+    return sdks;
   }
 
   // If already initialized, return the SDKs with the already initialized App

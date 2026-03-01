@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useEffect, useState } from 'react';
@@ -25,12 +24,20 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
     setIsMounted(true);
     if (typeof navigator !== 'undefined') {
       setIsOnline(navigator.onLine);
+      
       const handleStatus = () => setIsOnline(navigator.onLine);
+      const handleSimulatedOffline = (e: any) => {
+        setIsOnline(!e.detail.offline);
+      };
+
       window.addEventListener('online', handleStatus);
       window.addEventListener('offline', handleStatus);
+      window.addEventListener('aurora:toggle-offline' as any, handleSimulatedOffline);
+
       return () => {
         window.removeEventListener('online', handleStatus);
         window.removeEventListener('offline', handleStatus);
+        window.removeEventListener('aurora:toggle-offline' as any, handleSimulatedOffline);
       };
     }
   }, []);
@@ -45,14 +52,12 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
 
   const { data: profile, isLoading: isProfileLoading } = useDoc(userProfileRef);
 
-  // Redirección solo si no hay usuario y no estamos en login
   useEffect(() => {
     if (isMounted && !isUserLoading && !user && pathname !== '/login') {
       router.push('/login');
     }
   }, [user, isUserLoading, pathname, router, isMounted]);
 
-  // Redirección especial por rol: Recepcionista a Domicilios
   useEffect(() => {
     if (isMounted && user && profile?.role === 'RECEPTIONIST' && pathname === '/') {
       router.push('/deliveries');
@@ -63,7 +68,7 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
 
   if (isUserLoading || (user && !isSuperUser && isProfileLoading && !profile)) {
     return (
-      <div className="h-svh w-full flex flex-col items-center justify-center gap-6 bg-white overflow-hidden">
+      <div className="h-dvh w-full flex flex-col items-center justify-center gap-6 bg-white overflow-hidden">
         <div className="relative h-20 w-20">
           <div className="absolute inset-0 rounded-full border-4 border-primary/10" />
           <div className="absolute inset-0 rounded-full border-t-4 border-primary animate-spin" />
@@ -81,9 +86,9 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
 
   return (
     <SidebarProvider>
-      <div className="flex min-h-svh w-full bg-slate-50/30 overflow-hidden">
+      <div className="flex h-dvh w-full bg-slate-50/30 overflow-hidden relative">
         <AppSidebar />
-        <main className="flex-1 overflow-x-hidden relative flex flex-col h-full min-h-0">
+        <main className="flex-1 overflow-hidden relative flex flex-col h-full min-h-0">
           {/* Mobile Header */}
           <div className="lg:hidden flex items-center justify-between px-6 h-16 bg-white border-b border-slate-100 shrink-0 z-40 sticky top-0">
             <div className="flex items-center gap-4">

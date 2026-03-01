@@ -92,7 +92,13 @@
   border: 1px solid rgba(0, 0, 0, 0.05);
 }
 
-/* Fix for mobile height issues */
+/* Fix for dynamic viewport height (Keyboard & Mobile bars) */
+.h-dvh {
+  height: 100dvh;
+}
+.min-h-dvh {
+  min-height: 100dvh;
+}
 .h-svh {
   height: 100svh;
 }
