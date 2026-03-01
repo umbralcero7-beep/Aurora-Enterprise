@@ -83,7 +83,7 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
     <SidebarProvider>
       <div className="flex min-h-svh w-full bg-slate-50/30 overflow-hidden">
         <AppSidebar />
-        <main className="flex-1 overflow-x-hidden overflow-y-auto relative flex flex-col">
+        <main className="flex-1 overflow-x-hidden relative flex flex-col h-full min-h-0">
           {/* Mobile Header */}
           <div className="lg:hidden flex items-center justify-between px-6 h-16 bg-white border-b border-slate-100 shrink-0 z-40 sticky top-0">
             <div className="flex items-center gap-4">
@@ -98,14 +98,15 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
           </div>
 
           {!isOnline && (
-            <div className="bg-orange-500 text-white px-4 md:px-10 py-3 flex items-center justify-between animate-in slide-in-from-top duration-500 sticky top-16 lg:top-0 z-50 shadow-lg">
+            <div className="bg-orange-500 text-white px-4 md:px-10 py-3 flex items-center justify-between animate-in slide-in-from-top duration-500 sticky top-16 lg:top-0 z-50 shadow-lg shrink-0">
               <div className="flex items-center gap-4">
                 <WifiOff className="h-4 w-4 md:h-5 md:w-5 animate-pulse" />
                 <span className="text-[8px] md:text-[10px] font-black uppercase tracking-[0.2em]">Modo Offline Activo • Resguardo Local</span>
               </div>
             </div>
           )}
-          <div className="flex-1 w-full max-w-[1600px] mx-auto p-0 md:p-0">
+          
+          <div className="flex-1 w-full max-w-[1600px] mx-auto p-0 overflow-y-auto scroll-smooth">
             {children}
           </div>
         </main>
