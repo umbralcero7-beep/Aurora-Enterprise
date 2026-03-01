@@ -50,7 +50,8 @@ import {
   DatabaseZap,
   Dna,
   RefreshCw,
-  Sparkles
+  Sparkles,
+  ArrowRight
 } from 'lucide-react';
 import {
   Select,
