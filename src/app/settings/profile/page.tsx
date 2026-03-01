@@ -39,6 +39,8 @@ export default function ProfilePage() {
 
   const { data: profile } = useDoc(userProfileRef);
 
+  const userDisplayName = (profile?.displayName || user?.displayName || user?.email?.split('@')[0] || "USUARIO").toUpperCase();
+
   const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
@@ -100,11 +102,11 @@ export default function ProfilePage() {
             <Avatar className="h-32 w-32 border-4 border-white shadow-2xl rounded-[2.5rem]">
               <AvatarImage src={user?.photoURL || ''} className="rounded-[2.5rem]" />
               <AvatarFallback className="text-4xl bg-primary text-white font-black uppercase rounded-[2.5rem]">
-                {user?.displayName?.charAt(0) || 'U'}
+                {userDisplayName.charAt(0)}
               </AvatarFallback>
             </Avatar>
             <div className="text-center space-y-1">
-              <h2 className="text-2xl font-black text-slate-900 tracking-tighter uppercase">{user?.displayName || profile?.displayName}</h2>
+              <h2 className="text-2xl font-black text-slate-900 tracking-tighter uppercase">{userDisplayName}</h2>
               <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center justify-center gap-2">
                 <Mail className="h-3 w-3 text-primary" /> {user?.email}
               </p>

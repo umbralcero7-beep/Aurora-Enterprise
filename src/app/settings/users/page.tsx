@@ -344,7 +344,9 @@ export default function UserManagementPage() {
                 <TableRow key={u.id} className="hover:bg-slate-50/50 border-b border-slate-50 transition-colors">
                   <TableCell className="px-10 py-6">
                     <div className="flex flex-col">
-                      <span className="font-black text-slate-900 uppercase text-xs">{u.displayName || u.email?.split('@')[0] || 'USUARIO'}</span>
+                      <span className="font-black text-slate-900 uppercase text-xs">
+                        {u.displayName || u.email?.split('@')[0]?.toUpperCase() || 'USUARIO'}
+                      </span>
                       <span className="font-mono text-[9px] text-primary font-black uppercase tracking-tighter">{u.email}</span>
                     </div>
                   </TableCell>

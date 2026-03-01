@@ -105,6 +105,9 @@ export function AppSidebar() {
   
   const venueDisplay = isSupport ? "Aurora Global HQ" : (profile?.assignedVenue || "Aurora Sede Central");
 
+  // Identidad prioritaria de Cero
+  const userDisplayName = (profile?.displayName || user?.displayName || user?.email?.split('@')[0] || "USUARIO").toUpperCase();
+
   const notificationsRef = useMemoFirebase(() => {
     if (!db) return null
     if (isSupport) return query(collection(db, "notifications"), where("status", "==", "unread"), limit(10))
@@ -319,12 +322,12 @@ export function AppSidebar() {
                 isCollapsed ? "h-10 w-10" : "h-10 w-10 md:h-12 md:w-12"
               )}>
                 <AvatarFallback className={cn("text-white font-black uppercase", isSupport ? 'bg-secondary' : 'bg-primary', isCollapsed ? 'text-[10px]' : 'text-[10px] md:text-xs')}>
-                  {user?.displayName?.charAt(0).toUpperCase() || 'U'}
+                  {userDisplayName.charAt(0)}
                 </AvatarFallback>
               </Avatar>
               {!isCollapsed && (
                 <div className="flex flex-col overflow-hidden">
-                  <span className="text-[11px] md:text-xs font-black truncate text-slate-900 uppercase tracking-tighter">{user?.displayName || "Usuario"}</span>
+                  <span className="text-[11px] md:text-xs font-black truncate text-slate-900 uppercase tracking-tighter">{userDisplayName}</span>
                   <Badge variant="outline" className="text-[7px] md:text-[8px] font-black uppercase px-1 md:px-2 py-0 h-4 border-slate-200 text-slate-400 w-fit">
                     {role}
                   </Badge>
