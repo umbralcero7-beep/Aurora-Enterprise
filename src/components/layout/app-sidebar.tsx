@@ -157,7 +157,7 @@ export function AppSidebar() {
       title: t.nav.menu,
       url: "/menu",
       icon: UtensilsCrossed,
-      roles: ['ADMIN', 'WAITER', 'CASHIER', 'SUPPORT', 'RECEPTIONIST', 'CHEF']
+      roles: ['ADMIN', 'CASHIER', 'SUPPORT', 'RECEPTIONIST', 'CHEF']
     },
     {
       title: t.nav.deliveries,
@@ -169,7 +169,7 @@ export function AppSidebar() {
       title: t.nav.customers,
       url: "/customers",
       icon: Heart,
-      roles: ['ADMIN', 'WAITER', 'CASHIER', 'SUPPORT', 'RECEPTIONIST']
+      roles: ['ADMIN', 'CASHIER', 'SUPPORT', 'RECEPTIONIST']
     },
     {
       title: t.nav.orders,

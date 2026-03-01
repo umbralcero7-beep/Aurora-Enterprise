@@ -60,8 +60,12 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
   }, [user, isUserLoading, pathname, router, isMounted]);
 
   useEffect(() => {
-    if (isMounted && user && profile?.role === 'RECEPTIONIST' && pathname === '/') {
-      router.push('/deliveries');
+    if (isMounted && user && profile) {
+      if (profile.role === 'WAITER' && pathname === '/') {
+        router.push('/comandas');
+      } else if (profile.role === 'RECEPTIONIST' && pathname === '/') {
+        router.push('/deliveries');
+      }
     }
   }, [user, profile, pathname, router, isMounted]);
 
