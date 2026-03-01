@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useMemo } from "react"
@@ -83,18 +84,24 @@ export default function ComandasPage() {
   const effectiveBusinessId = profile?.businessId || (isSuperUser ? 'matu' : null);
   const effectiveVenueName = isSupport ? 'GLOBAL HQ' : (profile?.assignedVenue || 'Sede Central');
 
-  // Consulta para numeración de comandas del día
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  const ordersTodayQuery = useMemoFirebase(() => {
+  // Consulta simplificada para evitar errores de índice compuesto
+  const ordersQuery = useMemoFirebase(() => {
     if (!db || !effectiveBusinessId) return null
     return query(
       collection(db, "orders"),
-      where("businessId", "==", effectiveBusinessId),
-      where("createdAt", ">=", today.toISOString())
+      where("businessId", "==", effectiveBusinessId)
     )
   }, [db, effectiveBusinessId])
-  const { data: todayOrders } = useCollection(ordersTodayQuery)
+  
+  const { data: allOrders } = useCollection(ordersQuery)
+
+  const todayOrders = useMemo(() => {
+    if (!allOrders) return []
+    const startOfToday = new Date()
+    startOfToday.setHours(0, 0, 0, 0)
+    const todayIso = startOfToday.toISOString()
+    return allOrders.filter(o => o.createdAt >= todayIso)
+  }, [allOrders])
 
   const menuQuery = useMemoFirebase(() => {
     if (!db) return null

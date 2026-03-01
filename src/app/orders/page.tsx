@@ -1,6 +1,7 @@
+
 "use client"
 
-import { useState } from "react"
+import { useState, useMemo } from "react"
 import { 
   Clock, 
   Search, 
@@ -60,27 +61,37 @@ export default function OrdersPage() {
     if (!db) return null
     const baseQuery = collection(db, "orders");
     
+    // Consulta simplificada: quitamos el orderBy de Firestore para evitar requisito de índices compuestos
     if (isSupport) {
-      return query(baseQuery, where("status", "in", ["Open", "Preparing"]), orderBy("createdAt", "desc"))
+      return query(baseQuery, where("status", "in", ["Open", "Preparing"]))
     }
     
     if (!effectiveBusinessId) return null
     return query(
       baseQuery, 
       where("businessId", "==", effectiveBusinessId),
-      where("status", "in", ["Open", "Preparing"]),
-      orderBy("createdAt", "desc")
+      where("status", "in", ["Open", "Preparing"])
     )
   }, [db, effectiveBusinessId, isSupport])
 
   const { data: orders, isLoading } = useCollection(ordersRef)
 
-  const filteredOrders = orders?.filter(order => 
+  // Ordenamos en memoria para asegurar que las más recientes aparezcan primero sin fallos de índice
+  const sortedOrders = useMemo(() => {
+    if (!orders) return []
+    return [...orders].sort((a, b) => {
+      const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0
+      const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0
+      return dateB - dateA
+    })
+  }, [orders])
+
+  const filteredOrders = sortedOrders.filter(order => 
     order.tableNumber?.toString().includes(searchTerm) ||
     order.waiterName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     order.assignedVenue?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     order.orderNumber?.toString().includes(searchTerm)
-  ) || []
+  )
 
   const updateOrderStatus = async (order: any) => {
     if (!db) return
