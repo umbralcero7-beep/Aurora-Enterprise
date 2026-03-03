@@ -75,7 +75,7 @@ export default function UserManagementPage() {
   const [businessId, setBusinessId] = useState('');
 
   const emailLower = currentUser?.email?.toLowerCase();
-  const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
+  const isSuperUser = emailLower === 'umbralcero7@gmail.com';
 
   const usersRef = useMemoFirebase(() => {
     if (!db) return null;
@@ -93,7 +93,7 @@ export default function UserManagementPage() {
   const users = rawUsers ? [...rawUsers].sort((a, b) => (a.email || "").localeCompare(b.email || "")) : [];
 
   const handleSaveUser = async () => {
-    if (!db || !emailInput || (!businessId && role !== 'SUPPORT')) {
+    if (!db || !emailInput || (!businessId && role !== 'SUPPORT' && role !== 'HR')) {
       toast({ variant: "destructive", title: "Campos Incompletos", description: "Selecciona una sede para vincular al personal." });
       return;
     }
@@ -106,7 +106,6 @@ export default function UserManagementPage() {
       const selectedVenue = venues?.find(v => v.id === businessId);
       const venueName = role === 'SUPPORT' ? 'AURORA GLOBAL HQ' : (selectedVenue?.name || 'SEDE AURORA');
 
-      // PROTOCOLO AURORA: Estandarización de nombres en Mayúsculas
       const finalDisplayName = (displayName.trim() || email.split('@')[0] || 'NUEVO USUARIO').toUpperCase();
 
       const updateData: any = {
@@ -275,6 +274,7 @@ export default function UserManagementPage() {
                       </SelectTrigger>
                       <SelectContent className="rounded-2xl shadow-2xl border-slate-100 bg-white">
                         <SelectItem value="ADMIN" className="font-bold text-xs uppercase py-3">Administrador</SelectItem>
+                        <SelectItem value="HR" className="font-bold text-xs uppercase py-3 text-emerald-600">Talento (HR)</SelectItem>
                         <SelectItem value="INVENTORY" className="font-bold text-xs uppercase py-3">Inventario</SelectItem>
                         <SelectItem value="CHEF" className="font-bold text-xs uppercase py-3">Cocina (Chef)</SelectItem>
                         <SelectItem value="WAITER" className="font-bold text-xs uppercase py-3">Mesero</SelectItem>
@@ -309,7 +309,7 @@ export default function UserManagementPage() {
               </div>
               <DialogFooter className="flex gap-4">
                 <Button variant="ghost" onClick={() => setIsOpen(false)} className="flex-1 font-black text-[10px] uppercase tracking-widest h-12">Cancelar</Button>
-                <Button onClick={handleSaveUser} disabled={loading || !emailInput || (!businessId && role !== 'SUPPORT')} className="bg-primary hover:bg-primary/90 flex-1 font-black text-[10px] uppercase tracking-widest h-12 rounded-xl shadow-lg shadow-primary/20">
+                <Button onClick={handleSaveUser} disabled={loading || !emailInput || (!businessId && role !== 'SUPPORT' && role !== 'HR')} className="bg-primary hover:bg-primary/90 flex-1 font-black text-[10px] uppercase tracking-widest h-12 rounded-xl shadow-lg shadow-primary/20">
                   {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : editingEmail ? "Guardar" : "Confirmar"}
                 </Button>
               </DialogFooter>

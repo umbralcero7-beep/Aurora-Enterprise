@@ -1,4 +1,5 @@
 
+
 # 🌅 Aurora OS — Manual Maestro de Operaciones (V4.0)
 ## El Standard Global para Gastronomía de Alto Rendimiento
 
@@ -8,7 +9,7 @@ Este manual detalla todas las capacidades operativas, estratégicas y técnicas 
 
 ## 🧠 1. Filosofía: Intuición Invisible
 Aurora no es un software de administración tradicional; es un **ecosistema de respuesta**.
-- **Contextual UX**: El sistema detecta quién eres (Mesero, Administrador, Chef) y te muestra solo las herramientas necesarias para tu tarea actual.
+- **Contextual UX**: El sistema detecta quién eres (Mesero, Administrador, Chef, HR) y te muestra solo las herramientas necesarias para tu tarea actual.
 - **Espacio Negativo**: Diseño limpio para reducir la fatiga cognitiva en turnos de alta presión.
 - **Latencia <100ms**: Infraestructura Serverless para una velocidad de respuesta instantánea.
 
@@ -42,6 +43,7 @@ Terminal híbrida de cobro que permite gestionar el plano de mesas y ventas ráp
 
 ## 👥 4. Gestión de Talento (Deep HR) — **NUEVO V4.0**
 Módulo estratégico para la administración del capital humano de la sede.
+- **Rol Exclusivo (HR)**: Nuevo nivel de acceso para especialistas en personal que solo visualizan este módulo.
 - **Expediente Maestro**: Registro de contratos, salarios, fechas de ingreso y contactos de emergencia.
 - **KPI de Desempeño**: Monitoreo porcentual del rendimiento de cada colaborador.
 - **Auditoría de Nómina**: Visibilidad del costo laboral base frente a la rentabilidad de la sede.
@@ -69,7 +71,7 @@ En el módulo de **Reportes**, puedes chatear con el núcleo de Aurora:
 ## 🔐 7. Seguridad y Multi-Sede
 
 ### 7.1 Protocolo Cero Trust
-- **Soberanía de Súper Usuario**: Solo la cuenta raíz (`umbralcero7@gmail.com`) tiene control global.
+- **Soberanía de Súper Usuario**: Solo la cuenta raíz (`umbralcero7@gmail.com`) tiene control global sobre todos los módulos.
 - **Acceso por White-list**: El personal solo puede ingresar si su correo ha sido pre-autorizado en el módulo de Personal.
 
 ---

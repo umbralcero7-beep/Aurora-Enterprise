@@ -195,7 +195,7 @@ export function AppSidebar() {
       title: t.nav.hr,
       url: "/hr",
       icon: Briefcase,
-      roles: ['ADMIN', 'SUPPORT']
+      roles: ['ADMIN', 'SUPPORT', 'HR']
     },
     {
       title: "Sedes",

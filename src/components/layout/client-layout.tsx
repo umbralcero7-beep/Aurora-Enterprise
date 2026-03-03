@@ -66,6 +66,8 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
         router.push('/comandas');
       } else if (profile.role === 'RECEPTIONIST' && pathname === '/') {
         router.push('/deliveries');
+      } else if (profile.role === 'HR' && pathname === '/') {
+        router.push('/hr');
       }
     }
   }, [user, profile, pathname, router, isMounted]);
