@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useMemo } from "react"
@@ -23,7 +24,8 @@ import {
   ChevronRight,
   Zap,
   ShoppingBag,
-  BrainCircuit
+  BrainCircuit,
+  ChevronUp
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -68,7 +70,6 @@ export default function POSPage() {
   const [directCart, setDirectCart] = useState<CartItem[]>([]) // Para venta rápida
   const [paymentMethod, setPaymentMethod] = useState<'Efectivo' | 'Datafono' | 'Nequi'>('Efectivo')
   const [isFinishing, setIsFinishing] = useState(false)
-  const [searchTerm, setSearchTerm] = useState("")
   const [menuSearch, setMenuSearch] = useState("")
   const [showCheckoutMobile, setShowCheckoutMobile] = useState(false)
   const [cashReceived, setCashAmount] = useState<number>(0)
@@ -100,7 +101,7 @@ export default function POSPage() {
     return query(collection(db, "menu"), where("businessId", "==", effectiveBusinessId))
   }, [db, effectiveBusinessId])
 
-  const { data: allOrders, isLoading: ordersLoading } = useCollection(openOrdersQuery)
+  const { data: allOrders } = useCollection(openOrdersQuery)
   const { data: dbMenu, isLoading: menuLoading } = useCollection(menuQuery)
 
   const activeOrders = useMemo(() => {
@@ -130,6 +131,8 @@ export default function POSPage() {
       toast({ variant: "destructive", title: "Agotado", description: "Plato no disponible." })
       return
     }
+    // Al añadir algo directo, quitamos la selección de mesa para enfocarnos en la venta rápida
+    setSelectedOrder(null)
     setDirectCart(prev => {
       const existing = prev.find(i => i.id === item.id)
       if (existing) {
@@ -148,15 +151,14 @@ export default function POSPage() {
 
   const selectOrder = (order: any) => {
     setSelectedOrder(order)
-    setDirectCart([]) // Limpiamos carrito directo si elegimos mesa
+    setDirectCart([]) 
     setCashAmount(0)
-    if (typeof window !== 'undefined' && window.innerWidth < 1024) setShowCheckoutMobile(true)
+    setShowCheckoutMobile(true)
   }
 
   const handleFinalizeInvoice = async () => {
     if (!db || !effectiveBusinessId) return
     
-    // Validamos qué estamos cobrando
     const isDirect = directCart.length > 0
     const cartToProcess = isDirect ? directCart : (selectedOrder?.items || [])
     const totalToProcess = isDirect ? directCart.reduce((acc, i) => acc + (i.price * i.quantity), 0) * 1.15 : selectedOrder.total
@@ -168,7 +170,6 @@ export default function POSPage() {
 
     setIsFinishing(true)
     try {
-      // 1. Crear Factura
       await addDoc(collection(db, "invoices"), {
         orderId: isDirect ? "direct-sale" : selectedOrder.id,
         orderNumber: isDirect ? `DIR-${Date.now().toString().slice(-4)}` : (selectedOrder.orderNumber || 'S/N'),
@@ -186,7 +187,6 @@ export default function POSPage() {
         cashierName: (profile?.displayName || user?.email?.split('@')[0] || 'CAJERO').toUpperCase()
       })
       
-      // 2. Cerrar si era mesa
       if (!isDirect && selectedOrder) {
         await updateDoc(doc(db, "orders", selectedOrder.id), { status: "Closed" })
       }
@@ -212,7 +212,7 @@ export default function POSPage() {
       
       {/* 🛠️ 1. PANEL PRINCIPAL: MENU O MESAS */}
       <div className={cn(
-        "lg:col-span-8 flex flex-col h-full bg-slate-50/50 overflow-hidden",
+        "lg:col-span-8 flex flex-col h-full bg-slate-50/50 overflow-hidden relative",
         showCheckoutMobile ? "hidden lg:flex" : "flex"
       )}>
         <div className="p-6 md:p-8 bg-white border-b shadow-sm shrink-0 space-y-6">
@@ -239,7 +239,6 @@ export default function POSPage() {
 
         <ScrollArea className="flex-1">
           <Tabs value={activeTab} className="h-full">
-            {/* VISTA: VENTA DIRECTA (MENU) */}
             <TabsContent value="direct" className="m-0 p-6 md:p-8 space-y-8 animate-in fade-in duration-500">
               <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
                 <div className="flex gap-2 overflow-x-auto no-scrollbar pb-2 w-full md:w-auto">
@@ -268,8 +267,10 @@ export default function POSPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4 pb-20">
-                {filteredMenu.map(item => (
+              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4 pb-32">
+                {menuLoading ? (
+                  <div className="col-span-full py-20 text-center"><Loader2 className="animate-spin h-8 w-8 mx-auto opacity-20" /></div>
+                ) : filteredMenu.map(item => (
                   <Card 
                     key={item.id} 
                     className={cn(
@@ -291,7 +292,6 @@ export default function POSPage() {
               </div>
             </TabsContent>
 
-            {/* VISTA: PLANO DE SALÓN (MESAS) */}
             <TabsContent value="tables" className="m-0 p-6 md:p-8 animate-in fade-in duration-500">
               <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-6 pb-20">
                 {tables.map(num => {
@@ -328,6 +328,28 @@ export default function POSPage() {
             </TabsContent>
           </Tabs>
         </ScrollArea>
+
+        {/* 📱 BARRA DE TOTAL MÓVIL (VENTA RÁPIDA) */}
+        {directCart.length > 0 && !showCheckoutMobile && (
+          <div className="lg:hidden fixed bottom-6 left-6 right-6 z-50 animate-in slide-in-from-bottom-10 duration-500">
+            <Button 
+              onClick={() => setShowCheckoutMobile(true)}
+              className="w-full h-16 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl shadow-2xl flex justify-between px-8 group active:scale-95"
+            >
+              <div className="flex items-center gap-4">
+                <div className="relative">
+                  <ShoppingCart className="h-6 w-6 text-primary" />
+                  <span className="absolute -top-2 -right-2 bg-primary text-white text-[8px] font-black h-5 w-5 rounded-full flex items-center justify-center border-2 border-slate-900">{directCart.length}</span>
+                </div>
+                <div className="flex flex-col items-start">
+                  <span className="text-[8px] font-black uppercase text-slate-400 tracking-widest">Proceder al Cobro</span>
+                  <span className="text-lg font-black text-white tracking-tighter">{formatCurrencyDetailed(currentTotal)}</span>
+                </div>
+              </div>
+              <ChevronUp className="h-5 w-5 text-slate-500 animate-bounce" />
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* 🧾 2. PANEL DERECHO: FACTURACIÓN */}
@@ -345,17 +367,16 @@ export default function POSPage() {
               <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest italic">Protocolo Fiscal Aurora</p>
             </div>
           </div>
-          <Button variant="ghost" className="lg:hidden" onClick={() => setShowCheckoutMobile(false)}><X className="h-6 w-6" /></Button>
+          <Button variant="ghost" className="lg:hidden text-white/50 hover:text-white" onClick={() => setShowCheckoutMobile(false)}><X className="h-6 w-6" /></Button>
         </CardHeader>
 
         <CardContent className="flex-1 p-0 overflow-hidden flex flex-col bg-slate-50/20">
           <ScrollArea className="flex-1">
             <div className="divide-y divide-slate-100">
-              {/* Items a cobrar */}
               <div className="p-6 bg-white space-y-4">
                 <p className="text-[9px] font-black uppercase text-slate-400 tracking-widest border-b pb-2 flex justify-between">
                   <span>Productos en Comanda</span>
-                  {directCart.length > 0 && <button onClick={() => setDirectCart([])} className="text-destructive">Vaciar</button>}
+                  {directCart.length > 0 && <button onClick={() => setDirectCart([])} className="text-destructive font-black">Vaciar</button>}
                 </p>
                 
                 {(directCart.length === 0 && !selectedOrder) ? (
@@ -386,63 +407,65 @@ export default function POSPage() {
                 )}
               </div>
 
-              {/* Métodos de Pago */}
-              <div className="p-8 space-y-6">
-                <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Método de Recaudo</p>
-                <div className="grid grid-cols-3 gap-3">
-                  {[
-                    { id: 'Efectivo', icon: Banknote, color: 'bg-emerald-500' },
-                    { id: 'Datafono', icon: CreditCard, color: 'bg-blue-500' },
-                    { id: 'Nequi', icon: Smartphone, color: 'bg-purple-500' }
-                  ].map(m => (
-                    <button 
-                      key={m.id} 
-                      className={cn(
-                        "flex flex-col items-center justify-center h-20 rounded-[1.5rem] gap-2 border-2 transition-all active:scale-90",
-                        paymentMethod === m.id ? `border-slate-900 ${m.color} text-white shadow-xl` : "bg-white text-slate-400 border-slate-100"
-                      )}
-                      onClick={() => setPaymentMethod(m.id as any)}
-                    >
-                      <m.icon className="h-5 w-5" />
-                      <span className="font-black text-[8px] uppercase tracking-tighter">{m.id}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Vuelto */}
-              {paymentMethod === 'Efectivo' && (
-                <div className="p-8 space-y-4 bg-emerald-50/30">
-                  <p className="text-[10px] font-black uppercase text-emerald-600 tracking-widest flex items-center gap-2">
-                    <Calculator className="h-3 w-3" /> Cambio Efectivo
-                  </p>
-                  <div className="grid grid-cols-4 gap-2">
-                    {[10000, 20000, 50000, 100000].map(amt => (
-                      <Button key={amt} variant="outline" className="h-10 bg-white border-emerald-100 rounded-lg text-[9px] font-black text-emerald-600" onClick={() => setCashAmount(amt)}>
-                        ${(amt/1000)}k
-                      </Button>
-                    ))}
+              {/* MÉTODOS DE PAGO: SIEMPRE VISIBLES SI HAY ITEMS */}
+              {(directCart.length > 0 || selectedOrder) && (
+                <>
+                  <div className="p-8 space-y-6">
+                    <p className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Método de Recaudo</p>
+                    <div className="grid grid-cols-3 gap-3">
+                      {[
+                        { id: 'Efectivo', icon: Banknote, color: 'bg-emerald-500' },
+                        { id: 'Datafono', icon: CreditCard, color: 'bg-blue-500' },
+                        { id: 'Nequi', icon: Smartphone, color: 'bg-purple-500' }
+                      ].map(m => (
+                        <button 
+                          key={m.id} 
+                          className={cn(
+                            "flex flex-col items-center justify-center h-20 rounded-[1.5rem] gap-2 border-2 transition-all active:scale-90",
+                            paymentMethod === m.id ? `border-slate-900 ${m.color} text-white shadow-xl` : "bg-white text-slate-400 border-slate-100"
+                          )}
+                          onClick={() => setPaymentMethod(m.id as any)}
+                        >
+                          <m.icon className="h-5 w-5" />
+                          <span className="font-black text-[8px] uppercase tracking-tighter">{m.id}</span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                  {cashReceived > 0 && (
-                    <div className="flex justify-between items-center pt-2 border-t border-emerald-100 mt-4">
-                      <span className="text-[10px] font-black uppercase text-slate-400">Vuelto:</span>
-                      <span className="text-xl font-black text-emerald-600 tracking-tighter">
-                        {formatCurrencyDetailed(Math.max(0, cashReceived - currentTotal))}
-                      </span>
+
+                  {paymentMethod === 'Efectivo' && (
+                    <div className="p-8 space-y-4 bg-emerald-50/30">
+                      <p className="text-[10px] font-black uppercase text-emerald-600 tracking-widest flex items-center gap-2">
+                        <Calculator className="h-3 w-3" /> Cambio Efectivo
+                      </p>
+                      <div className="grid grid-cols-4 gap-2">
+                        {[10000, 20000, 50000, 100000].map(amt => (
+                          <Button key={amt} variant="outline" className="h-10 bg-white border-emerald-100 rounded-lg text-[9px] font-black text-emerald-600" onClick={() => setCashAmount(amt)}>
+                            ${(amt/1000)}k
+                          </Button>
+                        ))}
+                      </div>
+                      {cashReceived > 0 && (
+                        <div className="flex justify-between items-center pt-2 border-t border-emerald-100 mt-4">
+                          <span className="text-[10px] font-black uppercase text-slate-400">Vuelto:</span>
+                          <span className="text-xl font-black text-emerald-600 tracking-tighter">
+                            {formatCurrencyDetailed(Math.max(0, cashReceived - currentTotal))}
+                          </span>
+                        </div>
+                      )}
                     </div>
                   )}
-                </div>
-              )}
 
-              {/* IA Audit */}
-              <div className="p-8">
-                <div className="bg-slate-900 rounded-[2rem] p-6 text-white space-y-3 relative overflow-hidden shadow-2xl border border-white/5">
-                  <div className="flex items-center gap-3 relative z-10"><BrainCircuit className="h-5 w-5 text-primary" /><span className="text-[9px] font-black uppercase text-primary">Cero Checkout Audit</span></div>
-                  <p className="text-[10px] font-black italic text-slate-400 uppercase leading-relaxed relative z-10">
-                    "Verifica los platos antes del cierre fiscal. El ERP se actualizará al confirmar el pago."
-                  </p>
-                </div>
-              </div>
+                  <div className="p-8">
+                    <div className="bg-slate-900 rounded-[2rem] p-6 text-white space-y-3 relative overflow-hidden shadow-2xl border border-white/5">
+                      <div className="flex items-center gap-3 relative z-10"><BrainCircuit className="h-5 w-5 text-primary" /><span className="text-[9px] font-black uppercase text-primary">Cero Checkout Audit</span></div>
+                      <p className="text-[10px] font-black italic text-slate-400 uppercase leading-relaxed relative z-10">
+                        "Verifica los platos antes del cierre fiscal. El ERP se actualizará al confirmar el pago."
+                      </p>
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
           </ScrollArea>
         </CardContent>
