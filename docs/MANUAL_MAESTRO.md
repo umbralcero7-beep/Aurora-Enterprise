@@ -1,6 +1,7 @@
 
 
-# 🌅 Aurora OS — Manual Maestro de Operaciones (V4.0)
+
+# 🌅 Aurora OS — Manual Maestro de Operaciones (V4.5)
 ## El Standard Global para Gastronomía de Alto Rendimiento
 
 Este manual detalla todas las capacidades operativas, estratégicas y técnicas de **Aurora OS**, el sistema operativo diseñado por **Umbral Cero** para llevar establecimientos gastronómicos al nivel de élite.
@@ -41,13 +42,17 @@ Terminal híbrida de cobro que permite gestionar el plano de mesas y ventas ráp
 
 ---
 
-## 👥 4. Gestión de Talento (Deep HR) — **NUEVO V4.0**
-Módulo estratégico para la administración del capital humano de la sede.
-- **Rol Exclusivo (HR)**: Nuevo nivel de acceso para especialistas en personal que solo visualizan este módulo.
-- **Expediente Maestro**: Registro de contratos, salarios, fechas de ingreso y contactos de emergencia.
-- **KPI de Desempeño**: Monitoreo porcentual del rendimiento de cada colaborador.
-- **Auditoría de Nómina**: Visibilidad del costo laboral base frente a la rentabilidad de la sede.
-- **Cero HR Advisor**: Analista de IA que sugiere optimizaciones en la composición del equipo.
+## 👥 4. Gestión de Talento (Deep HR) — **NUEVO V4.5**
+Módulo estratégico para la administración del capital humano y el control financiero de personal.
+
+### 4.1 Rol Exclusivo (HR)
+Nuevo nivel de acceso para especialistas en personal que solo visualizan este módulo, manteniendo la privacidad de la operación de ventas.
+
+### 4.2 Control de Nómina y Salarios
+- **Auditoría Salarial**: Registro transparente de salarios base por cada colaborador.
+- **Costo de Nómina Mensual**: El Dashboard consolida el gasto prestacional total de la sede frente a los ingresos.
+- **KPI de Rendimiento**: Monitoreo porcentual del rendimiento de cada colaborador vs su impacto en nómina.
+- **Cero HR Advisor**: Analista de IA que sugiere optimizaciones en la composición del equipo basándose en el porcentaje de costo laboral ideal (15-20%).
 
 ---
 

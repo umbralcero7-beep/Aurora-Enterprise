@@ -18,7 +18,9 @@ import {
   Zap,
   ArrowRight,
   ClipboardCheck,
-  Target
+  Target,
+  DollarSign,
+  PieChart
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { 
@@ -112,7 +114,7 @@ export default function HRDashboardPage() {
           { label: t.hr.totalStaff, value: stats.total, icon: Users, trend: "Sede Activa", color: "text-slate-900" },
           { label: t.hr.activeContracts, value: stats.active, icon: BadgeCheck, trend: "Vinculados", color: "text-emerald-600" },
           { label: t.hr.performanceAvg, value: `${stats.avgPerformance}%`, icon: Target, trend: "Score KPI", color: "text-primary" },
-          { label: "Nómina Base", value: formatCurrencyDetailed(stats.payroll), icon: Zap, trend: "Costo Mensual", color: "text-secondary" },
+          { label: t.hr.totalPayroll, value: formatCurrencyDetailed(stats.payroll), icon: DollarSign, trend: "Costo Mensual", color: "text-secondary" },
         ].map((item, i) => (
           <Card key={i} className="bg-slate-50 border-slate-100 shadow-xl rounded-[2rem] p-2 transition-all hover:shadow-2xl">
             <CardHeader className="pb-2">
@@ -135,33 +137,38 @@ export default function HRDashboardPage() {
             <CardHeader className="p-0 pb-10 border-b border-slate-50 mb-10">
               <div className="flex justify-between items-center">
                 <div>
-                  <CardTitle className="text-xl font-black text-slate-900 uppercase tracking-tighter">Monitoreo Operativo de Personal</CardTitle>
-                  <CardDescription className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">Visión de rendimiento y cumplimiento por sede.</CardDescription>
+                  <CardTitle className="text-xl font-black text-slate-900 uppercase tracking-tighter">Auditoría de Nómina y Roles</CardTitle>
+                  <CardDescription className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">Control de impacto financiero por departamento.</CardDescription>
                 </div>
-                <Badge className="bg-emerald-50 text-emerald-600 font-black text-[8px] uppercase px-3 py-1 rounded-full border border-emerald-100">Auditado por Cero</Badge>
+                <Badge className="bg-emerald-50 text-emerald-600 font-black text-[8px] uppercase px-3 py-1 rounded-full border border-emerald-100">Protocolo Financiero Activo</Badge>
               </div>
             </CardHeader>
             <CardContent className="p-0 space-y-10">
               <div className="grid md:grid-cols-2 gap-10">
                 <div className="space-y-6">
                   <h4 className="text-[10px] font-black text-primary uppercase tracking-[0.2em] flex items-center gap-2">
-                    <TrendingUp className="h-3 w-3" /> Distribución de Roles
+                    <PieChart className="h-3 w-3" /> Distribución de Gasto
                   </h4>
                   <div className="space-y-4">
-                    {['Meseros', 'Cocina', 'Admin', 'Caja'].map((role, i) => (
+                    {[
+                      { role: 'Meseros', pct: 45, color: 'bg-primary' },
+                      { role: 'Cocina', pct: 30, color: 'bg-secondary' },
+                      { role: 'Administración', pct: 15, color: 'bg-slate-900' },
+                      { role: 'Otros', pct: 10, color: 'bg-slate-200' }
+                    ].map((item, i) => (
                       <div key={i} className="space-y-2">
                         <div className="flex justify-between text-[9px] font-black uppercase text-slate-500 tracking-widest">
-                          <span>{role}</span>
-                          <span>{i === 0 ? '45%' : i === 1 ? '30%' : '12.5%'}</span>
+                          <span>{item.role}</span>
+                          <span>{item.pct}%</span>
                         </div>
-                        <Progress value={i === 0 ? 45 : i === 1 ? 30 : 12} className="h-1.5 bg-slate-100" />
+                        <Progress value={item.pct} className={cn("h-1.5 bg-slate-100", item.color)} />
                       </div>
                     ))}
                   </div>
                 </div>
                 <div className="space-y-6 bg-slate-50/50 p-8 rounded-3xl border border-slate-100">
                   <h4 className="text-[10px] font-black text-secondary uppercase tracking-[0.2em] flex items-center gap-2">
-                    <ClipboardCheck className="h-3 w-3" /> Alertas HR
+                    <ClipboardCheck className="h-3 w-3" /> Alertas HR & Nómina
                   </h4>
                   <div className="space-y-4">
                     <div className="flex gap-4 p-3 bg-white rounded-xl border border-slate-100 shadow-sm">
@@ -170,16 +177,16 @@ export default function HRDashboardPage() {
                       </div>
                       <div className="space-y-1">
                         <p className="text-[9px] font-black text-slate-900 uppercase">Vencimiento Contrato</p>
-                        <p className="text-[8px] font-bold text-slate-400 uppercase italic">JUAN PÉREZ - 15 DÍAS RESTANTES</p>
+                        <p className="text-[8px] font-bold text-slate-400 uppercase italic">Revisar términos de 2 colaboradores.</p>
                       </div>
                     </div>
                     <div className="flex gap-4 p-3 bg-white rounded-xl border border-slate-100 shadow-sm">
                       <div className="h-8 w-8 rounded-lg bg-blue-50 flex items-center justify-center shrink-0">
-                        <FileText className="h-4 w-4 text-blue-500" />
+                        <DollarSign className="h-4 w-4 text-blue-500" />
                       </div>
                       <div className="space-y-1">
-                        <p className="text-[9px] font-black text-slate-900 uppercase">Documentación Pendiente</p>
-                        <p className="text-[8px] font-bold text-slate-400 uppercase italic">MARÍA LÓPEZ - CERT. SALUD</p>
+                        <p className="text-[9px] font-black text-slate-900 uppercase">Ajuste Salarial</p>
+                        <p className="text-[8px] font-bold text-slate-400 uppercase italic">Pendiente validación de bonos KPI.</p>
                       </div>
                     </div>
                   </div>
@@ -198,16 +205,16 @@ export default function HRDashboardPage() {
                 <h3 className="font-black uppercase text-[11px] tracking-[0.3em] text-white">{t.hr.ceroInsight}</h3>
               </div>
               <p className="text-[11px] leading-relaxed font-black italic text-slate-400 uppercase tracking-tight">
-                "He analizado el flujo operativo de {effectiveVenueName}. Detecto que la rotación de personal en cocina ha disminuido un 12% este mes. Sugiero implementar el 'Incentivo por Eficiencia' para mantener el KPI de velocidad."
+                "He cruzado los datos de nómina con el ticket promedio de {effectiveVenueName}. El costo laboral actual representa el 18% de las ventas brutas, manteniéndose en el rango de eficiencia óptima para gastronomía de élite."
               </p>
               <div className="pt-6 border-t border-white/5 space-y-4">
-                <p className="text-[9px] font-black text-primary uppercase tracking-[0.2em]">Acciones Recomendadas:</p>
+                <p className="text-[9px] font-black text-primary uppercase tracking-[0.2em]">Acciones de Nómina:</p>
                 <div className="space-y-2">
                   <Button variant="ghost" className="w-full justify-between h-10 rounded-xl bg-white/5 hover:bg-white/10 text-white border-none text-[9px] font-black uppercase tracking-widest px-4">
-                    Plan de Entrenamiento <ArrowRight className="h-3.5 w-3.5 text-primary" />
+                    Proyectar Liquidaciones <ArrowRight className="h-3.5 w-3.5 text-primary" />
                   </Button>
                   <Button variant="ghost" className="w-full justify-between h-10 rounded-xl bg-white/5 hover:bg-white/10 text-white border-none text-[9px] font-black uppercase tracking-widest px-4">
-                    Auditoría de Clima <ArrowRight className="h-3.5 w-3.5 text-primary" />
+                    Reporte de Horas Extra <ArrowRight className="h-3.5 w-3.5 text-primary" />
                   </Button>
                 </div>
               </div>
@@ -217,12 +224,12 @@ export default function HRDashboardPage() {
           <Card className="rounded-[2.5rem] border-slate-100 shadow-xl p-8 bg-slate-50/30">
             <CardHeader className="p-0 pb-6">
               <CardTitle className="text-xs font-black uppercase tracking-widest text-slate-900 flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-emerald-500" /> Protocolo Aurora HR
+                <ShieldCheck className="h-4 w-4 text-emerald-500" /> Seguridad de Nómina
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
               <p className="text-[9px] font-bold text-slate-500 leading-relaxed uppercase italic">
-                Toda la información de personal está protegida por cifrado AES-256 y solo es accesible para personal de nivel ADMINISTRADOR o SOPORTE GLOBAL. Los cambios en salarios generan logs inalterables de auditoría financiera.
+                Los datos salariales están blindados bajo el protocolo Cero Trust. Cualquier ajuste en la nómina es notificado al Súper Usuario y queda registrado en el historial inalterable de la sede.
               </p>
             </CardContent>
           </Card>

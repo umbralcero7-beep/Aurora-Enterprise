@@ -39,7 +39,10 @@ export const translations = {
       performance: "KPI Performance",
       status: "Operational Status",
       documents: "Internal Records",
-      ceroInsight: "Cero HR Analyst"
+      ceroInsight: "Cero HR Analyst",
+      payrollTitle: "Payroll Control",
+      totalPayroll: "Monthly Payroll Cost",
+      payrollAudit: "Salaries Audit"
     },
     inventory: {
       title: "Inventory & Supplies",
@@ -160,7 +163,10 @@ export const translations = {
       performance: "KPI Desempeño",
       status: "Estado Operativo",
       documents: "Expediente Interno",
-      ceroInsight: "Analista Cero HR"
+      ceroInsight: "Analista Cero HR",
+      payrollTitle: "Control de Nómina",
+      totalPayroll: "Costo de Nómina Mensual",
+      payrollAudit: "Auditoría Salarial"
     },
     inventory: {
       title: "Inventario e Insumos",
