@@ -21,7 +21,11 @@ import {
   ChevronLeft,
   Wifi,
   WifiOff,
-  SwitchCamera
+  Briefcase,
+  Users,
+  ShieldCheck,
+  Truck,
+  FileSpreadsheet
 } from "lucide-react"
 import { 
   Card, 
@@ -100,29 +104,33 @@ export default function Dashboard() {
 
   const tutorialSteps = [
     {
-      title: "Bienvenido a Aurora OS",
-      description: "Cero ha detectado tu sede y rol. He calibrado tu interfaz para máxima velocidad operativa.",
+      title: "Bienvenido a Aurora OS V4.5",
+      description: "Cero ha detectado tu identidad. He calibrado tu acceso basándome en el protocolo de aislamiento de roles.",
       items: [
-        { title: "Comandas V3.0", desc: "Formulario rápido de servicio a cocina.", icon: ShoppingCart },
-        { title: "Deep ERP", desc: "Control de insumos y gastos de mantenimiento.", icon: Package },
-        { title: "Audit BI", desc: "Reportes expertos y Master Audit Excel.", icon: TrendingUp },
-        { title: "Cloud Sync", desc: "Sincronización multi-sede garantizada.", icon: RefreshCw }
+        { title: "Aislamiento Mesero", desc: "Interfaz exclusiva: Comandas y Cocina.", icon: ShoppingCart },
+        { title: "Soberanía Súper Usuario", desc: "Control total centralizado para Auditoría.", icon: ShieldCheck },
+        { title: "Smart POS Híbrido", desc: "Cambia entre Venta Directa y Salón.", icon: LayoutGrid },
+        { title: "Cloud Persistence", desc: "Modo Offline real en Móviles y Tablets.", icon: WifiOff }
       ]
     },
     {
-      title: "Smart POS & Cocina",
-      description: "Gestiona pedidos en tiempo real. Cada comanda se sincroniza con la pantalla de producción.",
+      title: "Deep HR & Talento",
+      description: "Gestiona tu capital humano con herramientas de nivel corporativo integradas en el ERP.",
       items: [
-        { title: "Mesas Dinámicas", desc: "Asignación rápida de comensales.", icon: LayoutGrid },
-        { title: "Monitor de Cocina", desc: "Tiempos de preparación bajo control.", icon: ChefHat }
+        { title: "Inyección Masiva", desc: "Carga tu nómina desde Excel auditado por IA.", icon: FileSpreadsheet },
+        { title: "Control de Nómina", desc: "Auditoría salarial y gasto prestacional mensual.", icon: Briefcase },
+        { title: "Cálculos Expertos", desc: "Proyecta liquidaciones y horas extra al instante.", icon: TrendingUp },
+        { title: "White-list", desc: "Acceso seguro por pre-autorización de correo.", icon: Users }
       ]
     },
     {
-      title: "Control de Suministros",
-      description: "El Deep ERP te permite registrar compras, mermas y auditorías físicas con tu impresora térmica.",
+      title: "Operaciones de Precisión",
+      description: "Cada centavo y cada ingrediente están bajo el escaneo constante del núcleo Cero.",
       items: [
-        { title: "Auto-Stock", desc: "Sugerencias de compra basadas en IA.", icon: BrainCircuit },
-        { title: "Checklist Térmico", desc: "Auditoría de insumos sin usar papel carta.", icon: ClipboardList }
+        { title: "Anulación Auditada", desc: "Protocolo de bajas con motivo obligatorio.", icon: Truck },
+        { title: "Calculadora POS", desc: "Selector rápido de efectivo para checkout veloz.", icon: Receipt },
+        { title: "Monitor de Cocina", desc: "Producción en tiempo real sincronizada.", icon: ChefHat },
+        { title: "Checklist Térmico", desc: "Auditoría de insumos vía ticket térmico.", icon: ClipboardList }
       ]
     }
   ];
@@ -160,7 +168,7 @@ export default function Dashboard() {
             <LayoutDashboard className="h-5 w-5 text-primary" />
             Resumen Aurora
           </h1>
-          <p className="text-[8px] text-muted-foreground font-black uppercase tracking-widest mt-0.5 italic">V3.0 • Sede Sincronizada</p>
+          <p className="text-[8px] text-muted-foreground font-black uppercase tracking-widest mt-0.5 italic">V4.5 • Ecosistema Sincronizado</p>
         </div>
         <div className="flex items-center gap-3 w-full lg:w-auto">
           <div className="relative flex-1 lg:w-64">
@@ -231,7 +239,7 @@ export default function Dashboard() {
             <CardHeader className="p-0 pb-4 flex flex-row justify-between items-start">
               <div>
                 <CardTitle className="text-xs md:text-sm font-black text-slate-900 uppercase tracking-tighter">Actividad Reciente</CardTitle>
-                <p className="text-[8px] text-muted-foreground font-black uppercase tracking-widest mt-0.5">Histórico V3.0</p>
+                <p className="text-[8px] text-muted-foreground font-black uppercase tracking-widest mt-0.5">Histórico V4.5</p>
               </div>
               <Badge variant="outline" className="rounded-full border-slate-100 text-[7px] font-black uppercase px-2 py-0.5 tracking-widest">Live Cloud</Badge>
             </CardHeader>
@@ -255,7 +263,7 @@ export default function Dashboard() {
             </div>
             <div className="space-y-4 relative z-10">
               <p className="text-[10px] md:text-[11px] text-slate-300 leading-relaxed font-bold italic">
-                "He habilitado el simulador de red. Úsalo para validar el resguardo local de datos."
+                "He habilitado el simulador de red. Úsalo para validar el resguardo local de datos en cualquier dispositivo."
               </p>
               
               <div className="flex items-center justify-between bg-white/5 p-3 rounded-2xl border border-white/10">
@@ -275,7 +283,7 @@ export default function Dashboard() {
               </div>
 
               <Button className="w-full h-9 rounded-xl bg-primary hover:bg-primary/90 font-black text-[8px] uppercase tracking-widest shadow-lg transition-all active:scale-95" onClick={() => { setTutorialStep(0); setShowTutorial(true); }}>
-                <Sparkles className="mr-2 h-3 w-3" /> Ver Tutorial
+                <Sparkles className="mr-2 h-3 w-3" /> Ver Tutorial Aurora
               </Button>
             </div>
           </div>
