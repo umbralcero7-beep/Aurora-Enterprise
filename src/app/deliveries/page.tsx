@@ -27,7 +27,9 @@ import {
   Bot,
   SearchCode,
   DatabaseZap,
-  Globe
+  Globe,
+  XCircle,
+  RotateCcw
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -46,7 +48,8 @@ import {
   DialogHeader, 
   DialogTitle, 
   DialogTrigger,
-  DialogDescription
+  DialogDescription,
+  DialogFooter
 } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
@@ -88,6 +91,7 @@ export default function DeliveriesPage() {
   const [loading, setLoading] = useState(false)
   const [isSearchingCustomer, setIsSearchingCustomer] = useState(false)
   const [customerRecognized, setCustomerRecognized] = useState(false)
+  const [viewMode, setViewMode] = useState<'active' | 'cancelled'>('active')
 
   const [deliveryData, setDeliveryData] = useState({
     customerName: "",
@@ -98,7 +102,7 @@ export default function DeliveriesPage() {
   const [selectedItems, setSelectedItems] = useState<DeliveryItem[]>([])
 
   const emailLower = user?.email?.toLowerCase();
-  const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
+  const isSuperUser = emailLower === 'umbralcero7@gmail.com';
 
   const userProfileRef = useMemoFirebase(() => {
     if (!db || !user?.email) return null;
@@ -140,7 +144,12 @@ export default function DeliveriesPage() {
     if (!deliveries) return 0
     const startOfToday = new Date()
     startOfToday.setHours(0, 0, 0, 0)
-    return deliveries.filter(d => new Date(d.createdAt) >= startOfToday).length
+    return deliveries.filter(d => new Date(d.createdAt) >= startOfToday && d.status !== 'Anulado').length
+  }, [deliveries])
+
+  const cancelledCount = useMemo(() => {
+    if (!deliveries) return 0
+    return deliveries.filter(d => d.status === 'Anulado').length
   }, [deliveries])
 
   // Lógica de Reconocimiento Inteligente de Clientes (Soporta escala masiva)
@@ -343,12 +352,20 @@ export default function DeliveriesPage() {
     }
   }
 
-  const filteredDeliveries = deliveries?.filter(d => 
-    d.customerName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    d.phone?.includes(searchTerm) ||
-    d.address?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    d.orderNumber?.toString().includes(searchTerm)
-  ) || []
+  const filteredDeliveries = useMemo(() => {
+    const list = deliveries?.filter(d => 
+      d.customerName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      d.phone?.includes(searchTerm) ||
+      d.address?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      d.orderNumber?.toString().includes(searchTerm)
+    ) || []
+
+    if (viewMode === 'active') {
+      return list.filter(d => d.status !== 'Anulado')
+    } else {
+      return list.filter(d => d.status === 'Anulado')
+    }
+  }, [deliveries, searchTerm, viewMode])
 
   return (
     <div className="p-6 md:p-10 space-y-8 bg-white min-h-full max-w-[1400px] mx-auto font-body">
@@ -361,9 +378,19 @@ export default function DeliveriesPage() {
           <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Gestión de Domicilios y CRM Invisible de Alta Escala.</p>
         </div>
         <div className="flex gap-3 w-full md:w-auto">
+          <Button 
+            variant={viewMode === 'cancelled' ? "secondary" : "outline"}
+            className={cn("rounded-xl h-12 px-6 font-black text-[10px] uppercase tracking-widest transition-all", 
+              viewMode === 'cancelled' && "bg-slate-900 text-white hover:bg-slate-800"
+            )}
+            onClick={() => setViewMode(viewMode === 'active' ? 'cancelled' : 'active')}
+          >
+            <XCircle className="mr-2 h-4 w-4" /> 
+            {viewMode === 'active' ? `Domicilios Anulados (${cancelledCount})` : "Ver Domicilios Activos"}
+          </Button>
           <Dialog open={isRegisterOpen} onOpenChange={setIsRegisterOpen}>
             <DialogTrigger asChild>
-              <Button className="flex-1 md:flex-none bg-primary hover:bg-primary/90 rounded-xl h-14 md:h-12 px-8 font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20 transition-all active:scale-95">
+              <Button className="flex-1 md:flex-none bg-primary hover:bg-primary/90 rounded-xl h-12 px-8 font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20 transition-all active:scale-95">
                 <Plus className="mr-2 h-5 w-5" /> {t.deliveries.register}
               </Button>
             </DialogTrigger>
@@ -533,13 +560,15 @@ export default function DeliveriesPage() {
         </Card>
         <Card className="bg-slate-50 border-slate-100 shadow-xl rounded-[2rem] p-2 transition-all hover:shadow-2xl">
           <CardHeader className="pb-2">
-            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">En Camino</CardTitle>
+            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Estado Crítico</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-4xl font-black text-slate-900 tracking-tighter">
-              {deliveries?.filter(d => d.status === 'En Camino').length || 0}
+              {cancelledCount}
             </div>
-            <p className="text-[9px] mt-2 text-muted-foreground font-black uppercase tracking-tight">Monitor de Tráfico en Tiempo Real.</p>
+            <p className="text-[9px] mt-2 text-muted-foreground font-black uppercase tracking-tight flex items-center gap-1">
+              <XCircle className="h-3 w-3 text-destructive" /> Pedidos Anulados
+            </p>
           </CardContent>
         </Card>
       </div>
@@ -564,17 +593,23 @@ export default function DeliveriesPage() {
           {filteredDeliveries.length === 0 ? (
             <div className="col-span-full py-40 text-center border-4 border-dashed rounded-[2.5rem] bg-slate-50/50">
               <Truck className="h-16 w-16 mx-auto mb-6 opacity-10 text-slate-400" />
-              <p className="text-slate-300 font-black uppercase text-xs tracking-widest">No hay domicilios registrados</p>
+              <p className="text-slate-300 font-black uppercase text-xs tracking-widest">
+                {viewMode === 'active' ? "No hay domicilios activos" : "No hay domicilios anulados"}
+              </p>
             </div>
           ) : (
             filteredDeliveries.map((delivery) => (
-              <Card key={delivery.id} className="rounded-[2rem] border-slate-100 shadow-xl hover:shadow-2xl transition-all duration-500 overflow-hidden flex flex-col bg-white">
+              <Card key={delivery.id} className={cn(
+                "rounded-[2rem] border-slate-100 shadow-xl hover:shadow-2xl transition-all duration-500 overflow-hidden flex flex-col bg-white",
+                delivery.status === 'Anulado' && "opacity-70 grayscale-[0.5]"
+              )}>
                 <CardHeader className="bg-slate-50/50 p-8 border-b border-slate-100">
                   <div className="flex justify-between items-start mb-4">
                     <div className="flex flex-col gap-2">
                       <Badge className={cn("font-black text-[10px] px-4 py-1.5 rounded-full uppercase tracking-widest border-none shadow-sm", 
                         delivery.status === 'Pendiente' ? "bg-orange-500 text-white" : 
-                        delivery.status === 'En Camino' ? "bg-primary text-white" : "bg-emerald-500 text-white"
+                        delivery.status === 'En Camino' ? "bg-primary text-white" : 
+                        delivery.status === 'Anulado' ? "bg-slate-900 text-white" : "bg-emerald-500 text-white"
                       )}>
                         #DOM-{delivery.orderNumber} • {delivery.status}
                       </Badge>
@@ -624,22 +659,58 @@ export default function DeliveriesPage() {
                 </CardContent>
                 <CardFooter className="p-8 pt-0 bg-white">
                   <div className="grid grid-cols-2 gap-3 w-full">
-                    {delivery.status === 'Pendiente' ? (
-                      <Button className="w-full bg-primary h-11 rounded-xl font-black text-[9px] uppercase tracking-widest" onClick={() => updateStatus(delivery.id, "En Camino")}>
-                        Marcar en Camino
-                      </Button>
-                    ) : delivery.status === 'En Camino' ? (
-                      <Button className="w-full bg-emerald-500 h-11 rounded-xl font-black text-[9px] uppercase tracking-widest" onClick={() => updateStatus(delivery.id, "Entregado")}>
-                        Confirmar Entrega
-                      </Button>
-                    ) : (
+                    {delivery.status === 'Pendiente' && (
+                      <>
+                        <Button className="w-full bg-primary h-11 rounded-xl font-black text-[9px] uppercase tracking-widest" onClick={() => updateStatus(delivery.id, "En Camino")}>
+                          Marcar en Camino
+                        </Button>
+                        <Dialog>
+                          <DialogTrigger asChild>
+                            <Button variant="outline" className="w-full border-destructive text-destructive h-11 rounded-xl font-black text-[9px] uppercase tracking-widest">
+                              Anular Pedido
+                            </Button>
+                          </DialogTrigger>
+                          <DialogContent className="max-w-sm rounded-[2rem]">
+                            <DialogHeader>
+                              <DialogTitle className="text-xl font-black uppercase tracking-tighter text-slate-900">¿Anular Domicilio?</DialogTitle>
+                              <DialogDescription className="text-xs font-bold text-slate-400">Esta acción retirará el pedido del despacho activo.</DialogDescription>
+                            </DialogHeader>
+                            <DialogFooter className="flex gap-3 pt-4">
+                              <Button variant="ghost" className="flex-1 rounded-xl font-black text-[10px] uppercase">Conservar</Button>
+                              <Button className="flex-1 bg-destructive rounded-xl font-black text-[10px] uppercase text-white" onClick={() => updateStatus(delivery.id, "Anulado")}>Confirmar Anulación</Button>
+                            </DialogFooter>
+                          </DialogContent>
+                        </Dialog>
+                      </>
+                    )}
+                    {delivery.status === 'En Camino' && (
+                      <>
+                        <Button className="w-full bg-emerald-500 h-11 rounded-xl font-black text-[9px] uppercase tracking-widest" onClick={() => updateStatus(delivery.id, "Entregado")}>
+                          Confirmar Entrega
+                        </Button>
+                        <Button variant="outline" className="w-full border-destructive text-destructive h-11 rounded-xl font-black text-[9px] uppercase tracking-widest" onClick={() => updateStatus(delivery.id, "Anulado")}>
+                          Anular
+                        </Button>
+                      </>
+                    )}
+                    {delivery.status === 'Entregado' && (
                       <div className="col-span-2 flex items-center justify-center gap-2 py-3 bg-emerald-50 rounded-xl text-emerald-600 font-black text-[9px] uppercase">
                         <CheckCircle2 className="h-4 w-4" /> Entrega Exitosa
                       </div>
                     )}
-                    {delivery.status !== 'Entregado' && (
-                      <Button variant="outline" className="w-full border-slate-100 h-11 rounded-xl font-black text-[9px] uppercase tracking-widest" onClick={() => window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(delivery.address)}`, '_blank')}>
-                        <Navigation className="h-3 w-3 mr-2" /> Ruta
+                    {delivery.status === 'Anulado' && (
+                      <>
+                        <div className="col-span-1 flex items-center justify-center gap-2 py-3 bg-slate-900 rounded-xl text-white font-black text-[9px] uppercase">
+                          <XCircle className="h-4 w-4" /> Anulado
+                        </div>
+                        <Button variant="outline" className="w-full border-primary text-primary h-11 rounded-xl font-black text-[9px] uppercase tracking-widest" onClick={() => updateStatus(delivery.id, "Pendiente")}>
+                          <RotateCcw className="h-3 w-3 mr-2" /> Restaurar
+                        </Button>
+                      </>
+                    )}
+                    {delivery.status !== 'Entregado' && delivery.status !== 'Anulado' && (
+                      <Button variant="outline" className="col-span-2 w-full border-slate-100 h-11 rounded-xl font-black text-[9px] uppercase tracking-widest" onClick={() => window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(delivery.address)}`, '_blank')}>
+                        <Navigation className="h-3 w-3 mr-2" /> Ver Ruta en Mapas
                       </Button>
                     )}
                   </div>
