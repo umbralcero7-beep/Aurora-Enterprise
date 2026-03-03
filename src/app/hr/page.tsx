@@ -25,7 +25,8 @@ import {
   Clock,
   X,
   History,
-  AlertTriangle
+  AlertTriangle,
+  Printer
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { 
@@ -47,7 +48,7 @@ import {
 } from "@/components/ui/dialog"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { useLanguage } from "@/context/language-context"
-import { useCollection, useFirestore, useUser, useMemoFirebase, useDoc } from "@/firebase"
+import { useCollection, useFirestore, useUser, useDoc, useMemoFirebase } from "@/firebase"
 import { collection, query, where, doc } from "firebase/firestore"
 import { cn, formatCurrencyDetailed } from "@/lib/utils"
 import { useRouter } from "next/navigation"
