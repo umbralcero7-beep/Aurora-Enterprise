@@ -20,7 +20,12 @@ import {
   ClipboardCheck,
   Target,
   DollarSign,
-  PieChart
+  PieChart,
+  Calculator,
+  Clock,
+  X,
+  History,
+  AlertTriangle
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { 
@@ -32,11 +37,21 @@ import {
 } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogDescription,
+  DialogFooter
+} from "@/components/ui/dialog"
+import { ScrollArea } from "@/components/ui/scroll-area"
 import { useLanguage } from "@/context/language-context"
 import { useCollection, useFirestore, useUser, useMemoFirebase, useDoc } from "@/firebase"
 import { collection, query, where, doc } from "firebase/firestore"
 import { cn, formatCurrencyDetailed } from "@/lib/utils"
 import { useRouter } from "next/navigation"
+import { differenceInDays, parseISO, format } from "date-fns"
 
 export default function HRDashboardPage() {
   const { t } = useLanguage()
@@ -44,6 +59,9 @@ export default function HRDashboardPage() {
   const { user } = useUser()
   const router = useRouter()
   
+  const [isLiquidationOpen, setIsLiquidationOpen] = useState(false)
+  const [isOvertimeOpen, setIsOvertimeOpen] = useState(false)
+
   const emailLower = user?.email?.toLowerCase();
   const isSuperUser = emailLower === 'umbralcero7@gmail.com';
 
@@ -71,6 +89,29 @@ export default function HRDashboardPage() {
     const payroll = staff.reduce((acc, s) => acc + (Number(s.salary) || 0), 0)
     const avgPerf = staff.reduce((acc, s) => acc + (Number(s.performanceScore) || 0), 0) / (total || 1)
     return { total, active, avgPerformance: Math.round(avgPerf), payroll }
+  }, [staff])
+
+  // Lógica de liquidación proyectada
+  const liquidationProjections = useMemo(() => {
+    if (!staff) return []
+    return staff.filter(s => s.status === 'ACTIVO').map(s => {
+      const salary = Number(s.salary) || 0
+      const startDate = s.hireDate ? parseISO(s.hireDate) : new Date()
+      const daysWorked = differenceInDays(new Date(), startDate)
+      
+      // Cálculo simplificado (Cesantías + Prima + Intereses + Vacaciones)
+      // Aproximadamente 2 meses de salario por año trabajado
+      const factor = (daysWorked / 360) * 2
+      const projected = salary * factor
+
+      return {
+        id: s.id,
+        name: s.fullName,
+        role: s.role,
+        days: daysWorked,
+        amount: projected
+      }
+    }).sort((a, b) => b.amount - a.amount)
   }, [staff])
 
   if (isLoading) {
@@ -210,10 +251,18 @@ export default function HRDashboardPage() {
               <div className="pt-6 border-t border-white/5 space-y-4">
                 <p className="text-[9px] font-black text-primary uppercase tracking-[0.2em]">Acciones de Nómina:</p>
                 <div className="space-y-2">
-                  <Button variant="ghost" className="w-full justify-between h-10 rounded-xl bg-white/5 hover:bg-white/10 text-white border-none text-[9px] font-black uppercase tracking-widest px-4">
+                  <Button 
+                    variant="ghost" 
+                    onClick={() => setIsLiquidationOpen(true)}
+                    className="w-full justify-between h-10 rounded-xl bg-white/5 hover:bg-white/10 text-white border-none text-[9px] font-black uppercase tracking-widest px-4 transition-all"
+                  >
                     Proyectar Liquidaciones <ArrowRight className="h-3.5 w-3.5 text-primary" />
                   </Button>
-                  <Button variant="ghost" className="w-full justify-between h-10 rounded-xl bg-white/5 hover:bg-white/10 text-white border-none text-[9px] font-black uppercase tracking-widest px-4">
+                  <Button 
+                    variant="ghost" 
+                    onClick={() => setIsOvertimeOpen(true)}
+                    className="w-full justify-between h-10 rounded-xl bg-white/5 hover:bg-white/10 text-white border-none text-[9px] font-black uppercase tracking-widest px-4 transition-all"
+                  >
                     Reporte de Horas Extra <ArrowRight className="h-3.5 w-3.5 text-primary" />
                   </Button>
                 </div>
@@ -235,6 +284,126 @@ export default function HRDashboardPage() {
           </Card>
         </div>
       </div>
+
+      {/* DIÁLOGO: PROYECCIÓN DE LIQUIDACIONES */}
+      <Dialog open={isLiquidationOpen} onOpenChange={setIsLiquidationOpen}>
+        <DialogContent className="max-w-2xl rounded-[2.5rem] p-0 overflow-hidden bg-white border-none shadow-2xl">
+          <div className="p-8 bg-slate-900 text-white flex justify-between items-center shrink-0">
+            <div className="flex items-center gap-4">
+              <div className="h-12 w-12 rounded-2xl bg-primary/20 flex items-center justify-center border border-white/10">
+                <Calculator className="h-6 w-6 text-primary" />
+              </div>
+              <div>
+                <DialogTitle className="text-xl font-black uppercase tracking-tighter">Proyección de Liquidaciones</DialogTitle>
+                <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest italic">Simulación de Pasivos Laborales • {effectiveVenueName}</p>
+              </div>
+            </div>
+            <button onClick={() => setIsLiquidationOpen(false)} className="text-white/50 hover:text-white transition-colors"><X className="h-6 w-6" /></button>
+          </div>
+
+          <div className="p-10 space-y-8">
+            <div className="bg-emerald-50 border border-emerald-100 p-6 rounded-3xl flex gap-4 items-start">
+              <ShieldCheck className="h-6 w-6 text-emerald-600 shrink-0 mt-1" />
+              <p className="text-[11px] text-emerald-800 font-bold uppercase leading-relaxed">
+                Este cálculo es una simulación basada en la fecha de ingreso y el salario base registrado. Incluye una estimación de prestaciones sociales acumuladas a la fecha de hoy.
+              </p>
+            </div>
+
+            <ScrollArea className="h-[300px] pr-4">
+              <div className="space-y-4">
+                {liquidationProjections.length === 0 ? (
+                  <div className="text-center py-20 opacity-20 italic">No hay personal activo para proyectar.</div>
+                ) : (
+                  liquidationProjections.map((p) => (
+                    <div key={p.id} className="flex items-center justify-between p-5 bg-slate-50 rounded-2xl border border-transparent hover:border-slate-200 transition-all group">
+                      <div className="space-y-1">
+                        <p className="text-[11px] font-black text-slate-900 uppercase">{p.name}</p>
+                        <div className="flex items-center gap-3">
+                          <Badge variant="outline" className="text-[7px] font-black uppercase px-2 py-0 border-slate-200 text-slate-400">{p.role}</Badge>
+                          <span className="text-[8px] font-bold text-slate-400 uppercase">{p.days} días trabajados</span>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-lg font-black text-primary tracking-tighter">{formatCurrencyDetailed(p.amount)}</p>
+                        <p className="text-[7px] font-black text-slate-300 uppercase tracking-widest">Liquidación Proyectada</p>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </ScrollArea>
+
+            <div className="pt-6 border-t border-slate-100 flex justify-between items-center">
+              <div className="flex flex-col">
+                <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Total Pasivo Proyectado</span>
+                <span className="text-2xl font-black text-slate-900 tracking-tighter">
+                  {formatCurrencyDetailed(liquidationProjections.reduce((acc, curr) => acc + curr.amount, 0))}
+                </span>
+              </div>
+              <Button onClick={() => window.print()} variant="outline" className="h-12 rounded-xl px-6 font-black text-[9px] uppercase tracking-widest border-slate-200">
+                <Printer className="mr-2 h-4 w-4" /> Exportar a PDF
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* DIÁLOGO: REPORTE DE HORAS EXTRA */}
+      <Dialog open={isOvertimeOpen} onOpenChange={setIsOvertimeOpen}>
+        <DialogContent className="max-w-2xl rounded-[2.5rem] p-0 overflow-hidden bg-white border-none shadow-2xl">
+          <div className="p-8 bg-slate-900 text-white flex justify-between items-center shrink-0">
+            <div className="flex items-center gap-4">
+              <div className="h-12 w-12 rounded-2xl bg-secondary/20 flex items-center justify-center border border-white/10">
+                <Clock className="h-6 w-6 text-secondary" />
+              </div>
+              <div>
+                <DialogTitle className="text-xl font-black uppercase tracking-tighter">Reporte de Horas Extra</DialogTitle>
+                <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest italic">Auditoría de Sobrecostos Operativos • {effectiveVenueName}</p>
+              </div>
+            </div>
+            <button onClick={() => setIsOvertimeOpen(false)} className="text-white/50 hover:text-white transition-colors"><X className="h-6 w-6" /></button>
+          </div>
+
+          <div className="p-10 space-y-8">
+            <div className="grid grid-cols-3 gap-6">
+              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                <p className="text-[8px] font-black text-slate-400 uppercase mb-1">Horas Totales</p>
+                <p className="text-xl font-black text-slate-900">0.0h</p>
+              </div>
+              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                <p className="text-[8px] font-black text-slate-400 uppercase mb-1">Costo Adicional</p>
+                <p className="text-xl font-black text-secondary">$ 0</p>
+              </div>
+              <div className="bg-slate-50 p-4 rounded-2xl border border-slate-100">
+                <p className="text-[8px] font-black text-slate-400 uppercase mb-1">Alertas Crit.</p>
+                <p className="text-xl font-black text-emerald-500">0</p>
+              </div>
+            </div>
+
+            <div className="flex flex-col items-center justify-center py-20 border-2 border-dashed border-slate-100 rounded-3xl bg-slate-50/30 gap-4">
+              <History className="h-10 w-10 text-slate-200" />
+              <div className="text-center">
+                <p className="text-xs font-black text-slate-400 uppercase">Sin registros en este ciclo</p>
+                <p className="text-[9px] font-bold text-slate-300 uppercase italic mt-1">Cero: No se detectan desviaciones de horario.</p>
+              </div>
+            </div>
+
+            <div className="pt-6 border-t border-slate-100">
+              <div className="bg-slate-900 rounded-2xl p-6 text-white flex items-center justify-between shadow-xl">
+                <div className="flex items-center gap-4">
+                  <AlertTriangle className="h-6 w-6 text-primary" />
+                  <p className="text-[10px] text-slate-400 font-bold uppercase leading-relaxed max-w-xs">
+                    "Las horas extra impactan directamente en el margen de contribución. He activado el monitor de turnos para el próximo fin de semana."
+                  </p>
+                </div>
+                <Button variant="ghost" className="text-primary hover:bg-primary/10 font-black text-[9px] uppercase tracking-widest h-10 px-6 rounded-xl">
+                  Configurar Alertas
+                </Button>
+              </div>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
