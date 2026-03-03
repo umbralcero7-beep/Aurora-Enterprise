@@ -15,6 +15,7 @@ export const translations = {
       reports: "Reports",
       settings: "Settings",
       users: "Team",
+      hr: "Talent Management",
       profile: "Profile",
       logout: "Exit",
       management: "Admin",
@@ -23,6 +24,22 @@ export const translations = {
       customers: "Customers",
       marketplace: "Extensions",
       help: "Help Center"
+    },
+    hr: {
+      title: "Deep HR • Talent Management",
+      subtitle: "High-performance team coordination and payroll auditing.",
+      totalStaff: "Total Collaborators",
+      activeContracts: "Active Contracts",
+      performanceAvg: "Team Performance",
+      addStaff: "Onboard Collaborator",
+      fullName: "Full Name",
+      contract: "Contract Type",
+      entryDate: "Hire Date",
+      salary: "Base Salary",
+      performance: "KPI Performance",
+      status: "Operational Status",
+      documents: "Internal Records",
+      ceroInsight: "Cero HR Analyst"
     },
     inventory: {
       title: "Inventory & Supplies",
@@ -119,6 +136,7 @@ export const translations = {
       reports: "Reportes",
       settings: "Ajustes",
       users: "Personal",
+      hr: "Talento Humano",
       profile: "Mi Perfil",
       logout: "Salir",
       management: "Gestión",
@@ -127,6 +145,22 @@ export const translations = {
       customers: "Clientes",
       marketplace: "Extensiones",
       help: "Centro de Ayuda"
+    },
+    hr: {
+      title: "Deep HR • Talento Humano",
+      subtitle: "Coordinación de equipos de alto rendimiento y auditoría de nómina.",
+      totalStaff: "Colaboradores Totales",
+      activeContracts: "Contratos Activos",
+      performanceAvg: "Desempeño Equipo",
+      addStaff: "Vincular Colaborador",
+      fullName: "Nombre Completo",
+      contract: "Tipo de Contrato",
+      entryDate: "Fecha de Ingreso",
+      salary: "Salario Base",
+      performance: "KPI Desempeño",
+      status: "Estado Operativo",
+      documents: "Expediente Interno",
+      ceroInsight: "Analista Cero HR"
     },
     inventory: {
       title: "Inventario e Insumos",
@@ -165,7 +199,7 @@ export const translations = {
       vip: "Cliente VIP",
       points: "Balance de Puntos",
       visits: "Visitas",
-      lastVisit: "Última Visita",
+      lastVisit: "Última Visit",
       topCustomers: "Invitados Prioritarios"
     },
     marketplace: {

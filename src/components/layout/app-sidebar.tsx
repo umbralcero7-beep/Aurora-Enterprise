@@ -23,7 +23,8 @@ import {
   Globe,
   ShieldCheck,
   ShoppingCart,
-  ChefHat
+  ChefHat,
+  Briefcase
 } from "lucide-react"
 
 import {
@@ -96,11 +97,8 @@ export function AppSidebar() {
   const { data: profile } = useDoc(userProfileRef)
   
   const emailLower = user?.email?.toLowerCase();
-  // PROTOCOLO AURORA: Única cuenta de Súper Usuario permitida
   const isSuperUser = emailLower === 'umbralcero7@gmail.com';
   
-  // PROTOCOLO DE AUTORIDAD: El Super Usuario ve todo (SUPPORT), 
-  // los demás usuarios respetan el rol asignado en su perfil de Aurora.
   const role = isSuperUser ? 'SUPPORT' : (profile?.role || 'WAITER');
   const isSupport = role === 'SUPPORT';
   const businessId = profile?.businessId || (isSuperUser ? 'matu' : null);
@@ -192,6 +190,12 @@ export function AppSidebar() {
       url: "/fiscal-control",
       icon: ShieldCheck,
       roles: ['ADMIN', 'CASHIER', 'SUPPORT', 'FINANCE']
+    },
+    {
+      title: t.nav.hr,
+      url: "/hr",
+      icon: Briefcase,
+      roles: ['ADMIN', 'SUPPORT']
     },
     {
       title: "Sedes",

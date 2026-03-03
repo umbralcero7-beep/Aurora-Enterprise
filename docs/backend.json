@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "Business": {
@@ -106,6 +107,26 @@
         "isActive",
         "createdAt"
       ]
+    },
+    "StaffMember": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "StaffMember",
+      "type": "object",
+      "description": "Represents a human resources record for an employee, distinct from their system user account.",
+      "properties": {
+        "id": { "type": "string" },
+        "businessId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "role": { "type": "string" },
+        "salary": { "type": "number" },
+        "hireDate": { "type": "string", "format": "date" },
+        "contractType": { "type": "string", "enum": ["INDETERMINADO", "TERMINO_FIJO", "PRESTACION_SERVICIOS"] },
+        "status": { "type": "string", "enum": ["ACTIVO", "VACACIONES", "INCAPACIDAD", "RETIRADO"] },
+        "performanceScore": { "type": "number", "minimum": 0, "maximum": 100 },
+        "emergencyContact": { "type": "string" },
+        "lastReview": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "businessId", "fullName", "role", "hireDate", "status"]
     },
     "Category": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -577,7 +598,7 @@
           "schema": {
             "$ref": "#/backend/entities/Business"
           },
-          "description": "Top-level collection for each distinct business (restaurant). All business-specific data is nested under its corresponding businessId. Includes denormalized 'id' and 'name' for direct access. Critical for multi-tenancy.",
+          "description": "Top-level collection for each distinct business (restaurant).",
           "params": [
             {
               "name": "businessId",
@@ -593,224 +614,28 @@
           "schema": {
             "$ref": "#/backend/entities/User"
           },
-          "description": "Stores user profiles, roles, and their associated businessId. This is a root collection as a user's ID is directly tied to Firebase Authentication. Includes denormalized 'businessId' and 'role' for authorization independence across all business-scoped data.",
+          "description": "Stores user profiles, roles, and their associated businessId.",
           "params": [
             {
               "name": "userId",
-              "description": "Unique identifier for the user, corresponding to Firebase Authentication UID."
+              "description": "Unique identifier for the user."
             }
           ]
         }
       },
       {
-        "path": "/businesses/{businessId}/categories/{categoryId}",
+        "path": "/businesses/{businessId}/staff/{staffId}",
         "definition": {
-          "entityName": "Category",
-          "schema": {
-            "$ref": "#/backend/entities/Category"
-          },
-          "description": "Categories for products specific to a particular business. Includes denormalized 'businessId' for authorization independence.",
+          "entityName": "StaffMember",
+          "schema": { "$ref": "#/backend/entities/StaffMember" },
+          "description": "Human resources records for employees.",
           "params": [
-            {
-              "name": "businessId",
-              "description": "Unique identifier for the parent business."
-            },
-            {
-              "name": "categoryId",
-              "description": "Unique identifier for the product category."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/businesses/{businessId}/suppliers/{supplierId}",
-        "definition": {
-          "entityName": "Supplier",
-          "schema": {
-            "$ref": "#/backend/entities/Supplier"
-          },
-          "description": "Suppliers for a particular business. Includes denormalized 'businessId' for authorization independence.",
-          "params": [
-            {
-              "name": "businessId",
-              "description": "Unique identifier for the parent business."
-            },
-            {
-              "name": "supplierId",
-              "description": "Unique identifier for the supplier."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/businesses/{businessId}/products/{productId}",
-        "definition": {
-          "entityName": "Product",
-          "schema": {
-            "$ref": "#/backend/entities/Product"
-          },
-          "description": "Products managed by a specific business. Includes denormalized 'businessId' and 'categoryId' for authorization and data consistency.",
-          "params": [
-            {
-              "name": "businessId",
-              "description": "Unique identifier for the parent business."
-            },
-            {
-              "name": "productId",
-              "description": "Unique identifier for the product."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/businesses/{businessId}/inventoryLevels/{inventoryLevelId}",
-        "definition": {
-          "entityName": "InventoryLevel",
-          "schema": {
-            "$ref": "#/backend/entities/InventoryLevel"
-          },
-          "description": "Current stock levels for products within a specific business. Includes denormalized 'businessId' and 'productId' for authorization and data consistency.",
-          "params": [
-            {
-              "name": "businessId",
-              "description": "Unique identifier for the parent business."
-            },
-            {
-              "name": "inventoryLevelId",
-              "description": "Unique identifier for the inventory level record."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/businesses/{businessId}/inventoryMovements/{inventoryMovementId}",
-        "definition": {
-          "entityName": "InventoryMovement",
-          "schema": {
-            "$ref": "#/backend/entities/InventoryMovement"
-          },
-          "description": "Records of all inventory changes for products within a specific business. Includes denormalized 'businessId', 'productId', and 'userId' for authorization and audit trail.",
-          "params": [
-            {
-              "name": "businessId",
-              "description": "Unique identifier for the parent business."
-            },
-            {
-              "name": "inventoryMovementId",
-              "description": "Unique identifier for the inventory movement record."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/businesses/{businessId}/purchaseOrders/{purchaseOrderId}",
-        "definition": {
-          "entityName": "PurchaseOrder",
-          "schema": {
-            "$ref": "#/backend/entities/PurchaseOrder"
-          },
-          "description": "Purchase orders placed by a specific business. Includes denormalized 'businessId', 'supplierId', and 'userId' for authorization and data consistency.",
-          "params": [
-            {
-              "name": "businessId",
-              "description": "Unique identifier for the parent business."
-            },
-            {
-              "name": "purchaseOrderId",
-              "description": "Unique identifier for the purchase order."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/businesses/{businessId}/purchaseOrders/{purchaseOrderId}/items/{purchaseOrderItemId}",
-        "definition": {
-          "entityName": "PurchaseOrderItem",
-          "schema": {
-            "$ref": "#/backend/entities/PurchaseOrderItem"
-          },
-          "description": "Individual items within a specific purchase order. Includes denormalized 'purchaseOrderId' and 'productId' for data consistency. Authorization is inherited from the parent purchase order.",
-          "params": [
-            {
-              "name": "businessId",
-              "description": "Unique identifier for the parent business."
-            },
-            {
-              "name": "purchaseOrderId",
-              "description": "Unique identifier for the parent purchase order."
-            },
-            {
-              "name": "purchaseOrderItemId",
-              "description": "Unique identifier for the purchase order item."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/businesses/{businessId}/sales/{saleId}",
-        "definition": {
-          "entityName": "Sale",
-          "schema": {
-            "$ref": "#/backend/entities/Sale"
-          },
-          "description": "Sales transactions for a specific business. Includes denormalized 'businessId' and 'cashierId' for authorization and data consistency.",
-          "params": [
-            {
-              "name": "businessId",
-              "description": "Unique identifier for the parent business."
-            },
-            {
-              "name": "saleId",
-              "description": "Unique identifier for the sale transaction."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/businesses/{businessId}/sales/{saleId}/items/{saleItemId}",
-        "definition": {
-          "entityName": "SaleItem",
-          "schema": {
-            "$ref": "#/backend/entities/SaleItem"
-          },
-          "description": "Individual items within a specific sale transaction. Includes denormalized 'saleId' and 'productId' for data consistency. Authorization is inherited from the parent sale.",
-          "params": [
-            {
-              "name": "businessId",
-              "description": "Unique identifier for the parent business."
-            },
-            {
-              "name": "saleId",
-              "description": "Unique identifier for the parent sale transaction."
-            },
-            {
-              "name": "saleItemId",
-              "description": "Unique identifier for the sale item."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/businesses/{businessId}/notifications/{notificationId}",
-        "definition": {
-          "entityName": "Notification",
-          "schema": {
-            "$ref": "#/backend/entities/Notification"
-          },
-          "description": "System-generated notifications specific to a business or a user within that business. Includes denormalized 'businessId' and optional 'userId' for targeted delivery and authorization.",
-          "params": [
-            {
-              "name": "businessId",
-              "description": "Unique identifier for the parent business."
-            },
-            {
-              "name": "notificationId",
-              "description": "Unique identifier for the notification."
-            }
+            { "name": "businessId", "description": "Unique identifier for the business." },
+            { "name": "staffId", "description": "Unique identifier for the employee record." }
           ]
         }
       }
     ],
-    "reasoning": "The recommended Firestore structure is designed to robustly support multi-tenancy, where each 'Business' (restaurant) operates as an independent tenant. The core strategy is based on strict hierarchical segregation of data under a top-level `/businesses/{businessId}` collection, combined with denormalization of authorization context.\n\n**Authorization Independence via Denormalization:**\nEvery entity that belongs to a specific business (e.g., Category, Supplier, Product, etc.) will be stored in a subcollection directly under `/businesses/{businessId}/`. Crucially, each document in these subcollections will explicitly contain its `businessId` field. This denormalization means that Firestore security rules can check `request.resource.data.businessId` (for write operations) or `resource.data.businessId` (for read operations) directly against the `{businessId}` in the path. This eliminates the need for expensive and transaction-breaking `get()` calls to a parent `Business` document for authorization, ensuring atomic operations and simplified rule logic. For example, to create a product, the rule will ensure that the `businessId` in the new product document matches the `{businessId}` in the path segment.\n\n**Support for Queryable Access Patterns (QAPs):**\n1.  **Strict Hierarchical Access:** By nesting all business-specific data under `/businesses/{businessId}/...`, QAPs are inherently supported. A user, once authenticated, will have their `businessId` and `role` determined from their `/users/{userId}` document (where `{userId}` is `request.auth.uid`). Security rules can then enforce that any request to `/businesses/{businessId}/...` must have `{businessId}` matching the user's assigned `businessId` and that the user's `role` permits the operation. This means `list` operations (queries) can only return documents within the scope of the user's authorized business, preventing data leakage across tenants.\n2.  **User Roles:** The `User` entity, stored at `/users/{userId}`, will contain the `businessId` the user belongs to, as well as their `role`. This allows for granular, role-based access control within each business. For instance, an `INVENTARIO` role might have write access to `products` and `inventory_movements` within their `businessId`, while an `AUDITOR` might only have read access across all subcollections within their `businessId`.\n3.  **Global Business Management:** The root `/businesses` collection itself could be managed by a higher-level administrative role (e.g., a 'Platform Admin' role, potentially stored in a separate collection like `/platform_admins/{uid}` or distinguished by a specific role in `/users/{userId}` and lack of a `businessId`). This allows for the creation and management of new `Business` entities without violating the multi-tenancy model for day-to-day operations.\n\nThis structure prioritizes security, scalability, and debuggability by making authorization decisions explicit within each document and path, avoiding complex rule dependencies, and providing clear, queryable data boundaries for each business."
+    "reasoning": "Standard Aurora multi-tenant structure expanded with HR staff member entity."
   }
 }

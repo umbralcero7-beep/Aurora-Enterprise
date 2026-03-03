@@ -1,4 +1,5 @@
-# 🌅 Aurora OS — Manual Maestro de Operaciones (V3.0)
+
+# 🌅 Aurora OS — Manual Maestro de Operaciones (V4.0)
 ## El Standard Global para Gastronomía de Alto Rendimiento
 
 Este manual detalla todas las capacidades operativas, estratégicas y técnicas de **Aurora OS**, el sistema operativo diseñado por **Umbral Cero** para llevar establecimientos gastronómicos al nivel de élite.
@@ -19,17 +20,15 @@ Aurora no es un software de administración tradicional; es un **ecosistema de r
 El rol de **Mesero (WAITER)** está blindado operativamente. Solo tiene acceso a Comandas y Cocina.
 - **Registro de Pax**: Permite indicar el número de comensales en mesa para cálculos de ticket promedio.
 - **Trazabilidad Correlativa**: Cada orden recibe un número único diario (`#1`, `#2`, etc.) para evitar confusiones en el despacho.
-- **Identidad Profesional**: Todos los nombres de personal se estandarizan en **MAYÚSCULAS** para tickets y auditoría.
 
 ### 2.2 Monitor de Cocina (KDS)
 - **Producción en Tiempo Real**: Las comandas llegan instantáneamente con el detalle de platos, número de orden y cantidad de clientes.
 - **Gestión de Estados**: El Chef marca la orden como "En Preparación" o "Lista", disparando notificaciones automáticas al salón.
 
-### 2.3 Domicilios & CRM Invisible
-No existe un módulo de clientes separado; Aurora lo gestiona de forma silenciosa.
-- **Reconocimiento Inteligente**: Al ingresar el teléfono, **Cero** busca en la base de datos masiva y autocompleta el nombre y la última dirección registrada.
-- **Edición Dinámica**: Permite ajustar la dirección al instante si el cliente ha cambiado de ubicación, actualizando el perfil automáticamente.
-- **Ticket Fiscal Térmico**: Generación de comandas de despacho optimizadas para impresoras de 58mm/80mm.
+### 2.3 Smart POS (Punto de Venta)
+Terminal híbrida de cobro que permite gestionar el plano de mesas y ventas rápidas de mostrador (Takeout).
+- **Calculadora de Vuelto**: Selector rápido de efectivo para agilizar el checkout.
+- **Conciliación Instantánea**: Al cerrar una mesa, se genera el registro fiscal y se libera el espacio en el plano salón.
 
 ---
 
@@ -37,46 +36,41 @@ No existe un módulo de clientes separado; Aurora lo gestiona de forma silencios
 
 ### 3.1 Gestión de Insumos y Lotes
 - **Trazabilidad FEFO**: Control de inventario (First Expired, First Out) para minimizar desperdicios.
-- **Alertas de Quiebre**: Monitor predictivo que avisa antes de que un insumo crítico se agote.
 - **Inyección Masiva**: Capacidad de cargar menús completos e inventarios desde archivos Excel auditados por la IA.
 
-### 3.2 Control de Gastos
-- **Registro de Egresos**: Captura instantánea de facturas de mantenimiento, servicios y compras menores.
-- **Auditoría de Mermas**: Reportes técnicos de salida de inventario basados en el flujo de ventas real.
+---
+
+## 👥 4. Gestión de Talento (Deep HR) — **NUEVO V4.0**
+Módulo estratégico para la administración del capital humano de la sede.
+- **Expediente Maestro**: Registro de contratos, salarios, fechas de ingreso y contactos de emergencia.
+- **KPI de Desempeño**: Monitoreo porcentual del rendimiento de cada colaborador.
+- **Auditoría de Nómina**: Visibilidad del costo laboral base frente a la rentabilidad de la sede.
+- **Cero HR Advisor**: Analista de IA que sugiere optimizaciones en la composición del equipo.
 
 ---
 
-## 🧾 4. Finanzas y Cumplimiento (Fiscal Auto-Pilot)
+## 🧾 5. Finanzas y Cumplimiento (Fiscal Auto-Pilot)
 
-### 4.1 Auditorías X y Z
+### 5.1 Auditorías X y Z
 - **Reporte X (Parcial)**: Consulta el estado de la caja en cualquier momento sin bloquear la operación.
-- **Reporte Z (Cierre)**: Cierre de jornada fiscal que consolida ventas, impuestos (15% u otros) y métodos de pago, preparando el sistema para el siguiente turno.
-- **Conciliación de Métodos**: Desglose exacto entre Efectivo, Datáfono y Pagos Digitales (Nequi/Otros).
+- **Reporte Z (Cierre)**: Cierre de jornada fiscal que consolida ventas, impuestos (15%) y métodos de pago.
 
 ---
 
-## 📊 5. Inteligencia Estratégica (Cero AI)
+## 📊 6. Inteligencia Estratégica (Cero AI)
 
-### 5.1 Pre-Auditoría de Datos
-Antes de inyectar un Excel, **Cero** escanea los datos para detectar errores de precio, categorías inconsistentes o duplicados, garantizando la integridad de la nube.
-
-### 5.2 Analista BI Conversacional
+### 6.1 Analista BI Conversacional
 En el módulo de **Reportes**, puedes chatear con el núcleo de Aurora:
 - *"¿Cuál fue el consumo de carne hoy según las comandas?"*
 - *"Genera el Master Audit de la semana."*
-- *"¿Qué platos tienen el ROI más bajo este mes?"*
 
 ---
 
-## 🔐 6. Seguridad y Multi-Sede
+## 🔐 7. Seguridad y Multi-Sede
 
-### 6.1 Protocolo Cero Trust
-- **Soberanía de Súper Usuario**: Solo la cuenta raíz (`umbralcero7@gmail.com`) tiene acceso al control global de sedes.
-- **White-list Enrollment**: Solo correos autorizados pueden crear cuenta. El sistema valida la sede asignada antes de permitir el ingreso.
-- **Logs Inalterables**: Cada movimiento queda registrado con timestamp y responsable.
-
-### 6.2 Resguardo Local (Modo Offline)
-Gracias a la tecnología de **Persistencia de Firestore**, Aurora permite seguir operando sin internet. Las ventas se guardan localmente y se sincronizan automáticamente al detectar red, garantizando que el restaurante nunca se detenga.
+### 7.1 Protocolo Cero Trust
+- **Soberanía de Súper Usuario**: Solo la cuenta raíz (`umbralcero7@gmail.com`) tiene control global.
+- **Acceso por White-list**: El personal solo puede ingresar si su correo ha sido pre-autorizado en el módulo de Personal.
 
 ---
 **Desarrollado por Umbral Cero — Tecnología de precisión.**
