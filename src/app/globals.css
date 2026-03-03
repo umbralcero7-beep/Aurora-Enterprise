@@ -68,7 +68,6 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
-    /* Respect Safe Areas for Mobile Devices */
     padding-top: env(safe-area-inset-top);
     padding-bottom: env(safe-area-inset-bottom);
     padding-left: env(safe-area-inset-left);
@@ -98,7 +97,6 @@
   border: 1px solid rgba(0, 0, 0, 0.05);
 }
 
-/* Fix for dynamic viewport height (Keyboard & Mobile bars) */
 .h-dvh {
   height: 100dvh;
 }
@@ -110,5 +108,12 @@
 }
 
 .safe-area-bottom {
-  padding-bottom: calc(env(safe-area-inset-bottom) + 1rem);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Espaciado extra para evitar que el contenido móvil quede bajo la barra inferior */
+@media (max-width: 768px) {
+  .pb-safe-nav {
+    padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+  }
 }

@@ -103,7 +103,7 @@ export function AppSidebar() {
   const isSupport = role === 'SUPPORT';
   const businessId = profile?.businessId || (isSuperUser ? 'matu' : null);
   
-  const venueDisplay = isSupport ? "Aurora Global HQ" : (profile?.assignedVenue || "Aurora Sede Central");
+  const venueDisplay = isSupport ? "Aurora Global" : (profile?.assignedVenue || "Aurora OS");
 
   const userDisplayName = (profile?.displayName || user?.displayName || user?.email?.split('@')[0] || "USUARIO").toUpperCase();
 
@@ -233,28 +233,19 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon" className="border-r border-slate-100 bg-white">
       <SidebarHeader className={cn(
-        "flex flex-col items-center justify-center border-b border-slate-50 gap-4 overflow-hidden transition-all duration-300",
-        isCollapsed ? "h-20 px-0" : "h-24 md:h-32 px-4 md:px-6"
+        "flex flex-col items-center justify-center border-b border-slate-50 gap-2 overflow-hidden transition-all duration-300",
+        isCollapsed ? "h-14 px-0" : "h-20 px-4"
       )}>
         {!isCollapsed ? (
-          <>
-            <Logo className="scale-75 md:scale-90" />
-            <div className="flex items-center gap-2 bg-slate-50 px-3 md:px-4 py-1.5 rounded-full border border-slate-100 w-full justify-between">
-              <div className="flex items-center gap-2 overflow-hidden">
-                {isSupport ? <ShieldCheck className="h-3.5 w-3.5 text-secondary shrink-0" /> : <Store className="h-3.5 w-3.5 text-primary shrink-0" />}
-                <span className="text-[8px] md:text-[9px] font-black uppercase text-slate-900 truncate tracking-tighter">{venueDisplay}</span>
-              </div>
-              {isSupport && <ChevronDown className="h-2.5 w-2.5 text-slate-300" />}
-            </div>
-          </>
+          <Logo className="scale-75 origin-left" />
         ) : (
-          <Logo iconOnly className="scale-110" />
+          <Logo iconOnly className="scale-90" />
         )}
       </SidebarHeader>
       
-      <SidebarContent className="px-2 pt-4 md:pt-6">
+      <SidebarContent className="px-2 pt-4">
         <SidebarGroup>
-          <SidebarMenu key={role} className="gap-1 md:gap-2">
+          <SidebarMenu key={role} className="gap-1">
             {filteredNavigation.map((item) => {
               const isActive = pathname === item.url.split('?')[0];
               return (
@@ -264,28 +255,28 @@ export function AppSidebar() {
                     tooltip={item.title}
                     isActive={isActive}
                     className={cn(
-                      "data-[active=true]:bg-primary/5 data-[active=true]:text-primary font-bold transition-all relative",
-                      isCollapsed ? "h-12 w-12 mx-auto justify-center rounded-xl" : "h-12 md:h-14 rounded-xl md:rounded-2xl"
+                      "data-[active=true]:bg-primary/5 data-[active=true]:text-primary transition-all relative",
+                      isCollapsed ? "h-10 w-10 mx-auto justify-center rounded-lg" : "h-11 rounded-xl"
                     )}
                   >
                     <Link href={item.url} className={cn(
                       "flex items-center",
-                      isCollapsed ? "justify-center p-0" : "gap-3 md:gap-4 px-3 md:px-4"
+                      isCollapsed ? "justify-center p-0" : "gap-3 px-3"
                     )}>
                       <div className="relative">
                         <item.icon className={cn(
                           isActive ? "text-primary stroke-[2.5px]" : "text-slate-400 stroke-[2px]",
-                          isCollapsed ? "h-6 w-6" : "h-5 w-5 md:h-6 md:w-6"
+                          isCollapsed ? "h-5 w-5" : "h-4 w-4"
                         )} />
                         {item.alert && (
                           <span className={cn(
                             "absolute bg-destructive rounded-full border-2 border-white animate-pulse",
-                            isCollapsed ? "-top-0.5 -right-0.5 h-3 w-3" : "-top-1 -right-1 h-2.5 w-2.5"
+                            isCollapsed ? "-top-0.5 -right-0.5 h-2.5 w-2.5" : "-top-1 -right-1 h-2 w-2"
                           )} />
                         )}
                       </div>
                       {!isCollapsed && (
-                        <span className="text-[11px] md:text-xs uppercase tracking-widest font-black truncate">{item.title}</span>
+                        <span className="text-[10px] uppercase tracking-widest font-black truncate">{item.title}</span>
                       )}
                     </Link>
                   </SidebarMenuButton>
@@ -297,79 +288,43 @@ export function AppSidebar() {
       </SidebarContent>
 
       <SidebarFooter className={cn(
-        "border-t border-slate-50 space-y-4 bg-slate-50/30 transition-all duration-300",
-        isCollapsed ? "p-2 items-center" : "p-4 md:p-6"
+        "border-t border-slate-50 space-y-2 bg-slate-50/30 transition-all duration-300",
+        isCollapsed ? "p-2 items-center" : "p-4"
       )}>
-        {!isCollapsed && (
-          <div className="flex flex-col gap-4">
-            <div className="flex items-center justify-between px-2">
-              <div className="flex items-center gap-2">
-                <RefreshCw className={cn("h-4 w-4", isOnline ? "text-emerald-500 animate-spin-slow" : "text-orange-500")} />
-                <span className="text-[9px] font-black uppercase tracking-widest text-slate-500">
-                  {isOnline ? "Cloud Sync" : "Modo Offline"}
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                {isOnline ? <Wifi className="h-3 w-3 text-emerald-500" /> : <WifiOff className="h-3 w-3 text-orange-500" />}
-              </div>
-            </div>
-          </div>
-        )}
-
         <SidebarMenu className={isCollapsed ? "items-center" : ""}>
           <SidebarMenuItem>
             <div className={cn(
-              "flex items-center bg-white rounded-2xl border border-slate-100 shadow-sm transition-all",
-              isCollapsed ? "p-0 bg-transparent border-none shadow-none justify-center" : "p-3 gap-3"
+              "flex items-center bg-white rounded-xl border border-slate-100 shadow-sm transition-all",
+              isCollapsed ? "p-0 bg-transparent border-none shadow-none justify-center" : "p-2 gap-2"
             )}>
               <Avatar className={cn(
                 "border-2 border-white shadow-sm ring-1 ring-slate-100",
-                isCollapsed ? "h-10 w-10" : "h-10 w-10 md:h-12 md:w-12"
+                isCollapsed ? "h-8 w-8" : "h-8 w-8"
               )}>
-                <AvatarFallback className={cn("text-white font-black uppercase", isSupport ? 'bg-secondary' : 'bg-primary', isCollapsed ? 'text-[10px]' : 'text-[10px] md:text-xs')}>
+                <AvatarFallback className={cn("text-white font-black uppercase text-[8px]", isSupport ? 'bg-secondary' : 'bg-primary')}>
                   {userDisplayName.charAt(0)}
                 </AvatarFallback>
               </Avatar>
               {!isCollapsed && (
                 <div className="flex flex-col overflow-hidden">
-                  <span className="text-[11px] md:text-xs font-black truncate text-slate-900 uppercase tracking-tighter">{userDisplayName}</span>
-                  <Badge variant="outline" className="text-[7px] md:text-[8px] font-black uppercase px-1 md:px-2 py-0 h-4 border-slate-200 text-slate-400 w-fit">
-                    {role}
-                  </Badge>
+                  <span className="text-[9px] font-black truncate text-slate-900 uppercase tracking-tighter">{userDisplayName}</span>
+                  <span className="text-[7px] font-black uppercase text-slate-400 tracking-widest truncate">{role}</span>
                 </div>
               )}
             </div>
           </SidebarMenuItem>
           
-          <SidebarMenuItem className={isCollapsed ? "mt-2" : "mt-2 md:mt-4"}>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <SidebarMenuButton tooltip="Idioma" className={cn(
-                  "font-black text-[10px] uppercase tracking-widest text-slate-500 hover:bg-white",
-                  isCollapsed ? "h-10 w-10 justify-center p-0" : "h-10 md:h-12"
-                )}>
-                  <Languages className="h-5 w-5" />
-                  {!isCollapsed && <span className="font-black">{language === 'en' ? 'EN' : 'ES'}</span>}
-                </SidebarMenuButton>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align={isCollapsed ? "right" : "start"} className="w-40 rounded-xl shadow-2xl border-slate-100 p-1 bg-white">
-                <DropdownMenuItem onClick={() => setLanguage('en')} className="font-bold text-xs rounded-lg py-2 cursor-pointer">English</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setLanguage('es')} className="font-bold text-xs rounded-lg py-2 cursor-pointer">Español</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </SidebarMenuItem>
-
           <SidebarMenuItem>
             <SidebarMenuButton 
               tooltip="Salir" 
               onClick={handleLogout} 
               className={cn(
-                "text-slate-400 hover:bg-destructive/5 hover:text-destructive font-black text-[10px] uppercase tracking-widest transition-colors",
-                isCollapsed ? "h-10 w-10 justify-center p-0" : "h-10 md:h-12"
+                "text-slate-400 hover:bg-destructive/5 hover:text-destructive font-black text-[9px] uppercase tracking-widest transition-colors",
+                isCollapsed ? "h-10 w-10 justify-center p-0" : "h-10"
               )}
             >
-              <LogOut className="h-5 w-5" />
-              {!isCollapsed && <span className="font-black">Cerrar Sesión</span>}
+              <LogOut className="h-4 w-4" />
+              {!isCollapsed && <span className="font-black">Salir</span>}
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

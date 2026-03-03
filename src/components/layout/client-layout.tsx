@@ -10,9 +10,60 @@ import { Toaster } from "@/components/ui/toaster";
 import { useUser, useDoc, useFirestore, useMemoFirebase } from "@/firebase";
 import { usePathname, useRouter } from "next/navigation";
 import { doc } from "firebase/firestore";
-import { WifiOff, Menu, UserCircle, Wifi, ShieldCheck } from "lucide-react";
+import { 
+  WifiOff, 
+  Menu, 
+  UserCircle, 
+  Wifi, 
+  LayoutDashboard, 
+  ShoppingCart, 
+  Receipt, 
+  ChefHat 
+} from "lucide-react";
 import { Logo } from '@/components/ui/logo';
 import { cn } from '@/lib/utils';
+import Link from 'next/link';
+
+function MobileBottomNav() {
+  const pathname = usePathname();
+  const { user } = useUser();
+  const db = useFirestore();
+  
+  const userProfileRef = useMemoFirebase(() => {
+    if (!db || !user?.email) return null;
+    return doc(db, "users", user.email.toLowerCase());
+  }, [db, user?.email]);
+
+  const { data: profile } = useDoc(userProfileRef);
+  const role = profile?.role || 'WAITER';
+
+  // Solo mostrar para roles operativos en móvil
+  const navItems = [
+    { icon: LayoutDashboard, label: 'Inicio', url: '/', roles: ['ADMIN', 'SUPPORT', 'FINANCE'] },
+    { icon: ShoppingCart, label: 'Comandas', url: '/comandas', roles: ['ADMIN', 'WAITER', 'SUPPORT'] },
+    { icon: Receipt, label: 'POS', url: '/pos', roles: ['ADMIN', 'CASHIER', 'SUPPORT'] },
+    { icon: ChefHat, label: 'Cocina', url: '/orders', roles: ['ADMIN', 'CHEF', 'SUPPORT'] },
+  ].filter(item => item.roles.includes(role));
+
+  if (navItems.length === 0) return null;
+
+  return (
+    <div className="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-white border-t border-slate-100 flex items-center justify-around px-4 z-50 safe-area-bottom shadow-[0_-10px_40px_rgba(0,0,0,0.05)]">
+      {navItems.map((item) => {
+        const isActive = pathname === item.url;
+        return (
+          <Link key={item.url} href={item.url} className={cn(
+            "flex flex-col items-center justify-center gap-1 transition-all active:scale-90",
+            isActive ? "text-primary" : "text-slate-300"
+          )}>
+            <item.icon className={cn("h-5 w-5", isActive && "stroke-[2.5px]")} />
+            <span className="text-[8px] font-black uppercase tracking-widest">{item.label}</span>
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
 
 function AuthWrapper({ children }: { children: React.ReactNode }) {
   const { user, isUserLoading } = useUser();
@@ -44,9 +95,6 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const emailLower = user?.email?.toLowerCase();
-  const isSuperUser = emailLower === 'umbralcero7@gmail.com';
-
   const userProfileRef = useMemoFirebase(() => {
     if (!db || !user?.email) return null;
     return doc(db, "users", user.email.toLowerCase());
@@ -74,16 +122,16 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
 
   if (!isMounted) return null;
 
-  if (isUserLoading || (user && !isSuperUser && isProfileLoading && !profile)) {
+  if (isUserLoading || (user && isProfileLoading && !profile)) {
     return (
       <div className="h-dvh w-full flex flex-col items-center justify-center gap-6 bg-white overflow-hidden">
-        <div className="relative h-20 w-20">
+        <div className="relative h-16 w-16">
           <div className="absolute inset-0 rounded-full border-4 border-primary/10" />
           <div className="absolute inset-0 rounded-full border-t-4 border-primary animate-spin" />
         </div>
-        <div className="text-center space-y-2 px-6">
-          <span className="text-xl font-bold text-slate-900 tracking-tighter uppercase font-body">Aurora OS</span>
-          <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.3em] animate-pulse">Sincronizando Autoridad...</p>
+        <div className="text-center space-y-1">
+          <span className="text-lg font-black text-slate-900 tracking-tighter uppercase font-body">Aurora OS</span>
+          <p className="text-[8px] font-black text-slate-400 uppercase tracking-[0.3em] animate-pulse">Sincronizando Autoridad...</p>
         </div>
       </div>
     );
@@ -97,61 +145,58 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
       <div className="flex h-dvh w-full bg-slate-50/30 overflow-hidden relative">
         <AppSidebar />
         <main className="flex-1 overflow-hidden relative flex flex-col h-full min-h-0">
-          {/* Universal Sticky Header (Mobile & Desktop) */}
-          <div className="flex items-center justify-between px-4 md:px-8 h-16 bg-white border-b border-slate-100 shrink-0 z-40 sticky top-0">
-            <div className="flex items-center gap-4">
-              <SidebarTrigger className="h-10 w-10 bg-slate-50 hover:bg-slate-100 rounded-xl flex items-center justify-center transition-all border border-slate-100">
-                <Menu className="h-5 w-5 text-slate-600" />
+          {/* Universal Sticky Header (Minimal Slim Version) */}
+          <div className="flex items-center justify-between px-4 md:px-6 h-12 md:h-14 bg-white/80 backdrop-blur-md border-b border-slate-100 shrink-0 z-40 sticky top-0">
+            <div className="flex items-center gap-3">
+              <SidebarTrigger className="h-8 w-8 bg-slate-50 hover:bg-slate-100 rounded-lg flex items-center justify-center transition-all border border-slate-100">
+                <Menu className="h-4 w-4 text-slate-600" />
               </SidebarTrigger>
-              <div className="hidden sm:block">
-                <Logo iconOnly className="scale-75" />
+              <div className="hidden xs:block scale-75 origin-left">
+                <Logo iconOnly />
               </div>
               <div className="flex flex-col md:hidden">
-                <span className="text-[10px] font-black text-slate-900 uppercase tracking-tighter line-clamp-1">Aurora OS</span>
-                <div className="flex items-center gap-1">
-                  {isOnline ? <Wifi className="h-2 w-2 text-emerald-500" /> : <WifiOff className="h-2 w-2 text-orange-500 animate-pulse" />}
-                  <span className={cn("text-[7px] font-black uppercase tracking-widest", isOnline ? "text-emerald-500" : "text-orange-500")}>
-                    {isOnline ? "Sync" : "Local"}
-                  </span>
-                </div>
+                <span className="text-[9px] font-black text-slate-900 uppercase tracking-tighter line-clamp-1">Aurora OS</span>
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
-              <div className="hidden md:flex items-center gap-3 mr-4 px-4 py-1.5 bg-slate-50 rounded-full border border-slate-100">
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 px-3 py-1 bg-slate-50 rounded-full border border-slate-100">
                 {isOnline ? (
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5">
                     <Wifi className="h-3 w-3 text-emerald-500" />
-                    <span className="text-[8px] font-black text-emerald-600 uppercase tracking-widest">Sede Sincronizada</span>
+                    <span className="text-[7px] font-black text-emerald-600 uppercase tracking-widest hidden xs:inline">Sync Online</span>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5">
                     <WifiOff className="h-3 w-3 text-orange-500 animate-pulse" />
-                    <span className="text-[8px] font-black text-orange-600 uppercase tracking-widest">Resguardo Local Activo</span>
+                    <span className="text-[7px] font-black text-orange-600 uppercase tracking-widest hidden xs:inline">Modo Local</span>
                   </div>
                 )}
               </div>
               <button 
                 onClick={() => router.push('/settings/profile')} 
-                className="h-10 w-10 bg-slate-50 hover:bg-slate-100 rounded-xl flex items-center justify-center transition-all border border-slate-100"
+                className="h-8 w-8 bg-slate-50 hover:bg-slate-100 rounded-lg flex items-center justify-center transition-all border border-slate-100"
               >
-                <UserCircle className="h-5 w-5 text-slate-400" />
+                <UserCircle className="h-4 w-4 text-slate-400" />
               </button>
             </div>
           </div>
 
           {!isOnline && (
-            <div className="bg-orange-500 text-white px-4 md:px-10 py-3 flex items-center justify-between animate-in slide-in-from-top duration-500 z-50 shadow-lg shrink-0">
-              <div className="flex items-center gap-4">
-                <WifiOff className="h-4 w-4 md:h-5 md:w-5 animate-pulse" />
-                <span className="text-[8px] md:text-[10px] font-black uppercase tracking-[0.2em]">Modo Offline Activo • Los cambios se subirán al detectar red</span>
+            <div className="bg-orange-500 text-white px-4 py-2 flex items-center justify-center animate-in slide-in-from-top duration-500 z-50 shadow-lg shrink-0">
+              <div className="flex items-center gap-2 text-center">
+                <WifiOff className="h-3 w-3 animate-pulse" />
+                <span className="text-[8px] font-black uppercase tracking-[0.1em]">Los datos se sincronizarán al detectar red</span>
               </div>
             </div>
           )}
           
-          <div className="flex-1 w-full max-w-[1600px] mx-auto p-0 overflow-y-auto scroll-smooth safe-area-bottom">
+          <div className="flex-1 w-full max-w-[1600px] mx-auto p-0 overflow-y-auto scroll-smooth pb-20 md:pb-0">
             {children}
           </div>
+
+          {/* Mobile Navigator Bar */}
+          <MobileBottomNav />
         </main>
       </div>
     </SidebarProvider>
