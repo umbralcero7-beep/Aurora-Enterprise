@@ -10,8 +10,9 @@ import { Toaster } from "@/components/ui/toaster";
 import { useUser, useDoc, useFirestore, useMemoFirebase } from "@/firebase";
 import { usePathname, useRouter } from "next/navigation";
 import { doc } from "firebase/firestore";
-import { WifiOff, Menu, UserCircle } from "lucide-react";
+import { WifiOff, Menu, UserCircle, Wifi, ShieldCheck } from "lucide-react";
 import { Logo } from '@/components/ui/logo';
+import { cn } from '@/lib/utils';
 
 function AuthWrapper({ children }: { children: React.ReactNode }) {
   const { user, isUserLoading } = useUser();
@@ -44,7 +45,6 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
   }, []);
 
   const emailLower = user?.email?.toLowerCase();
-  // PROTOCOLO AURORA: Única cuenta de Súper Usuario permitida
   const isSuperUser = emailLower === 'umbralcero7@gmail.com';
 
   const userProfileRef = useMemoFirebase(() => {
@@ -62,7 +62,6 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (isMounted && user && profile) {
-      // Redirección forzada para roles operativos
       if (profile.role === 'WAITER' && pathname === '/') {
         router.push('/comandas');
       } else if (profile.role === 'RECEPTIONIST' && pathname === '/') {
@@ -96,29 +95,59 @@ function AuthWrapper({ children }: { children: React.ReactNode }) {
       <div className="flex h-dvh w-full bg-slate-50/30 overflow-hidden relative">
         <AppSidebar />
         <main className="flex-1 overflow-hidden relative flex flex-col h-full min-h-0">
-          {/* Mobile Header */}
-          <div className="lg:hidden flex items-center justify-between px-6 h-16 bg-white border-b border-slate-100 shrink-0 z-40 sticky top-0">
+          {/* Universal Sticky Header (Mobile & Desktop) */}
+          <div className="flex items-center justify-between px-4 md:px-8 h-16 bg-white border-b border-slate-100 shrink-0 z-40 sticky top-0">
             <div className="flex items-center gap-4">
-              <SidebarTrigger className="h-10 w-10 bg-slate-50 rounded-xl flex items-center justify-center">
+              <SidebarTrigger className="h-10 w-10 bg-slate-50 hover:bg-slate-100 rounded-xl flex items-center justify-center transition-all border border-slate-100">
                 <Menu className="h-5 w-5 text-slate-600" />
               </SidebarTrigger>
-              <Logo iconOnly className="scale-75" />
+              <div className="hidden sm:block">
+                <Logo iconOnly className="scale-75" />
+              </div>
+              <div className="flex flex-col md:hidden">
+                <span className="text-[10px] font-black text-slate-900 uppercase tracking-tighter line-clamp-1">Aurora OS</span>
+                <div className="flex items-center gap-1">
+                  {isOnline ? <Wifi className="h-2 w-2 text-emerald-500" /> : <WifiOff className="h-2 w-2 text-orange-500 animate-pulse" />}
+                  <span className={cn("text-[7px] font-black uppercase tracking-widest", isOnline ? "text-emerald-500" : "text-orange-500")}>
+                    {isOnline ? "Sync" : "Local"}
+                  </span>
+                </div>
+              </div>
             </div>
-            <button onClick={() => router.push('/settings/profile')} className="h-10 w-10 bg-slate-50 rounded-xl flex items-center justify-center">
-              <UserCircle className="h-5 w-5 text-slate-400" />
-            </button>
+
+            <div className="flex items-center gap-3">
+              <div className="hidden md:flex items-center gap-3 mr-4 px-4 py-1.5 bg-slate-50 rounded-full border border-slate-100">
+                {isOnline ? (
+                  <div className="flex items-center gap-2">
+                    <Wifi className="h-3 w-3 text-emerald-500" />
+                    <span className="text-[8px] font-black text-emerald-600 uppercase tracking-widest">Sede Sincronizada</span>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <WifiOff className="h-3 w-3 text-orange-500 animate-pulse" />
+                    <span className="text-[8px] font-black text-orange-600 uppercase tracking-widest">Resguardo Local Activo</span>
+                  </div>
+                )}
+              </div>
+              <button 
+                onClick={() => router.push('/settings/profile')} 
+                className="h-10 w-10 bg-slate-50 hover:bg-slate-100 rounded-xl flex items-center justify-center transition-all border border-slate-100"
+              >
+                <UserCircle className="h-5 w-5 text-slate-400" />
+              </button>
+            </div>
           </div>
 
           {!isOnline && (
-            <div className="bg-orange-500 text-white px-4 md:px-10 py-3 flex items-center justify-between animate-in slide-in-from-top duration-500 sticky top-16 lg:top-0 z-50 shadow-lg shrink-0">
+            <div className="bg-orange-500 text-white px-4 md:px-10 py-3 flex items-center justify-between animate-in slide-in-from-top duration-500 z-50 shadow-lg shrink-0">
               <div className="flex items-center gap-4">
                 <WifiOff className="h-4 w-4 md:h-5 md:w-5 animate-pulse" />
-                <span className="text-[8px] md:text-[10px] font-black uppercase tracking-[0.2em]">Modo Offline Activo • Resguardo Local</span>
+                <span className="text-[8px] md:text-[10px] font-black uppercase tracking-[0.2em]">Modo Offline Activo • Los cambios se subirán al detectar red</span>
               </div>
             </div>
           )}
           
-          <div className="flex-1 w-full max-w-[1600px] mx-auto p-0 overflow-y-auto scroll-smooth">
+          <div className="flex-1 w-full max-w-[1600px] mx-auto p-0 overflow-y-auto scroll-smooth safe-area-bottom">
             {children}
           </div>
         </main>
