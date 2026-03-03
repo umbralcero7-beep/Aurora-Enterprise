@@ -29,7 +29,9 @@ import {
   DatabaseZap,
   Globe,
   XCircle,
-  RotateCcw
+  RotateCcw,
+  AlertTriangle,
+  ClipboardList
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -87,7 +89,11 @@ export default function DeliveriesPage() {
   const [searchTerm, setSearchTerm] = useState("")
   const [menuSearch, setMenuSearch] = useState("")
   const [isRegisterOpen, setIsRegisterOpen] = useState(false)
-  const [selectedOrder, setSelectedOrder] = useState<any>(null)
+  const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false)
+  const [cancellingDelivery, setCancellingDelivery] = useState<any>(null)
+  const [cancelReason, setCancelReason] = useState("")
+  const [confirmOrderNum, setConfirmOrderNum] = useState("")
+  
   const [loading, setLoading] = useState(false)
   const [isSearchingCustomer, setIsSearchingCustomer] = useState(false)
   const [customerRecognized, setCustomerRecognized] = useState(false)
@@ -152,7 +158,6 @@ export default function DeliveriesPage() {
     return deliveries.filter(d => d.status === 'Anulado').length
   }, [deliveries])
 
-  // Lógica de Reconocimiento Inteligente de Clientes (Soporta escala masiva)
   useEffect(() => {
     const fetchCustomer = async () => {
       if (deliveryData.phone.length >= 7 && db && effectiveBusinessId) {
@@ -342,13 +347,46 @@ export default function DeliveriesPage() {
     }
   }
 
-  const updateStatus = async (deliveryId: string, newStatus: string) => {
+  const updateStatus = async (deliveryId: string, newStatus: string, extraData: any = {}) => {
     if (!db) return
     try {
-      await updateDoc(doc(db, "deliveries", deliveryId), { status: newStatus })
+      await updateDoc(doc(db, "deliveries", deliveryId), { 
+        status: newStatus,
+        ...extraData,
+        updatedAt: new Date().toISOString()
+      })
       toast({ title: "Estado Actualizado", description: `Pedido marcado como ${newStatus}.` })
     } catch (error) {
       console.error(error)
+    }
+  }
+
+  const handleOpenCancelDialog = (delivery: any) => {
+    setCancellingDelivery(delivery)
+    setCancelReason("")
+    setConfirmOrderNum("")
+    setIsCancelDialogOpen(true)
+  }
+
+  const confirmCancellation = async () => {
+    if (!cancellingDelivery || !cancelReason.trim() || confirmOrderNum !== cancellingDelivery.orderNumber.toString()) {
+      toast({ variant: "destructive", title: "Error de Validación", description: "Verifica el número de domicilio y el motivo." })
+      return
+    }
+
+    setLoading(true)
+    try {
+      await updateStatus(cancellingDelivery.id, "Anulado", {
+        cancellationReason: cancelReason.trim(),
+        cancelledAt: new Date().toISOString(),
+        cancelledBy: user?.email || "System"
+      })
+      setIsCancelDialogOpen(false)
+      setCancellingDelivery(null)
+    } catch (error) {
+      console.error(error)
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -560,14 +598,14 @@ export default function DeliveriesPage() {
         </Card>
         <Card className="bg-slate-50 border-slate-100 shadow-xl rounded-[2rem] p-2 transition-all hover:shadow-2xl">
           <CardHeader className="pb-2">
-            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Estado Crítico</CardTitle>
+            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Estado de Bajas</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-4xl font-black text-slate-900 tracking-tighter">
               {cancelledCount}
             </div>
             <p className="text-[9px] mt-2 text-muted-foreground font-black uppercase tracking-tight flex items-center gap-1">
-              <XCircle className="h-3 w-3 text-destructive" /> Pedidos Anulados
+              <XCircle className="h-3 w-3 text-destructive" /> Registros Anulados
             </p>
           </CardContent>
         </Card>
@@ -630,6 +668,17 @@ export default function DeliveriesPage() {
                     <p className="text-sm font-bold text-slate-700 leading-relaxed uppercase italic">"{delivery.address}"</p>
                   </div>
                   
+                  {delivery.status === 'Anulado' && (
+                    <div className="p-4 bg-destructive/5 rounded-xl border border-destructive/10 space-y-2">
+                      <p className="text-[8px] font-black text-destructive uppercase tracking-widest flex items-center gap-2">
+                        <AlertTriangle className="h-2.5 w-2.5" /> Motivo de Anulación
+                      </p>
+                      <p className="text-[10px] font-bold text-slate-600 uppercase italic leading-relaxed">
+                        "{delivery.cancellationReason || "Sin motivo registrado"}"
+                      </p>
+                    </div>
+                  )}
+
                   <div className="space-y-3">
                     <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-50 pb-2">Comanda</p>
                     <ul className="space-y-2">
@@ -664,23 +713,13 @@ export default function DeliveriesPage() {
                         <Button className="w-full bg-primary h-11 rounded-xl font-black text-[9px] uppercase tracking-widest" onClick={() => updateStatus(delivery.id, "En Camino")}>
                           Marcar en Camino
                         </Button>
-                        <Dialog>
-                          <DialogTrigger asChild>
-                            <Button variant="outline" className="w-full border-destructive text-destructive h-11 rounded-xl font-black text-[9px] uppercase tracking-widest">
-                              Anular Pedido
-                            </Button>
-                          </DialogTrigger>
-                          <DialogContent className="max-w-sm rounded-[2rem]">
-                            <DialogHeader>
-                              <DialogTitle className="text-xl font-black uppercase tracking-tighter text-slate-900">¿Anular Domicilio?</DialogTitle>
-                              <DialogDescription className="text-xs font-bold text-slate-400">Esta acción retirará el pedido del despacho activo.</DialogDescription>
-                            </DialogHeader>
-                            <DialogFooter className="flex gap-3 pt-4">
-                              <Button variant="ghost" className="flex-1 rounded-xl font-black text-[10px] uppercase">Conservar</Button>
-                              <Button className="flex-1 bg-destructive rounded-xl font-black text-[10px] uppercase text-white" onClick={() => updateStatus(delivery.id, "Anulado")}>Confirmar Anulación</Button>
-                            </DialogFooter>
-                          </DialogContent>
-                        </Dialog>
+                        <Button 
+                          variant="outline" 
+                          className="w-full border-destructive text-destructive h-11 rounded-xl font-black text-[9px] uppercase tracking-widest"
+                          onClick={() => handleOpenCancelDialog(delivery)}
+                        >
+                          Anular Pedido
+                        </Button>
                       </>
                     )}
                     {delivery.status === 'En Camino' && (
@@ -688,7 +727,11 @@ export default function DeliveriesPage() {
                         <Button className="w-full bg-emerald-500 h-11 rounded-xl font-black text-[9px] uppercase tracking-widest" onClick={() => updateStatus(delivery.id, "Entregado")}>
                           Confirmar Entrega
                         </Button>
-                        <Button variant="outline" className="w-full border-destructive text-destructive h-11 rounded-xl font-black text-[9px] uppercase tracking-widest" onClick={() => updateStatus(delivery.id, "Anulado")}>
+                        <Button 
+                          variant="outline" 
+                          className="w-full border-destructive text-destructive h-11 rounded-xl font-black text-[9px] uppercase tracking-widest" 
+                          onClick={() => handleOpenCancelDialog(delivery)}
+                        >
                           Anular
                         </Button>
                       </>
@@ -720,6 +763,68 @@ export default function DeliveriesPage() {
           )}
         </div>
       )}
+
+      {/* DIÁLOGO DE ANULACIÓN MAESTRO */}
+      <Dialog open={isCancelDialogOpen} onOpenChange={setIsCancelDialogOpen}>
+        <DialogContent className="max-w-md rounded-[2.5rem] p-10 bg-white border-none shadow-2xl">
+          <DialogHeader className="space-y-4">
+            <div className="h-16 w-16 bg-destructive/10 text-destructive rounded-[1.5rem] flex items-center justify-center shadow-inner">
+              <AlertTriangle className="h-8 w-8" />
+            </div>
+            <div className="space-y-1">
+              <DialogTitle className="text-2xl font-black uppercase tracking-tighter text-slate-900">Protocolo de Anulación</DialogTitle>
+              <DialogDescription className="text-xs font-bold text-slate-400 italic">
+                Sede: {effectiveVenueName} • Auditoría Obligatoria
+              </DialogDescription>
+            </div>
+          </DialogHeader>
+
+          <div className="py-8 space-y-6">
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Confirmar # de Domicilio</Label>
+              <div className="relative">
+                <Hash className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300" />
+                <Input 
+                  placeholder={`Escribe ${cancellingDelivery?.orderNumber} para confirmar`}
+                  value={confirmOrderNum}
+                  onChange={(e) => setConfirmOrderNum(e.target.value)}
+                  className="h-14 pl-12 rounded-2xl bg-slate-50 border-none font-black text-sm uppercase focus:ring-2 focus:ring-destructive/20"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Motivo de la Anulación</Label>
+              <div className="relative">
+                <ClipboardList className="absolute left-4 top-6 h-4 w-4 text-slate-300" />
+                <Textarea 
+                  placeholder="Ej: Cliente no respondió, error en dirección, pedido duplicado..."
+                  value={cancelReason}
+                  onChange={(e) => setCancelReason(e.target.value)}
+                  className="h-32 pl-12 pt-5 rounded-2xl bg-slate-50 border-none font-bold text-xs uppercase resize-none focus:ring-2 focus:ring-destructive/20"
+                />
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter className="flex flex-col gap-3">
+            <Button 
+              className="w-full h-16 bg-destructive hover:bg-destructive/90 text-white rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-destructive/20 transition-all active:scale-95 disabled:opacity-30"
+              onClick={confirmCancellation}
+              disabled={loading || !cancelReason.trim() || confirmOrderNum !== cancellingDelivery?.orderNumber.toString()}
+            >
+              {loading ? <Loader2 className="animate-spin h-5 w-5" /> : "Ejecutar Anulación de Registro"}
+            </Button>
+            <Button 
+              variant="ghost" 
+              className="w-full h-12 font-black text-[10px] uppercase text-slate-400"
+              onClick={() => setIsCancelDialogOpen(false)}
+            >
+              Mantener Pedido Activo
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
