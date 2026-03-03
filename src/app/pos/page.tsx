@@ -73,6 +73,8 @@ export default function POSPage() {
   const { user } = useUser()
   const { toast } = useToast()
   
+  const categories = ["Todos", "Entradas", "Platos Fuertes", "Bebidas", "Postres"]
+  
   const [activeTab, setActiveTab] = useState("direct") 
   const [selectedOrder, setSelectedOrder] = useState<any>(null) 
   const [directCart, setDirectCart] = useState<CartItem[]>([]) 
@@ -537,10 +539,12 @@ export default function POSPage() {
                     </div>
                   )}
 
-                  <div className="p-4">
-                    <div className="bg-slate-900 rounded-2xl p-4 text-white space-y-2 border border-white/5 shadow-xl">
-                      <div className="flex items-center gap-2"><BrainCircuit className="h-4 w-4 text-primary" /><span className="text-[8px] font-black uppercase text-primary">Cero Checkout</span></div>
-                      <p className="text-[8px] font-bold italic text-slate-400 uppercase leading-snug">"ERP sincronizado. El stock se descontará al confirmar el pago."</p>
+                  <div className="p-8">
+                    <div className="bg-slate-900 rounded-[2rem] p-6 text-white space-y-3 relative overflow-hidden shadow-2xl border border-white/5">
+                      <div className="flex items-center gap-3 relative z-10"><BrainCircuit className="h-5 w-5 text-primary" /><span className="text-[9px] font-black uppercase text-primary">Cero Checkout Audit</span></div>
+                      <p className="text-[10px] font-black italic text-slate-400 uppercase leading-relaxed relative z-10">
+                        "Verifica los platos antes del cierre fiscal. El ERP se actualizará al confirmar el pago."
+                      </p>
                     </div>
                   </div>
                 </>
