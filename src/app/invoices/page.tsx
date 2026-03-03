@@ -15,7 +15,9 @@ import {
   Printer,
   CreditCard,
   Banknote,
-  Smartphone
+  Smartphone,
+  ShieldCheck,
+  Mail
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -75,6 +77,7 @@ export default function InvoicesPage() {
 
   const filteredInvoices = invoices?.filter(inv => 
     inv.customerName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    inv.customerTaxId?.includes(searchTerm) ||
     inv.paymentMethod?.toLowerCase().includes(searchTerm.toLowerCase())
   ) || []
 
@@ -151,7 +154,7 @@ export default function InvoicesPage() {
         <div className="relative flex-1">
           <Search className="absolute left-6 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
           <Input 
-            placeholder="Buscar por cliente o método de pago..." 
+            placeholder="Buscar por cliente, NIT o método..." 
             className="pl-16 h-16 rounded-[1.8rem] bg-slate-50 border-none font-bold text-sm placeholder:text-slate-300"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -172,11 +175,11 @@ export default function InvoicesPage() {
           <Table>
             <TableHeader className="bg-slate-50/50">
               <TableRow className="border-b border-slate-100">
-                <TableHead className="font-black text-[10px] uppercase tracking-widest py-8 px-10">Fecha y Hora</TableHead>
-                <TableHead className="font-black text-[10px] uppercase tracking-widest">Identidad Cliente</TableHead>
-                <TableHead className="font-black text-[10px] uppercase tracking-widest text-center">Método</TableHead>
+                <TableHead className="font-black text-[10px] uppercase tracking-widest py-8 px-10">Fecha / Documento</TableHead>
+                <TableHead className="font-black text-[10px] uppercase tracking-widest">Identidad Fiscal</TableHead>
+                <TableHead className="font-black text-[10px] uppercase tracking-widest text-center">Estatus</TableHead>
                 <TableHead className="text-right font-black text-[10px] uppercase tracking-widest">Monto Total</TableHead>
-                <TableHead className="text-right font-black text-[10px] uppercase tracking-widest px-10">Sede / Auditor</TableHead>
+                <TableHead className="text-right font-black text-[10px] uppercase tracking-widest px-10">Acción</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -189,39 +192,44 @@ export default function InvoicesPage() {
               ) : (
                 filteredInvoices.map((invoice) => (
                   <TableRow key={invoice.id} className="hover:bg-slate-50/50 transition-colors border-b border-slate-50">
-                    <TableCell className="px-10 py-6 text-[10px] font-black text-slate-400 uppercase tracking-tighter">
-                      {invoice.timestamp ? format(new Date(invoice.timestamp), "PPp", { locale: dateLocale }) : "---"}
+                    <TableCell className="px-10 py-6">
+                      <div className="flex flex-col">
+                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-tighter">
+                          {invoice.timestamp ? format(new Date(invoice.timestamp), "dd/MM/yy HH:mm", { locale: dateLocale }) : "---"}
+                        </span>
+                        <span className="font-black text-xs text-primary uppercase">{invoice.invoiceNumber || invoice.orderNumber}</span>
+                      </div>
                     </TableCell>
                     <TableCell>
                       <div className="flex flex-col">
                         <span className="font-black text-xs text-slate-900 uppercase">{invoice.customerName || "Consumidor Final"}</span>
-                        <span className="text-[9px] text-slate-400 font-black uppercase tracking-tighter">{invoice.customerTaxId || "S/N"}</span>
+                        <span className="text-[9px] text-slate-400 font-black uppercase tracking-tighter flex items-center gap-1">
+                          {invoice.isElectronic && <ShieldCheck className="h-2 w-2 text-emerald-500" />}
+                          NIT: {invoice.customerTaxId || "S/N"}
+                        </span>
                       </div>
                     </TableCell>
                     <TableCell className="text-center">
                       <Badge variant="outline" className={cn(
                         "rounded-full font-black text-[8px] uppercase px-4 py-1",
-                        invoice.paymentMethod === 'Nequi' ? "border-purple-200 text-purple-600 bg-purple-50/50" :
-                        invoice.paymentMethod === 'Datafono' ? "border-blue-200 text-blue-600 bg-blue-50/50" : "border-emerald-200 text-emerald-600 bg-emerald-50/50"
+                        invoice.isElectronic ? "border-emerald-200 text-emerald-600 bg-emerald-50" : "border-slate-200 text-slate-400 bg-slate-50"
                       )}>
-                        {getPaymentMethodIcon(invoice.paymentMethod)}
-                        {invoice.paymentMethod || "Efectivo"}
+                        {invoice.isElectronic ? "FACTURA ELECTRÓNICA" : "TICKET POS"}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right font-black text-primary text-xl tracking-tighter">
                       ${Number(invoice.total).toFixed(2)}
                     </TableCell>
                     <TableCell className="text-right px-10">
-                      <div className="flex flex-col items-end">
-                        <span className="text-[9px] font-black uppercase text-slate-400">{invoice.assignedVenue || 'Global'}</span>
-                        <div className="flex gap-2 mt-2">
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-200 hover:text-primary rounded-xl">
-                            <Printer className="h-4 w-4" />
+                      <div className="flex justify-end gap-2">
+                        {invoice.isElectronic && (
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-200 hover:text-emerald-500 rounded-xl" title="Re-enviar Email">
+                            <Mail className="h-4 w-4" />
                           </Button>
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-200 rounded-xl">
-                            <ExternalLink className="h-4 w-4" />
-                          </Button>
-                        </div>
+                        )}
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-200 hover:text-primary rounded-xl">
+                          <Printer className="h-4 w-4" />
+                        </Button>
                       </div>
                     </TableCell>
                   </TableRow>

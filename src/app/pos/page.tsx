@@ -25,7 +25,12 @@ import {
   Zap,
   ShoppingBag,
   BrainCircuit,
-  ChevronUp
+  ChevronUp,
+  FileText,
+  Mail,
+  User,
+  MapPin,
+  IdCard
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -43,6 +48,9 @@ import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from "@
 import { collection, query, where, addDoc, doc, updateDoc, serverTimestamp } from "firebase/firestore"
 import { useToast } from "@/hooks/use-toast"
 import { cn, formatCurrencyDetailed } from "@/lib/utils"
+import { Switch } from "@/components/ui/switch"
+import { Label } from "@/components/ui/label"
+import { processElectronicInvoice } from "@/ai/flows/electronic-invoice-flow"
 
 // Carta Aurora Precargada para Respaldo Demo
 const DEFAULT_MENU = [
@@ -65,9 +73,9 @@ export default function POSPage() {
   const { user } = useUser()
   const { toast } = useToast()
   
-  const [activeTab, setActiveTab] = useState("direct") // "direct" o "tables"
-  const [selectedOrder, setSelectedOrder] = useState<any>(null) // Para órdenes de mesas
-  const [directCart, setDirectCart] = useState<CartItem[]>([]) // Para venta rápida
+  const [activeTab, setActiveTab] = useState("direct") 
+  const [selectedOrder, setSelectedOrder] = useState<any>(null) 
+  const [directCart, setDirectCart] = useState<CartItem[]>([]) 
   const [paymentMethod, setPaymentMethod] = useState<'Efectivo' | 'Datafono' | 'Nequi'>('Efectivo')
   const [isFinishing, setIsFinishing] = useState(false)
   const [menuSearch, setMenuSearch] = useState("")
@@ -75,7 +83,14 @@ export default function POSPage() {
   const [cashReceived, setCashAmount] = useState<number>(0)
   const [activeCategory, setActiveCategory] = useState("Todos")
 
-  const categories = ["Todos", "Entradas", "Platos Fuertes", "Bebidas", "Postres"]
+  // Facturación Electrónica State
+  const [isElectronic, setIsElectronic] = useState(false)
+  const [customerData, setCustomerData] = useState({
+    name: "",
+    taxId: "",
+    email: "",
+    address: ""
+  })
 
   const userProfileRef = useMemoFirebase(() => {
     if (!db || !user?.email) return null;
@@ -90,7 +105,6 @@ export default function POSPage() {
   const effectiveBusinessId = profile?.businessId || (isSuperUser ? 'matu' : null);
   const effectiveVenueName = profile?.assignedVenue || 'Sede Central';
 
-  // --- CONSULTAS ---
   const openOrdersQuery = useMemoFirebase(() => {
     if (!db || !effectiveBusinessId) return null
     return query(collection(db, "orders"), where("businessId", "==", effectiveBusinessId))
@@ -117,7 +131,6 @@ export default function POSPage() {
     return matchesSearch && matchesCategory
   })
 
-  // Mapeo de mesas
   const tables = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
   const tableData = useMemo(() => {
     const map: Record<string, any> = {}
@@ -125,13 +138,11 @@ export default function POSPage() {
     return map
   }, [activeOrders])
 
-  // --- LÓGICA ---
   const addToDirectCart = (item: any) => {
     if (item.available === false) {
       toast({ variant: "destructive", title: "Agotado", description: "Plato no disponible." })
       return
     }
-    // Al añadir algo directo, quitamos la selección de mesa para enfocarnos en la venta rápida
     setSelectedOrder(null)
     setDirectCart(prev => {
       const existing = prev.find(i => i.id === item.id)
@@ -141,12 +152,6 @@ export default function POSPage() {
       return [...prev, { id: item.id, name: item.name, price: Number(item.price), quantity: 1 }]
     })
     toast({ title: "Agregado", description: item.name, duration: 500 })
-  }
-
-  const updateDirectQty = (id: string, delta: number) => {
-    setDirectCart(prev => prev.map(i => 
-      i.id === id ? { ...i, quantity: Math.max(1, i.quantity + delta) } : i
-    ))
   }
 
   const selectOrder = (order: any) => {
@@ -168,13 +173,25 @@ export default function POSPage() {
       return
     }
 
+    if (isElectronic && (!customerData.name || !customerData.taxId || !customerData.email)) {
+      toast({ variant: "destructive", title: "Datos Fiscales", description: "Completa los datos del cliente para la factura electrónica." })
+      return
+    }
+
     setIsFinishing(true)
     try {
-      await addDoc(collection(db, "invoices"), {
+      const invoiceNum = `INV-${Date.now().toString().slice(-6)}`;
+      
+      const invoiceData = {
         orderId: isDirect ? "direct-sale" : selectedOrder.id,
         orderNumber: isDirect ? `DIR-${Date.now().toString().slice(-4)}` : (selectedOrder.orderNumber || 'S/N'),
+        invoiceNumber: invoiceNum,
         tableNumber: isDirect ? "PARA LLEVAR" : selectedOrder.tableNumber,
-        customerName: "Consumidor Final",
+        customerName: isElectronic ? customerData.name : "Consumidor Final",
+        customerTaxId: isElectronic ? customerData.taxId : "S/N",
+        customerEmail: isElectronic ? customerData.email : "",
+        customerAddress: isElectronic ? customerData.address : "",
+        isElectronic: isElectronic,
         items: cartToProcess,
         subtotal: totalToProcess / 1.15,
         tax: totalToProcess - (totalToProcess / 1.15),
@@ -185,17 +202,37 @@ export default function POSPage() {
         venueId: effectiveBusinessId,
         assignedVenue: effectiveVenueName,
         cashierName: (profile?.displayName || user?.email?.split('@')[0] || 'CAJERO').toUpperCase()
-      })
+      }
+
+      await addDoc(collection(db, "invoices"), invoiceData)
       
       if (!isDirect && selectedOrder) {
         await updateDoc(doc(db, "orders", selectedOrder.id), { status: "Closed" })
       }
 
+      // Despachar con IA si es electrónica
+      if (isElectronic) {
+        const aiResult = await processElectronicInvoice({
+          customerName: customerData.name,
+          taxId: customerData.taxId,
+          email: customerData.email,
+          address: customerData.address,
+          items: cartToProcess,
+          total: totalToProcess,
+          invoiceNumber: invoiceNum
+        });
+        toast({ title: "Cero: Factura Enviada", description: aiResult.message });
+      }
+
       toast({ title: "¡Venta Exitosa!", description: "Transacción auditada y registrada." })
+      
+      // Reset
       setSelectedOrder(null)
       setDirectCart([])
       setShowCheckoutMobile(false)
       setCashAmount(0)
+      setIsElectronic(false)
+      setCustomerData({ name: "", taxId: "", email: "", address: "" })
     } catch (error) {
       console.error(error)
     } finally {
@@ -210,7 +247,6 @@ export default function POSPage() {
   return (
     <div className="flex flex-col lg:grid lg:grid-cols-12 h-[calc(100svh-2.5rem)] bg-white font-body overflow-hidden">
       
-      {/* 🛠️ 1. PANEL PRINCIPAL: MENU O MESAS */}
       <div className={cn(
         "lg:col-span-8 flex flex-col h-full bg-slate-50/50 overflow-hidden relative",
         showCheckoutMobile ? "hidden lg:flex" : "flex"
@@ -322,7 +358,6 @@ export default function POSPage() {
           </Tabs>
         </ScrollArea>
 
-        {/* 📱 BARRA DE TOTAL MÓVIL */}
         {directCart.length > 0 && !showCheckoutMobile && (
           <div className="lg:hidden fixed bottom-20 left-4 right-4 z-50 animate-in slide-in-from-bottom-5 duration-500">
             <Button 
@@ -342,7 +377,6 @@ export default function POSPage() {
         )}
       </div>
 
-      {/* 🧾 2. PANEL DERECHO: FACTURACIÓN */}
       <Card className={cn(
         "lg:col-span-4 rounded-none border-none lg:border-l flex flex-col shadow-2xl bg-white z-30",
         showCheckoutMobile ? "fixed inset-0 h-full w-full" : "hidden lg:flex"
@@ -393,6 +427,75 @@ export default function POSPage() {
 
               {(directCart.length > 0 || selectedOrder) && (
                 <>
+                  <div className="p-4 space-y-4 bg-white">
+                    <div className="flex items-center justify-between px-2">
+                      <div className="flex items-center gap-2">
+                        <FileText className="h-4 w-4 text-primary" />
+                        <Label htmlFor="electronic-toggle" className="text-[9px] font-black uppercase tracking-widest text-slate-600">Factura Electrónica</Label>
+                      </div>
+                      <Switch 
+                        id="electronic-toggle"
+                        checked={isElectronic}
+                        onCheckedChange={setIsElectronic}
+                        className="data-[state=checked]:bg-primary"
+                      />
+                    </div>
+
+                    {isElectronic && (
+                      <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 space-y-4 animate-in fade-in slide-in-from-top-2 duration-300">
+                        <div className="space-y-1.5">
+                          <Label className="text-[8px] font-black uppercase text-slate-400 ml-1">Nombre / Razón Social</Label>
+                          <div className="relative">
+                            <User className="absolute left-3 top-1/2 -translate-y-1/2 h-3 w-3 text-slate-300" />
+                            <Input 
+                              placeholder="Ej: Juan Pérez o Empresa SAS" 
+                              className="h-10 pl-9 rounded-xl bg-white border-slate-100 text-[10px] font-bold uppercase"
+                              value={customerData.name}
+                              onChange={(e) => setCustomerData({...customerData, name: e.target.value})}
+                            />
+                          </div>
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label className="text-[8px] font-black uppercase text-slate-400 ml-1">NIT / RUT (Sin Guiones)</Label>
+                          <div className="relative">
+                            <IdCard className="absolute left-3 top-1/2 -translate-y-1/2 h-3 w-3 text-slate-300" />
+                            <Input 
+                              placeholder="900123456" 
+                              className="h-10 pl-9 rounded-xl bg-white border-slate-100 text-[10px] font-bold"
+                              value={customerData.taxId}
+                              onChange={(e) => setCustomerData({...customerData, taxId: e.target.value})}
+                            />
+                          </div>
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label className="text-[8px] font-black uppercase text-slate-400 ml-1">Email de Envío</Label>
+                          <div className="relative">
+                            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-3 w-3 text-slate-300" />
+                            <Input 
+                              type="email"
+                              placeholder="cliente@correo.com" 
+                              className="h-10 pl-9 rounded-xl bg-white border-slate-100 text-[10px] font-bold"
+                              value={customerData.email}
+                              onChange={(e) => setCustomerData({...customerData, email: e.target.value.toLowerCase()})}
+                            />
+                          </div>
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label className="text-[8px] font-black uppercase text-slate-400 ml-1">Dirección Fiscal</Label>
+                          <div className="relative">
+                            <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-3 w-3 text-slate-300" />
+                            <Input 
+                              placeholder="Calle 123 # 45-67" 
+                              className="h-10 pl-9 rounded-xl bg-white border-slate-100 text-[10px] font-bold uppercase"
+                              value={customerData.address}
+                              onChange={(e) => setCustomerData({...customerData, address: e.target.value})}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
                   <div className="p-6 space-y-4">
                     <p className="text-[8px] font-black uppercase text-slate-400 tracking-widest text-center">Método de Recaudo</p>
                     <div className="grid grid-cols-3 gap-2">
@@ -457,7 +560,7 @@ export default function POSPage() {
               disabled={currentTotal === 0 || isFinishing}
               onClick={handleFinalizeInvoice}
             >
-              {isFinishing ? <Loader2 className="animate-spin h-6 w-6" /> : <><CheckCircle2 className="mr-2 h-5 w-5" /> Cobrar</>}
+              {isFinishing ? <Loader2 className="animate-spin h-6 w-6" /> : <><CheckCircle2 className="mr-2 h-5 w-5" /> {isElectronic ? "Emitir Electrónica" : "Cobrar"}</>}
             </Button>
             <Button 
               variant="outline"
