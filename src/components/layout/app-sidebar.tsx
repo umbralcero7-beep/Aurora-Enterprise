@@ -234,12 +234,12 @@ export function AppSidebar() {
     <Sidebar collapsible="icon" className="border-r border-slate-100 bg-white">
       <SidebarHeader className={cn(
         "flex flex-col items-center justify-center border-b border-slate-50 gap-2 overflow-hidden transition-all duration-300",
-        isCollapsed ? "h-14 px-0" : "h-20 px-4"
+        isCollapsed ? "h-10 px-0" : "h-10 px-4"
       )}>
         {!isCollapsed ? (
-          <Logo className="scale-75 origin-left" />
+          <Logo className="scale-50 origin-left" />
         ) : (
-          <Logo iconOnly className="scale-90" />
+          <Logo iconOnly className="scale-75" />
         )}
       </SidebarHeader>
       
