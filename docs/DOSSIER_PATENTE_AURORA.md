@@ -1,64 +1,55 @@
-# 🌅 Aurora OS — Dossier Técnico de Patente (V5.0)
+
+# 🌅 Aurora OS — Dossier Técnico de Patente (V5.5)
 ## Documento de Soporte para Propiedad Intelectual — Umbral Cero
 
 Este documento ha sido redactado para la protección legal, registro de patente y revisión técnica de **Aurora OS**, el sistema operativo estratégico para gastronomía de élite.
 
 ---
 
-## 🏗️ 1. Arquitectura Tecnológica (The Stack)
-Aurora no es una página web; es una **Aplicación de Página Única (SPA) Progresiva** construida sobre infraestructura de alta respuesta.
+## 🏢 1. Innovación en Multitenencia (Claim de Patente)
+Aurora OS rompe el paradigma de los sistemas POS tradicionales mediante su **Motor de Aislamiento de ADN de Negocio**. 
 
-- **Lenguaje Principal**: TypeScript (Superset de JavaScript que garantiza código libre de errores de tipado).
-- **Framework Frontend**: Next.js 15 (App Router) - El estándar más moderno para aplicaciones web de alto rendimiento.
-- **Motor de Interfaz**: React 19 con ShadCN UI y Tailwind CSS (Diseño atómico basado en componentes).
-- **Cerebro (IA)**: Google Gemini 2.0 Flash orquestado vía Genkit (Inferencia de baja latencia).
-- **Persistencia de Datos**: Firebase Firestore (NoSQL) con sincronización en tiempo real.
-- **Seguridad**: Protocolo Cero Trust (JWT, Firebase Auth y Reglas de Seguridad a nivel de base de datos).
+### 1.1 Soberanía Multi-Marca
+A diferencia de otros sistemas, Aurora permite la coexistencia de múltiples marcas comerciales (ej: Frutas y Sabores y Pikate) bajo una misma infraestructura, garantizando:
+- **Aislamiento Cero-Cruce**: Los datos están indexados por `businessId` a nivel de reglas de seguridad de base de datos (`firestore.rules`). Ninguna petición puede acceder a datos de otra marca sin la autorización del Súper Usuario.
+- **Escalabilidad Elástica**: Se pueden inyectar nuevas unidades de negocio sin necesidad de re-programación, utilizando el protocolo de "Brand Injection".
 
 ---
 
-## 🧠 2. Innovaciones y "Claims" de Patente
-Los siguientes módulos representan la novedad técnica de Aurora frente a competidores tradicionales:
+## 🏗️ 2. Arquitectura Tecnológica (The Stack)
+Aurora es una **Aplicación de Página Única (SPA) Progresiva** construida sobre infraestructura de alta respuesta.
 
-### 2.1 Cero AI: Auditoría Predictiva
-A diferencia de un ERP tradicional que solo guarda datos, el motor **Cero** utiliza modelos de lenguaje extensos (LLM) para:
-- Auditar archivos Excel antes de la inyección (Detección de anomalías en cargos y costos).
-- Forecasting de demanda basado en histórico de comandas.
-- Análisis de ROI conversacional (Chat BI).
-
-### 2.2 Persistencia Híbrida (Modo Offline Real)
-Aurora utiliza un motor de persistencia multi-capa. Si la conexión a internet falla, el sistema conmuta automáticamente a **IndexedDB** en el navegador del usuario, permitiendo seguir facturando y despachando sin pérdida de datos. La sincronización es atómica una vez que vuelve la red.
-
-### 2.3 Aislamiento de Roles Contextual
-El sistema reconfigura su DOM (Document Object Model) basándose en el "Claim" de autoridad del usuario. Un mesero no solo tiene el acceso denegado a las finanzas; su interfaz física cambia para optimizar la velocidad de toma de pedido, eliminando distracciones.
-
-### 2.4 Deep HR & Payroll Engine
-Integración nativa de cálculos prestacionales (liquidaciones proyectadas) cruzadas con el ticket promedio por sede, permitiendo medir la rentabilidad del talento humano en tiempo real.
+- **Frontend**: Next.js 15 (App Router) + React 19.
+- **Estilo**: ShadCN UI + Tailwind CSS (Diseño atómico).
+- **IA**: Google Gemini 2.0 Flash via Genkit (Inferencia estratégica).
+- **Backend/DB**: Firebase Firestore con persistencia híbrida (Online/Offline).
 
 ---
 
-## 📁 3. Guía para Revisión de Código (Code Review)
-Si un perito o auditor revisa el código fuente, estos son los archivos clave que demuestran la propiedad intelectual de Umbral Cero:
+## 🧠 3. Claims de Innovación Tecnológica
 
-### A. Definición de la Entidad (Blueprint)
-- **Ruta**: `docs/backend.json`
-- **Por qué mostrarlo**: Define la estructura lógica y relacional de todo el ecosistema. Es el mapa genético del sistema.
+### 3.1 Cero AI: Auditoría Predictiva
+El motor **Cero** utiliza LLMs para auditar archivos Excel de nómina e inventario, detectando anomalías antes de la persistencia.
 
-### B. Lógica de Inteligencia Artificial
-- **Ruta**: `src/ai/flows/*.ts` (especialmente `hr-analysis-flow.ts` y `inventory-analyst-flow.ts`)
-- **Por qué mostrarlo**: Demuestra la implementación propietaria de flujos de IA que no existen en otros sistemas POS.
+### 3.2 Persistencia Híbrida (Modo Offline Real)
+Uso de **IndexedDB** para permitir facturación y despacho ininterrumpido en zonas de baja conectividad, con sincronización atómica posterior.
 
-### C. Seguridad y Acceso (Cero Trust)
-- **Ruta**: `firestore.rules` y `src/app/settings/users/page.tsx`
-- **Por qué mostrarlo**: Prueba el blindaje de los datos y cómo solo los usuarios en la "White-list" pueden operar.
-
-### D. Gestión de Estados y Persistencia
-- **Ruta**: `src/firebase/index.ts`
-- **Por qué mostrarlo**: Aquí reside la configuración de la persistencia offline y la sincronización con la nube.
+### 3.3 Aislamiento de Roles Contextual
+Reconfiguración dinámica de la interfaz basada en el "Claim" de autoridad del usuario (Mesero vs Admin vs Soporte).
 
 ---
 
-## 🛡️ 4. Declaración de Marca
-**Umbral Cero** es el fabricante y dueño único de los derechos de explotación de Aurora OS. El código ha sido diseñado bajo principios de **Soberanía Tecnológica**, lo que significa que no depende de terceros para sus cálculos financieros o lógicas de negocio críticas.
+## 📁 4. Guía para Revisión de Código (Archivos Críticos)
+Para demostrar la propiedad intelectual de Umbral Cero, se deben presentar:
+
+1.  **Blueprint Relacional**: `docs/backend.json` (Define la genética del sistema).
+2.  **Lógica de Aislamiento**: `src/app/settings/venues/page.tsx` (Gestión de marcas).
+3.  **Flujos de IA**: `src/ai/flows/*.ts` (Demuestra la originalidad del motor Cero).
+4.  **Seguridad**: `firestore.rules` (Prueba el blindaje de datos multi-marca).
+
+---
+
+## 🛡️ 5. Declaración de Marca
+**Umbral Cero** es el fabricante y dueño único de los derechos de explotación de Aurora OS. El código ha sido diseñado bajo principios de **Soberanía Tecnológica**.
 
 **Desarrollado por Umbral Cero — Tecnología de precisión.**
