@@ -57,7 +57,8 @@ import {
   ShoppingBag,
   CloudLightning,
   Key,
-  FileCheck
+  FileCheck,
+  Printer
 } from 'lucide-react';
 import {
   Select,
@@ -514,6 +515,13 @@ export default function SettingsPage() {
                     </div>
                   </CardHeader>
                   <CardContent className="p-0 space-y-10">
+                    <div className="p-4 bg-blue-50 border border-blue-100 rounded-2xl flex items-start gap-4 shadow-sm">
+                      <Printer className="h-5 w-5 text-blue-600 shrink-0 mt-0.5" />
+                      <p className="text-[10px] text-blue-800 font-black leading-relaxed uppercase">
+                        Capacidad Multi-Caja: Puedes conectar infinitas impresoras térmicas. La DIAN no limita el hardware, solo los rangos de numeración asignados a esta resolución.
+                      </p>
+                    </div>
+
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                       <div className="space-y-2">
                         <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Software de Conexión</Label>
@@ -561,7 +569,7 @@ export default function SettingsPage() {
                       <div className="space-y-2 relative z-10">
                         <p className="text-[11px] font-black uppercase tracking-widest text-primary">Cero Compliance Advisor</p>
                         <p className="text-[10px] text-slate-400 font-bold leading-relaxed uppercase italic">
-                          "Para activar el envío real a la DIAN, debes cargar tu Certificado Digital (.pfx) en la terminal de seguridad. He configurado Aurora para que cada venta en el POS genere automáticamente el XML bajo el estándar UBL 2.1."
+                          "Para varios locales, solicita una resolución por cada dirección. Aurora OS detectará la sede del usuario y aplicará el prefijo correspondiente automáticamente."
                         </p>
                       </div>
                     </div>

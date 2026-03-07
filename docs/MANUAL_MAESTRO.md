@@ -1,7 +1,3 @@
-
-
-
-
 # 🌅 Aurora OS — Manual Maestro de Operaciones (V5.0)
 ## El Standard Global para Gastronomía de Alto Rendimiento
 
@@ -60,8 +56,9 @@ Nuevo nivel de acceso para especialistas en personal que solo visualizan este m�
 ### 5.1 Facturación Electrónica (DIAN Colombia)
 Aurora OS está diseñado para cumplir con el estándar **UBL 2.1** requerido por la DIAN.
 - **Validación Previa**: El sistema genera el XML, lo firma digitalmente y lo envía al Web Service de la DIAN antes de entregar el ticket al cliente.
-- **CUFE & QR**: Generación automática de códigos de seguridad estatales.
-- **Requisitos de Enlace**: Para activar el envío real, se requiere cargar el Certificado Digital (.pfx) y configurar la **Llave Técnica** en el módulo de Ajustes.
+- **Multi-Sede y Resoluciones**: Puedes usar **infinitas terminales e impresoras**. La DIAN no limita el número de cajas, sino los rangos de numeración.
+- **Prefijos por Local**: Se recomienda usar un prefijo diferente por local (ej: `SEDE1-`, `SEDE2-`) dentro de la misma cuenta de Aurora para una auditoría clara.
+- **Requisitos de Enlace**: Se requiere cargar el Certificado Digital (.pfx) y configurar la **Llave Técnica** en el módulo de Ajustes.
 
 ### 5.2 Auditorías X y Z
 - **Reporte X (Parcial)**: Consulta el estado de la caja en cualquier momento sin bloquear la operación.
