@@ -54,7 +54,10 @@ import {
   ArrowRight,
   Globe,
   ExternalLink,
-  ShoppingBag
+  ShoppingBag,
+  CloudLightning,
+  Key,
+  FileCheck
 } from 'lucide-react';
 import {
   Select,
@@ -125,7 +128,10 @@ export default function SettingsPage() {
     taxRegime: 'Simplificado',
     invoicePrefix: 'AUR-',
     resolutionNumber: '',
-    legalFooter: 'Gracias por preferir Aurora OS.'
+    legalFooter: 'Gracias por preferir Aurora OS.',
+    dianTechKey: '',
+    dianTestSetId: '',
+    dianProvider: 'Habilitación Directa'
   });
 
   useEffect(() => {
@@ -141,7 +147,10 @@ export default function SettingsPage() {
         taxRegime: config.taxRegime || 'Simplificado',
         invoicePrefix: config.invoicePrefix || 'AUR-',
         resolutionNumber: config.resolutionNumber || '',
-        legalFooter: config.legalFooter || 'Gracias por preferir Aurora OS.'
+        legalFooter: config.legalFooter || 'Gracias por preferir Aurora OS.',
+        dianTechKey: config.dianTechKey || '',
+        dianTestSetId: config.dianTestSetId || '',
+        dianProvider: config.dianProvider || 'Habilitación Directa'
       });
     }
   }, [config]);
@@ -362,9 +371,10 @@ export default function SettingsPage() {
 
         <div className="lg:col-span-3">
           <Tabs defaultValue="billing" className="w-full space-y-10">
-            <TabsList className="bg-slate-100 p-1.5 rounded-[1.5rem] h-14 w-full grid grid-cols-5 border border-slate-100">
+            <TabsList className="bg-slate-100 p-1.5 rounded-[1.5rem] h-14 w-full grid grid-cols-6 border border-slate-100">
               <TabsTrigger value="business" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white">Negocio</TabsTrigger>
               <TabsTrigger value="billing" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white">Impuestos</TabsTrigger>
+              <TabsTrigger value="dian" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white">DIAN</TabsTrigger>
               <TabsTrigger value="import" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white">Inyectar</TabsTrigger>
               <TabsTrigger value="domain" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white">Dominio</TabsTrigger>
               {isSupport && <TabsTrigger value="maintenance" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-primary data-[state=active]:text-white">Salud</TabsTrigger>}
@@ -484,6 +494,82 @@ export default function SettingsPage() {
                         {saving ? <Loader2 className="animate-spin" /> : "Actualizar Motor Fiscal"}
                       </Button>
                     </div>
+                  </CardFooter>
+                </Card>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="dian" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
+              <div className="space-y-8">
+                <Card className="rounded-[2.5rem] border-slate-100 shadow-xl p-8 bg-white">
+                  <CardHeader className="p-0 pb-10 border-b border-slate-100 mb-10">
+                    <div className="flex items-center gap-4">
+                      <div className="h-12 w-12 rounded-2xl bg-orange-50 flex items-center justify-center border border-orange-100">
+                        <CloudLightning className="h-6 w-6 text-orange-600" />
+                      </div>
+                      <div>
+                        <CardTitle className="text-lg font-black uppercase text-slate-900">Enlace DIAN (Facturación Electrónica)</CardTitle>
+                        <CardDescription className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Protocolo de sincronización con el servidor estatal colombiano.</CardDescription>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="p-0 space-y-10">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Software de Conexión</Label>
+                        <Select value={formData.dianProvider} onValueChange={(v) => setFormData({...formData, dianProvider: v})}>
+                          <SelectTrigger className="h-14 rounded-2xl bg-slate-50 border-none px-6 font-bold text-xs uppercase">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent className="rounded-2xl shadow-2xl bg-white">
+                            <SelectItem value="Habilitación Directa" className="text-xs font-bold uppercase py-3">Software Propio (Aurora OS)</SelectItem>
+                            <SelectItem value="Proveedor Tecnológico" className="text-xs font-bold uppercase py-3">Proveedor Tecnológico (Aliado)</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Test Set ID (Modo Pruebas)</Label>
+                        <div className="relative">
+                          <FileCheck className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300" />
+                          <Input 
+                            placeholder="UUID del set de pruebas" 
+                            value={formData.dianTestSetId} 
+                            onChange={(e) => setFormData({...formData, dianTestSetId: e.target.value})}
+                            className="h-14 pl-12 rounded-2xl bg-slate-50 border-none font-mono text-xs"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Llave Técnica (Technical Key)</Label>
+                      <div className="relative">
+                        <Key className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300" />
+                        <Input 
+                          type="password"
+                          placeholder="••••••••••••••••••••••••••••" 
+                          value={formData.dianTechKey} 
+                          onChange={(e) => setFormData({...formData, dianTechKey: e.target.value})}
+                          className="h-14 pl-12 rounded-2xl bg-slate-50 border-none font-mono"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="p-6 bg-slate-900 rounded-[2rem] text-white flex items-start gap-6 shadow-2xl relative overflow-hidden">
+                      <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 rounded-full blur-3xl" />
+                      <BrainCircuit className="h-8 w-8 text-primary shrink-0 mt-1" />
+                      <div className="space-y-2 relative z-10">
+                        <p className="text-[11px] font-black uppercase tracking-widest text-primary">Cero Compliance Advisor</p>
+                        <p className="text-[10px] text-slate-400 font-bold leading-relaxed uppercase italic">
+                          "Para activar el envío real a la DIAN, debes cargar tu Certificado Digital (.pfx) en la terminal de seguridad. He configurado Aurora para que cada venta en el POS genere automáticamente el XML bajo el estándar UBL 2.1."
+                        </p>
+                      </div>
+                    </div>
+                  </CardContent>
+                  <CardFooter className="p-0 pt-10 mt-10 border-t border-slate-50 flex justify-end">
+                    <Button onClick={handleSave} disabled={saving} className="bg-primary hover:bg-primary/90 font-black text-[10px] uppercase tracking-widest px-10 rounded-xl h-14 shadow-xl shadow-primary/20">
+                      Vincular Servidor Estatal
+                    </Button>
                   </CardFooter>
                 </Card>
               </div>
@@ -645,7 +731,7 @@ export default function SettingsPage() {
             <TabsContent value="maintenance" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
               <div className="space-y-8">
                 <Card className="rounded-[2.5rem] border-primary/10 bg-slate-50/50 shadow-xl p-8">
-                  <CardHeader className="p-0 pb-10 border-b border-slate-100 mb-10 flex flex-row items-center gap-6">
+                  <CardHeader className="p-0 pb-10 border-b border-slate-100 mb-10 border-b border-slate-100 mb-10 flex flex-row items-center gap-6">
                     <div className="h-16 w-16 rounded-[1.5rem] bg-slate-900 flex items-center justify-center shadow-2xl">
                       <Activity className="h-8 w-8 text-primary animate-pulse" />
                     </div>

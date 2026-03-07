@@ -1,7 +1,8 @@
 
 
 
-# 🌅 Aurora OS — Manual Maestro de Operaciones (V4.5)
+
+# 🌅 Aurora OS — Manual Maestro de Operaciones (V5.0)
 ## El Standard Global para Gastronomía de Alto Rendimiento
 
 Este manual detalla todas las capacidades operativas, estratégicas y técnicas de **Aurora OS**, el sistema operativo diseñado por **Umbral Cero** para llevar establecimientos gastronómicos al nivel de élite.
@@ -42,7 +43,7 @@ Terminal híbrida de cobro que permite gestionar el plano de mesas y ventas ráp
 
 ---
 
-## 👥 4. Gestión de Talento (Deep HR) — **NUEVO V4.5**
+## 👥 4. Gestión de Talento (Deep HR)
 Módulo estratégico para la administración del capital humano y el control financiero de personal.
 
 ### 4.1 Rol Exclusivo (HR)
@@ -51,14 +52,18 @@ Nuevo nivel de acceso para especialistas en personal que solo visualizan este m�
 ### 4.2 Control de Nómina y Salarios
 - **Auditoría Salarial**: Registro transparente de salarios base por cada colaborador.
 - **Costo de Nómina Mensual**: El Dashboard consolida el gasto prestacional total de la sede frente a los ingresos.
-- **KPI de Rendimiento**: Monitoreo porcentual del rendimiento de cada colaborador vs su impacto en nómina.
-- **Cero HR Advisor**: Analista de IA que sugiere optimizaciones en la composición del equipo basándose en el porcentaje de costo laboral ideal (15-20%).
 
 ---
 
 ## 🧾 5. Finanzas y Cumplimiento (Fiscal Auto-Pilot)
 
-### 5.1 Auditorías X y Z
+### 5.1 Facturación Electrónica (DIAN Colombia)
+Aurora OS está diseñado para cumplir con el estándar **UBL 2.1** requerido por la DIAN.
+- **Validación Previa**: El sistema genera el XML, lo firma digitalmente y lo envía al Web Service de la DIAN antes de entregar el ticket al cliente.
+- **CUFE & QR**: Generación automática de códigos de seguridad estatales.
+- **Requisitos de Enlace**: Para activar el envío real, se requiere cargar el Certificado Digital (.pfx) y configurar la **Llave Técnica** en el módulo de Ajustes.
+
+### 5.2 Auditorías X y Z
 - **Reporte X (Parcial)**: Consulta el estado de la caja en cualquier momento sin bloquear la operación.
 - **Reporte Z (Cierre)**: Cierre de jornada fiscal que consolida ventas, impuestos (15%) y métodos de pago.
 
