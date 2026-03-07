@@ -5,15 +5,15 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Business",
       "type": "object",
-      "description": "Entidad maestra que representa una marca o unidad de negocio independiente (ej: Frutas y Sabores o Pikate). Permite el aislamiento total de datos.",
+      "description": "Entidad maestra que representa una marca, unidad de negocio o establecimiento independiente. Permite el aislamiento lógico de datos en entornos multitenencia (Ejemplos: Marca_A, Marca_B).",
       "properties": {
-        "id": { "type": "string", "description": "Identificador único de la marca (ej: pikate-01)." },
+        "id": { "type": "string", "description": "Identificador único de la unidad de negocio (ej: sede-norte-01)." },
         "name": { "type": "string", "description": "Nombre comercial del establecimiento." },
-        "taxId": { "type": "string", "description": "NIT o RUT legal de la marca." },
+        "taxId": { "type": "string", "description": "NIT, RUT o identificación legal de la unidad." },
         "address": { "type": "string" },
         "email": { "type": "string", "format": "email" },
         "taxRate": { "type": "number", "default": 8 },
-        "brandTheme": { "type": "string", "description": "Configuración visual específica de la marca." }
+        "brandTheme": { "type": "string", "description": "Configuración visual específica de la unidad de negocio." }
       },
       "required": ["id", "name", "taxId"]
     },
@@ -21,7 +21,7 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Invoice",
       "type": "object",
-      "description": "Representa un documento fiscal vinculado a una marca específica.",
+      "description": "Representa un documento fiscal universal vinculado a una unidad de negocio específica para cumplimiento legal.",
       "properties": {
         "id": { "type": "string" },
         "invoiceNumber": { "type": "string" },
@@ -30,7 +30,7 @@
         "customerTaxId": { "type": "string" },
         "total": { "type": "number" },
         "timestamp": { "type": "string", "format": "date-time" },
-        "businessId": { "type": "string", "description": "Vínculo de propiedad con la marca (Aislamiento)." }
+        "businessId": { "type": "string", "description": "Vínculo de propiedad con la marca para garantizar aislamiento de datos." }
       },
       "required": ["id", "invoiceNumber", "total", "businessId"]
     }
@@ -45,7 +45,7 @@
         "definition": {
           "entityName": "Business",
           "schema": { "$ref": "#/backend/entities/Business" },
-          "description": "Registro maestro de las marcas del ecosistema Aurora."
+          "description": "Registro maestro de las unidades de negocio en el ecosistema Aurora."
         }
       },
       {
@@ -53,10 +53,10 @@
         "definition": {
           "entityName": "Invoice",
           "schema": { "$ref": "#/backend/entities/Invoice" },
-          "description": "Registros de ventas filtrados por businessId para garantizar soberanía de datos."
+          "description": "Registros de transacciones filtrados por businessId para garantizar soberanía de datos por marca."
         }
       }
     ],
-    "reasoning": "La arquitectura está diseñada para multitenencia masiva, permitiendo que un solo dueño gestione múltiples marcas comerciales sin riesgo de filtración de datos."
+    "reasoning": "Arquitectura de multitenencia masiva diseñada para el aislamiento total de la información entre marcas independientes bajo una misma infraestructura cloud."
   }
 }

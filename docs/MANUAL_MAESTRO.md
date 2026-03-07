@@ -1,43 +1,43 @@
 
-# 🌅 Aurora OS — Manual Maestro de Operaciones (V6.0)
+# 🌅 Aurora OS — Manual Maestro de Operaciones (V6.5)
 ## El Standard Global para Gastronomía de Alto Rendimiento
 
-Este manual detalla todas las capacidades operativas, estratégicas y técnicas de **Aurora OS**, diseñado por **Umbral Cero** para la gestión de marcas independientes a gran escala.
+Este manual detalla las capacidades operativas, estratégicas y técnicas de **Aurora OS**, diseñado por **Umbral Cero** para la gestión multitenencia a gran escala.
 
 ---
 
 ## 🏢 1. Gestión Multi-Marca (Soberanía Total)
-Aurora OS permite operar múltiples restaurantes independientes (ej: **Frutas y Sabores** y **Pikate**) desde una sola plataforma unificada.
+Aurora OS permite operar múltiples marcas o establecimientos independientes desde una sola plataforma unificada, manteniendo un aislamiento total de la información.
 
-### 1.1 Aislamiento de Datos por Marca
-Cada establecimiento recibe un **ID de ADN de Negocio** único. Esto garantiza:
-1.  **Privacidad Total**: Los meseros de "Pikate" no pueden ver la carta ni los pedidos de "Frutas y Sabores".
-2.  **Inventarios Separados**: Cada marca gestiona sus propios insumos y proveedores de forma estanca.
-3.  **Contabilidad Independiente**: Los reportes de ROI se generan por marca, aunque el dueño pueda ver el consolidado global.
+### 1.1 Aislamiento de Datos por Unidad de Negocio
+Cada establecimiento recibe un **ID de ADN de Negocio** único. Esto garantiza (Ejemplo: Frutas y Sabores y Pikate como casos de uso):
+1.  **Privacidad Estanca**: El personal de una marca no puede visualizar la carta, pedidos o métricas de otra marca en la misma red.
+2.  **Inventarios Independientes**: Gestión de insumos y proveedores separada por cada unidad operativa.
+3.  **Contabilidad de Precisión**: Reportes de ROI generados de forma individual, permitiendo a la administración central una visión consolidada.
 
 ---
 
-## 🧾 2. Fiscal Auto-Pilot (Facturación DIAN)
-Cumplimiento total con la normativa colombiana de **Facturación Electrónica (UBL 2.1)**.
+## 🧾 2. Fiscal Auto-Pilot (Facturación Electrónica)
+Cumplimiento integral con normativas fiscales (Estándar **UBL 2.1**) y validación previa de documentos.
 
-### 2.1 Multi-Sede y Multi-Caja
-- **Resoluciones por Local**: Puedes configurar una resolución DIAN distinta para cada restaurante.
-- **Sin Límite de Terminales**: El sistema permite conectar tantas impresoras y cajas como necesites por cada local sin cargos adicionales.
-- **Validación Cero AI**: Cada factura es auditada por la IA antes de ser enviada al servidor estatal para garantizar 0% de rechazos.
+### 2.1 Multi-Resolución y Multi-Caja
+- **Resoluciones por Local**: Configuración de resoluciones de facturación independientes para cada dirección física o marca.
+- **Sin Límite de Terminales**: El sistema soporta una infraestructura multi-caja ilimitada por cada sede.
+- **Validación Cero AI**: Auditoría automática de datos fiscales antes del despacho al servidor estatal para asegurar 0% de rechazos.
 
 ---
 
 ## 🧠 3. Inteligencia Estratégica (Cero AI)
-El sistema no solo registra datos, los analiza para tomar decisiones:
-- **Auditoría de Insumos**: Compara lo vendido contra lo que hay en bodega.
-- **Detección de Anomalías**: Alerta sobre patrones de gasto o venta inusuales.
-- **Forecast de Demanda**: Predice cuánto debes comprar para el fin de semana.
+El núcleo del sistema transforma datos brutos en decisiones de negocio:
+- **Auditoría de Insumos**: Comparativa automática entre ventas reales y existencias teóricas.
+- **Detección de Anomalías**: Alertas tempranas sobre patrones de gasto o venta fuera del estándar.
+- **Forecast de Demanda**: Predicción de abastecimiento basada en comportamiento histórico.
 
 ---
 
 ## 🛡️ 4. Seguridad Cero Trust
-- **Acceso por White-list**: Solo correos autorizados por la administración central pueden crear perfiles.
-- **Logs Inalterables**: Cada anulación o gasto queda registrado con el sello del auditor responsable.
+- **Acceso por White-list**: Solo correos electrónicos pre-autorizados pueden crear perfiles de acceso.
+- **Logs Inalterables**: Registro histórico de cada acción crítica (anulaciones, ajustes de inventario) con firma del auditor responsable.
 
 ---
 **Desarrollado por Umbral Cero — Tecnología de precisión.**
