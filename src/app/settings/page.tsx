@@ -52,7 +52,9 @@ import {
   RefreshCw,
   Sparkles,
   ArrowRight,
-  Globe
+  Globe,
+  ExternalLink,
+  ShoppingBag
 } from 'lucide-react';
 import {
   Select,
@@ -555,49 +557,89 @@ export default function SettingsPage() {
             </TabsContent>
 
             <TabsContent value="domain" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
-              <Card className="rounded-[2.5rem] border-slate-100 shadow-xl p-8 bg-white">
-                <CardHeader className="p-0 pb-10 border-b border-slate-100 mb-10">
-                  <div className="flex items-center gap-4">
-                    <div className="h-12 w-12 rounded-2xl bg-blue-50 flex items-center justify-center border border-blue-100">
-                      <Globe className="h-6 w-6 text-blue-600" />
+              <div className="space-y-10">
+                <Card className="rounded-[2.5rem] border-slate-100 shadow-xl p-8 bg-white">
+                  <CardHeader className="p-0 pb-10 border-b border-slate-100 mb-10">
+                    <div className="flex items-center gap-4">
+                      <div className="h-12 w-12 rounded-2xl bg-blue-50 flex items-center justify-center border border-blue-100">
+                        <Globe className="h-6 w-6 text-blue-600" />
+                      </div>
+                      <div>
+                        <CardTitle className="text-lg font-black uppercase text-slate-900">Guía de Dominio Propio</CardTitle>
+                        <CardDescription className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Cómo comprar y configurar tu marca oficial.</CardDescription>
+                      </div>
                     </div>
-                    <div>
-                      <CardTitle className="text-lg font-black uppercase text-slate-900">Dominio Personalizado</CardTitle>
-                      <CardDescription className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Pasos para profesionalizar tu URL.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="p-0 space-y-12">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                      <div className="space-y-6">
+                        <h4 className="text-xs font-black uppercase text-slate-900 flex items-center gap-2">
+                          <ShoppingBag className="h-4 w-4 text-primary" /> 1. ¿Cómo comprar mi dominio?
+                        </h4>
+                        <div className="space-y-4">
+                          <p className="text-[11px] font-bold text-slate-500 uppercase italic leading-relaxed">
+                            Debes adquirirlo en un registrador externo. Aquí tienes los pasos y proveedores recomendados:
+                          </p>
+                          <div className="grid grid-cols-1 gap-3">
+                            {[
+                              { name: "Namecheap", desc: "El más recomendado por su balance precio/seguridad.", url: "https://www.namecheap.com" },
+                              { name: "GoDaddy", desc: "Interfaz amigable para principiantes.", url: "https://www.godaddy.com" },
+                              { name: "Cloudflare", desc: "Precios de costo sin cargos extra.", url: "https://www.cloudflare.com" }
+                            ].map((prov, i) => (
+                              <div key={i} className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex justify-between items-center group hover:bg-white hover:border-primary/20 transition-all">
+                                <div className="space-y-1">
+                                  <p className="text-[10px] font-black text-slate-900 uppercase">{prov.name}</p>
+                                  <p className="text-[8px] font-bold text-slate-400 uppercase">{prov.desc}</p>
+                                </div>
+                                <Button variant="ghost" size="icon" className="text-slate-300 group-hover:text-primary" onClick={() => window.open(prov.url, '_blank')}>
+                                  <ExternalLink className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="space-y-6">
+                        <h4 className="text-xs font-black uppercase text-slate-900 flex items-center gap-2">
+                          <RefreshCw className="h-4 w-4 text-primary" /> 2. ¿Cómo vincularlo a Aurora?
+                        </h4>
+                        <div className="space-y-4">
+                          {[
+                            { step: "1", title: "Consola Firebase", desc: "Entra a console.firebase.google.com y ve a Hosting." },
+                            { step: "2", title: "Añadir Dominio", desc: "Escribe tu nombre comprado (ej: mi-restaurante.com)." },
+                            { step: "3", title: "DNS Setup", desc: "Firebase te dará registros A y TXT. Cópialos en tu registrador." }
+                          ].map((s, i) => (
+                            <div key={i} className="flex gap-4">
+                              <div className="h-8 w-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-black text-[10px] shrink-0">{s.step}</div>
+                              <div className="space-y-0.5">
+                                <p className="text-[10px] font-black text-slate-900 uppercase">{s.title}</p>
+                                <p className="text-[9px] font-bold text-slate-400 uppercase italic">{s.desc}</p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </CardHeader>
-                <CardContent className="p-0 space-y-10">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                    <div className="p-6 bg-slate-50 rounded-3xl space-y-4">
-                      <div className="h-10 w-10 rounded-xl bg-white flex items-center justify-center font-black text-primary border border-slate-100 shadow-sm">1</div>
-                      <h4 className="text-xs font-black uppercase text-slate-900">Adquisición</h4>
-                      <p className="text-[10px] font-bold text-slate-500 leading-relaxed uppercase italic">Compra un dominio (.com, .co, .net) en un registrador (GoDaddy, Namecheap).</p>
+                    
+                    <div className="p-8 bg-slate-900 rounded-[2.5rem] text-white flex flex-col md:flex-row items-center justify-between shadow-2xl relative overflow-hidden gap-6">
+                      <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 rounded-full blur-3xl" />
+                      <div className="flex items-center gap-6 relative z-10">
+                        <div className="h-16 w-16 rounded-[1.5rem] bg-white/5 border border-white/10 flex items-center justify-center">
+                          <ShieldCheck className="h-8 w-8 text-primary" />
+                        </div>
+                        <div className="space-y-1">
+                          <p className="text-lg font-black uppercase tracking-tight">SSL Gratuito por Cero</p>
+                          <p className="text-[10px] text-slate-400 font-bold uppercase leading-relaxed max-w-sm">
+                            "Al vincular tu dominio, generaremos automáticamente un certificado HTTPS de alta seguridad sin costo adicional."
+                          </p>
+                        </div>
+                      </div>
+                      <Badge className="bg-emerald-500 text-white font-black text-[9px] px-6 py-2 rounded-full uppercase tracking-widest shadow-lg">Seguridad Bancaria Activa</Badge>
                     </div>
-                    <div className="p-6 bg-slate-50 rounded-3xl space-y-4">
-                      <div className="h-10 w-10 rounded-xl bg-white flex items-center justify-center font-black text-primary border border-slate-100 shadow-sm">2</div>
-                      <h4 className="text-xs font-black uppercase text-slate-900">Conexión Cloud</h4>
-                      <p className="text-[10px] font-bold text-slate-500 leading-relaxed uppercase italic">En tu Consola de Firebase, sección Hosting, pulsa "Añadir dominio personalizado".</p>
-                    </div>
-                    <div className="p-6 bg-slate-50 rounded-3xl space-y-4">
-                      <div className="h-10 w-10 rounded-xl bg-white flex items-center justify-center font-black text-primary border border-slate-100 shadow-sm">3</div>
-                      <h4 className="text-xs font-black uppercase text-slate-900">Validación DNS</h4>
-                      <p className="text-[10px] font-bold text-slate-500 leading-relaxed uppercase italic">Copia los registros A y TXT que te dé Firebase en el panel de tu registrador.</p>
-                    </div>
-                  </div>
-                  
-                  <div className="p-6 bg-slate-900 rounded-[2rem] text-white flex items-center justify-between shadow-2xl relative overflow-hidden">
-                    <div className="absolute top-0 right-0 w-24 h-24 bg-primary/10 rounded-full blur-2xl" />
-                    <div className="flex items-center gap-4 relative z-10">
-                      <ShieldCheck className="h-6 w-6 text-primary" />
-                      <p className="text-[10px] text-slate-400 font-bold uppercase leading-relaxed max-w-sm">
-                        "Aurora generará automáticamente tu certificado SSL (HTTPS) una vez que el dominio esté validado. Esto es vital para la seguridad de tus datos fiscales."
-                      </p>
-                    </div>
-                    <Badge className="bg-emerald-500 text-white font-black text-[8px] px-3 py-1 rounded-full uppercase tracking-widest">SSL Gratuito Incluido</Badge>
-                  </div>
-                </CardContent>
-              </Card>
+                  </CardContent>
+                </Card>
+              </div>
             </TabsContent>
 
             <TabsContent value="maintenance" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
