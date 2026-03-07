@@ -1,70 +1,66 @@
 
-# 🌅 Aurora OS — Dossier Técnico de Patente (V5.5)
+# 🌅 Aurora OS — Dossier Técnico de Patente (V6.0)
 ## Documento de Soporte para Propiedad Intelectual — Umbral Cero
 
-Este documento ha sido redactado para la protección legal, registro de patente y revisión técnica de **Aurora OS**, el sistema operativo estratégico para gastronomía de élite.
+Este documento constituye la prueba técnica definitiva para la protección legal, registro de patente y autorización de comercialización de **Aurora OS**, el sistema operativo estratégico para gastronomía de élite.
 
 ---
 
-## 🏢 1. Innovación en Multitenencia (Claim de Patente)
-Aurora OS rompe el paradigma de los sistemas POS tradicionales mediante su **Motor de Aislamiento de ADN de Negocio**. 
+## 🏢 1. Innovación en Multitenencia (Claim de Patente #1)
+Aurora OS implementa un **Motor de Aislamiento de ADN de Negocio** que permite la coexistencia de marcas competidoras en la misma infraestructura sin riesgo de fuga de datos.
 
-### 1.1 Soberanía Multi-Marca
-A diferencia de otros sistemas, Aurora permite la coexistencia de múltiples marcas comerciales (ej: **Frutas y Sabores** y **Pikate**) bajo una misma infraestructura, garantizando:
-- **Aislamiento Cero-Cruce**: Los datos están indexados por `businessId` a nivel de reglas de seguridad de base de datos. Ninguna petición puede acceder a datos de otra marca sin la autoridad de Súper Usuario.
-- **Escalabilidad Elástica**: Se pueden inyectar nuevas unidades de negocio sin necesidad de re-programación, utilizando el protocolo de "Brand Injection".
+### 1.1 Soberanía Multi-Marca (Caso: Frutas y Sabores / Pikate)
+- **Aislamiento Lógico**: Los datos están indexados por `businessId`. Un usuario de "Pikate" tiene prohibido físicamente por el servidor acceder a la base de datos de "Frutas y Sabores".
+- **Escalabilidad Elástica**: El protocolo de "Brand Injection" permite dar de alta nuevas marcas en segundos sin tocar el código fuente.
 
 ---
 
-## 🏗️ 2. Arquitectura Tecnológica (The Stack)
-Aurora es una **Aplicación de Página Única (SPA) Progresiva** construida sobre infraestructura de alta respuesta.
-
+## 🏗️ 2. Arquitectura Tecnológica (The Professional Stack)
+Aurora no es un sitio web; es una **Aplicación de Respuesta de Grado Militar**.
 - **Frontend**: Next.js 15 (App Router) + React 19.
-- **Estilo**: ShadCN UI + Tailwind CSS (Diseño atómico).
-- **IA**: Google Gemini 2.0 Flash via Genkit (Inferencia estratégica).
-- **Backend/DB**: Firebase Firestore con persistencia híbrida (Online/Offline).
+- **Estilo**: ShadCN UI + Tailwind CSS.
+- **IA**: Google Gemini 2.0 Flash via Genkit (Inferencia Estratégica).
+- **Backend/DB**: Firebase Firestore con persistencia híbrida.
 
 ---
 
-## 🧠 3. Claims de Innovación Tecnológica
+## 🧠 3. Claims de Innovación Tecnológica (Diferenciadores de Mercado)
 
-### 3.1 Cero AI: Auditoría Predictiva
-El motor **Cero** utiliza LLMs para auditar archivos Excel de nómina e inventario, detectando anomalías antes de la persistencia de datos.
+### 3.1 Cero AI: Auditoría Predictiva y Fiscal
+A diferencia de sistemas antiguos, Aurora usa LLMs para:
+- Detectar anomalías en ventas antes del cierre.
+- Validar la integridad de Facturas Electrónicas bajo el estándar **UBL 2.1**.
 
 ### 3.2 Persistencia Híbrida (Modo Offline Real)
-Uso de **IndexedDB** para permitir facturación y despacho ininterrumpido en zonas de baja conectividad, con sincronización atómica posterior.
-
-### 3.3 Aislamiento de Roles Contextual
-Reconfiguración dinámica de la interfaz basada en el "Claim" de autoridad del usuario (Mesero vs Admin vs Soporte).
+Uso de **IndexedDB** y multi-threading para permitir que el POS y la Cocina sigan operando si se cae el internet, sincronizando los datos de forma atómica al recuperar la conexión.
 
 ---
 
-## 📁 4. Guía para Revisión de Código (Archivos Críticos)
-Para demostrar la propiedad intelectual ante un auditor o la oficina de patentes, se deben presentar estos archivos clave:
+## 📁 4. Guía de Auditoría de Código Fuente (Archivos Críticos)
+Para autorizar la comercialización, estos son los archivos que demuestran la autoría y complejidad de **Umbral Cero**:
 
-### 4.1 Genética de Datos
-- `docs/backend.json`: Define el esquema maestro y cómo se relacionan las entidades. Es el plano arquitectónico.
+### 4.1 Ingeniería de Datos y Estructura
+- `docs/backend.json`: El plano arquitectónico que define la ontología del sistema.
 
 ### 4.2 Seguridad y Aislamiento (Multitenancy)
-- `firestore.rules`: Demuestra cómo el sistema impide que "Frutas y Sabores" vea datos de "Pikate" mediante reglas de servidor.
-- `src/app/settings/venues/page.tsx`: Lógica de inyección de marcas independientes.
+- `firestore.rules`: **Archivo Crítico**. Demuestra las reglas de "Cero Trust" que impiden el cruce de datos entre marcas.
+- `src/app/settings/venues/page.tsx`: La lógica de inyección de marcas independientes.
 
-### 4.3 Inteligencia Artificial (Algoritmos Originales)
-- `src/ai/genkit.ts`: Configuración del cerebro central.
-- `src/ai/flows/demand-prediction-flow.ts`: Lógica propia para predecir stock.
-- `src/ai/flows/electronic-invoice-flow.ts`: Protocolo de despacho digital auditado.
+### 4.3 Inteligencia Artificial Propietaria
+- `src/ai/flows/anomaly-detection-flow.ts`: Algoritmo de detección de fraudes y errores.
+- `src/ai/flows/electronic-invoice-flow.ts`: El agente de despacho digital y cumplimiento fiscal.
 
-### 4.4 Infraestructura de Respuesta
-- `src/firebase/index.ts`: Configuración de la persistencia offline y sincronización multihilo.
-- `src/components/layout/client-layout.tsx`: El envoltorio de autoridad que decide qué herramientas mostrar según el rol.
+### 4.4 Robustez Operativa
+- `src/firebase/index.ts`: Configuración de la persistencia offline y sincronización masiva.
+- `src/components/layout/client-layout.tsx`: El envoltorio de autoridad que decide la interfaz según el rango del usuario.
 
-### 4.5 Operativa de Negocio
-- `src/app/pos/page.tsx`: Terminal de cobro con lógica fiscal integrada.
-- `src/app/inventory/page.tsx`: Módulo de Deep ERP con trazabilidad FEFO.
+### 4.5 Operativa de Negocio y Finanzas
+- `src/app/pos/page.tsx`: Terminal de cobro con lógica fiscal y calculadora de vuelto.
+- `src/app/fiscal-control/page.tsx`: Módulo de cierres X/Z auditados.
 
 ---
 
-## 🛡️ 5. Declaración de Marca
-**Umbral Cero** es el fabricante y dueño único de los derechos de explotación de Aurora OS. El código ha sido diseñado bajo principios de **Soberanía Tecnológica**.
+## 🛡️ 5. Declaración de Comercialización
+**Umbral Cero** certifica que Aurora OS es un desarrollo original, diseñado bajo principios de **Soberanía Tecnológica**. El sistema está listo para su despliegue masivo en cadenas de restaurantes, garantizando cumplimiento legal y eficiencia operativa superior.
 
 **Desarrollado por Umbral Cero — Tecnología de precisión.**
