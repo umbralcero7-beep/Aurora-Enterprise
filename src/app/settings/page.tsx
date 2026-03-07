@@ -51,7 +51,8 @@ import {
   Dna,
   RefreshCw,
   Sparkles,
-  ArrowRight
+  ArrowRight,
+  Globe
 } from 'lucide-react';
 import {
   Select,
@@ -363,7 +364,8 @@ export default function SettingsPage() {
               <TabsTrigger value="business" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white">Negocio</TabsTrigger>
               <TabsTrigger value="billing" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white">Impuestos</TabsTrigger>
               <TabsTrigger value="import" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white">Inyectar</TabsTrigger>
-              {isSupport && <TabsTrigger value="maintenance" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-primary data-[state=active]:text-white">Salud Ecosistema</TabsTrigger>}
+              <TabsTrigger value="domain" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white">Dominio</TabsTrigger>
+              {isSupport && <TabsTrigger value="maintenance" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-primary data-[state=active]:text-white">Salud</TabsTrigger>}
             </TabsList>
 
             <TabsContent value="business">
@@ -550,6 +552,52 @@ export default function SettingsPage() {
                   </CardContent>
                 </Card>
               )}
+            </TabsContent>
+
+            <TabsContent value="domain" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
+              <Card className="rounded-[2.5rem] border-slate-100 shadow-xl p-8 bg-white">
+                <CardHeader className="p-0 pb-10 border-b border-slate-100 mb-10">
+                  <div className="flex items-center gap-4">
+                    <div className="h-12 w-12 rounded-2xl bg-blue-50 flex items-center justify-center border border-blue-100">
+                      <Globe className="h-6 w-6 text-blue-600" />
+                    </div>
+                    <div>
+                      <CardTitle className="text-lg font-black uppercase text-slate-900">Dominio Personalizado</CardTitle>
+                      <CardDescription className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Pasos para profesionalizar tu URL.</CardDescription>
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-0 space-y-10">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <div className="p-6 bg-slate-50 rounded-3xl space-y-4">
+                      <div className="h-10 w-10 rounded-xl bg-white flex items-center justify-center font-black text-primary border border-slate-100 shadow-sm">1</div>
+                      <h4 className="text-xs font-black uppercase text-slate-900">Adquisición</h4>
+                      <p className="text-[10px] font-bold text-slate-500 leading-relaxed uppercase italic">Compra un dominio (.com, .co, .net) en un registrador (GoDaddy, Namecheap).</p>
+                    </div>
+                    <div className="p-6 bg-slate-50 rounded-3xl space-y-4">
+                      <div className="h-10 w-10 rounded-xl bg-white flex items-center justify-center font-black text-primary border border-slate-100 shadow-sm">2</div>
+                      <h4 className="text-xs font-black uppercase text-slate-900">Conexión Cloud</h4>
+                      <p className="text-[10px] font-bold text-slate-500 leading-relaxed uppercase italic">En tu Consola de Firebase, sección Hosting, pulsa "Añadir dominio personalizado".</p>
+                    </div>
+                    <div className="p-6 bg-slate-50 rounded-3xl space-y-4">
+                      <div className="h-10 w-10 rounded-xl bg-white flex items-center justify-center font-black text-primary border border-slate-100 shadow-sm">3</div>
+                      <h4 className="text-xs font-black uppercase text-slate-900">Validación DNS</h4>
+                      <p className="text-[10px] font-bold text-slate-500 leading-relaxed uppercase italic">Copia los registros A y TXT que te dé Firebase en el panel de tu registrador.</p>
+                    </div>
+                  </div>
+                  
+                  <div className="p-6 bg-slate-900 rounded-[2rem] text-white flex items-center justify-between shadow-2xl relative overflow-hidden">
+                    <div className="absolute top-0 right-0 w-24 h-24 bg-primary/10 rounded-full blur-2xl" />
+                    <div className="flex items-center gap-4 relative z-10">
+                      <ShieldCheck className="h-6 w-6 text-primary" />
+                      <p className="text-[10px] text-slate-400 font-bold uppercase leading-relaxed max-w-sm">
+                        "Aurora generará automáticamente tu certificado SSL (HTTPS) una vez que el dominio esté validado. Esto es vital para la seguridad de tus datos fiscales."
+                      </p>
+                    </div>
+                    <Badge className="bg-emerald-500 text-white font-black text-[8px] px-3 py-1 rounded-full uppercase tracking-widest">SSL Gratuito Incluido</Badge>
+                  </div>
+                </CardContent>
+              </Card>
             </TabsContent>
 
             <TabsContent value="maintenance" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
