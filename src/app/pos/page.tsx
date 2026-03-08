@@ -498,7 +498,7 @@ export default function POSPage() {
                     )}
                   </div>
 
-                  <div className="p-6 space-y-4">
+                  <div className="p-4 space-y-4">
                     <p className="text-[8px] font-black uppercase text-slate-400 tracking-widest text-center">Método de Recaudo</p>
                     <div className="grid grid-cols-3 gap-2">
                       {[
@@ -509,12 +509,12 @@ export default function POSPage() {
                         <button 
                           key={m.id} 
                           className={cn(
-                            "flex flex-col items-center justify-center h-14 rounded-xl gap-1 border-2 transition-all active:scale-90",
+                            "flex flex-col items-center justify-center h-12 rounded-xl gap-1 border-2 transition-all active:scale-90",
                             paymentMethod === m.id ? `border-slate-900 ${m.color} text-white shadow-lg` : "bg-white text-slate-400 border-slate-100"
                           )}
                           onClick={() => setPaymentMethod(m.id as any)}
                         >
-                          <m.icon className="h-3.5 w-3.5" />
+                          <m.icon className="h-3 w-3" />
                           <span className="font-black text-[7px] uppercase tracking-tighter">{m.id}</span>
                         </button>
                       ))}
@@ -538,15 +538,6 @@ export default function POSPage() {
                       )}
                     </div>
                   )}
-
-                  <div className="p-8">
-                    <div className="bg-slate-900 rounded-[2rem] p-6 text-white space-y-3 relative overflow-hidden shadow-2xl border border-white/5">
-                      <div className="flex items-center gap-3 relative z-10"><BrainCircuit className="h-5 w-5 text-primary" /><span className="text-[9px] font-black uppercase text-primary">Cero Checkout Audit</span></div>
-                      <p className="text-[10px] font-black italic text-slate-400 uppercase leading-relaxed relative z-10">
-                        "Verifica los platos antes del cierre fiscal. El ERP se actualizará al confirmar el pago."
-                      </p>
-                    </div>
-                  </div>
                 </>
               )}
             </div>
