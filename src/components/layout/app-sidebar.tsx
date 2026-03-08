@@ -24,7 +24,8 @@ import {
   ShieldCheck,
   ShoppingCart,
   ChefHat,
-  Briefcase
+  Briefcase,
+  Scale
 } from "lucide-react"
 
 import {
@@ -97,7 +98,7 @@ export function AppSidebar() {
   const { data: profile } = useDoc(userProfileRef)
   
   const emailLower = user?.email?.toLowerCase();
-  const isSuperUser = emailLower === 'umbralcero7@gmail.com';
+  const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
   
   const role = isSuperUser ? 'SUPPORT' : (profile?.role || 'WAITER');
   const isSupport = role === 'SUPPORT';
@@ -178,6 +179,12 @@ export function AppSidebar() {
       url: "/inventory",
       icon: Package,
       roles: ['ADMIN', 'SUPPORT', 'INVENTORY', 'CHEF']
+    },
+    {
+      title: "Costos ERP",
+      url: "/costs",
+      icon: Scale,
+      roles: ['ADMIN', 'SUPPORT', 'FINANCE']
     },
     {
       title: t.nav.invoices,

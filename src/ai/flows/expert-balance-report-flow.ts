@@ -68,11 +68,15 @@ export async function generateExpertBalance(input: ExpertBalanceInput): Promise<
   }
 }
 
-const prompt = ai.definePrompt({
-  name: 'expertBalancePrompt',
-  input: { schema: ExpertBalanceInputSchema },
-  output: { schema: ExpertBalanceOutputSchema },
-  prompt: `Eres Cero, el estratega senior de Aurora V3.0 con 10 años de experiencia en gestión de alto rendimiento.
+const expertBalanceFlow = ai.defineFlow(
+  {
+    name: 'expertBalanceFlow',
+    inputSchema: ExpertBalanceInputSchema,
+    outputSchema: ExpertBalanceOutputSchema,
+  },
+  async (input) => {
+    const { output } = await ai.generate({
+      prompt: `Eres Cero, el estratega senior de Aurora V3.0 con 10 años de experiencia en gestión de alto rendimiento.
 Genera un balance comparativo de alto nivel para un establecimiento gastronómico de élite.
 
 Debes comparar:
@@ -82,18 +86,10 @@ Debes comparar:
 Tu análisis debe sonar profesional, técnico y proactivo. Usa terminología como "Margen de Contribución", "Punto de Equilibrio" y "Eficiencia de Mano de Obra".
 El formato debe ser similar a un tablero de Power BI resumido en un reporte ejecutivo.
 
-Email del destinatario: {{{recipientEmail}}}
-Rol del destinatario: {{{recipientRole}}}`,
-});
-
-const expertBalanceFlow = ai.defineFlow(
-  {
-    name: 'expertBalanceFlow',
-    inputSchema: ExpertBalanceInputSchema,
-    outputSchema: ExpertBalanceOutputSchema,
-  },
-  async (input) => {
-    const { output } = await prompt(input);
+Email del destinatario: ${input.recipientEmail}
+Rol del destinatario: ${input.recipientRole}`,
+      output: { schema: ExpertBalanceOutputSchema }
+    });
     return output!;
   }
 );
