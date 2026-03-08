@@ -33,6 +33,21 @@
         "businessId": { "type": "string", "description": "Vínculo de propiedad con la marca para garantizar aislamiento de datos." }
       },
       "required": ["id", "invoiceNumber", "total", "businessId"]
+    },
+    "Vendor": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Vendor",
+      "type": "object",
+      "description": "Entidad inspirada en NetSuite para la gestión unificada de proveedores y cadena de suministro.",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string", "enum": ["Alimentos", "Bebidas", "Servicios", "Logística"] },
+        "leadTime": { "type": "number", "description": "Días promedio de entrega." },
+        "rating": { "type": "number", "description": "Calificación de cumplimiento." },
+        "businessId": { "type": "string" }
+      },
+      "required": ["id", "name", "businessId"]
     }
   },
   "auth": {
@@ -55,8 +70,16 @@
           "schema": { "$ref": "#/backend/entities/Invoice" },
           "description": "Registros de transacciones filtrados por businessId para garantizar soberanía de datos por marca."
         }
+      },
+      {
+        "path": "/vendors/{vendorId}",
+        "definition": {
+          "entityName": "Vendor",
+          "schema": { "$ref": "#/backend/entities/Vendor" },
+          "description": "Directorio maestro de proveedores para la gestión de compras y suministros."
+        }
       }
     ],
-    "reasoning": "Arquitectura de multitenencia masiva diseñada para el aislamiento total de la información entre marcas independientes bajo una misma infraestructura cloud."
+    "reasoning": "Arquitectura de multitenencia masiva diseñada para el aislamiento total de la información entre marcas independientes bajo una misma infraestructura cloud, incorporando lógicas de NetSuite OneWorld."
   }
 }
