@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState } from 'react';
@@ -35,7 +34,8 @@ import {
   Lock,
   Globe,
   Zap,
-  Info
+  Info,
+  BrainCircuit
 } from 'lucide-react';
 import { 
   Dialog, 
@@ -160,7 +160,7 @@ export default function VenuesManagementPage() {
             Control Multi-Marca
           </h1>
           <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">
-            Gestión de Marcas Independientes (ej: Frutas y Sabores / Pikate)
+            Gestión de Marcas Independientes (ej: Casos de estudio como Frutas y Sabores / Pikate)
           </p>
         </div>
         
@@ -190,7 +190,7 @@ export default function VenuesManagementPage() {
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">ID Técnico (ej: pikate-principal)</Label>
                 <Input 
-                  placeholder="ej: frutas-sabores" 
+                  placeholder="ej: marca-demo-01" 
                   value={idInput} 
                   onChange={(e) => setIdInput(e.target.value)}
                   className="h-12 rounded-xl bg-slate-50 border-none px-5 font-bold"
@@ -200,7 +200,7 @@ export default function VenuesManagementPage() {
               <div className="space-y-2">
                 <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Nombre Comercial</Label>
                 <Input 
-                  placeholder="Ej: Pikate Restaurante" 
+                  placeholder="Ej: Nombre de la Unidad" 
                   value={nameInput} 
                   onChange={(e) => setNameInput(e.target.value)}
                   className="h-12 rounded-xl bg-slate-50 border-none px-5 font-bold"
@@ -287,7 +287,7 @@ export default function VenuesManagementPage() {
                 <h3 className="font-black uppercase text-[11px] tracking-[0.3em] text-white">Cero Tenant Advisor</h3>
               </div>
               <p className="text-[11px] leading-relaxed font-black italic text-slate-400 uppercase tracking-tight">
-                "He configurado los túneles de aislamiento. Cuando crees 'pikate' y 'frutas-sabores', el motor de base de datos dividirá lógicamente los registros. La seguridad está garantizada por ADN de Negocio."
+                "He configurado los túneles de aislamiento. Al crear unidades de negocio independientes (ej: Unidades de ejemplo como 'frutas-sabores' o 'pikate'), el motor de base de datos dividirá lógicamente los registros. La seguridad está garantizada por ADN de Negocio."
               </p>
               <div className="p-4 bg-white/5 border border-white/10 rounded-2xl">
                 <div className="flex items-center gap-3 mb-2">
