@@ -28,7 +28,7 @@ Aurora es una **Aplicación de Respuesta de Grado Militar** construida sobre:
 - **Frontend**: Next.js 15 (App Router) + React 19.
 - **IA**: Google Gemini 2.0 Flash via Genkit (Inferencia Estratégica y Auditoría).
 - **Backend/DB**: Firebase Firestore con persistencia híbrida y reglas de seguridad granulares.
-- **Versión**: Control de versiones mediante Git para trazabilidad forense de autoría.
+- **Trazabilidad Forense**: Uso de Git para registrar el historial cronológico de desarrollo, sirviendo como prueba de fecha de invención.
 
 ---
 
@@ -50,7 +50,7 @@ Para la revisión técnica de propiedad intelectual, estos archivos demuestran l
 ### 4.1 Ingeniería de Datos y Estructura
 - `docs/backend.json`: Define la arquitectura universal del sistema.
 - `firestore.rules`: El blindaje legal y técnico que separa las unidades de negocio.
-- `.gitignore`: Protocolo de seguridad para el resguardo de secretos industriales.
+- `.gitignore`: Protocolo de seguridad para el resguardo de secretos industriales y llaves API.
 
 ### 4.2 Inteligencia Artificial Propietaria (El Cerebro)
 - `src/ai/flows/expert-balance-report-flow.ts`: Algoritmo de consultoría financiera senior.

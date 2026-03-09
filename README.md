@@ -1,4 +1,4 @@
-# 🌅 Aurora OS — Reporte Maestro de Ecosistema (V9.0)
+# 🌅 Aurora OS — Reporte Maestro de Ecosistema (V9.5)
 ## El Standard Global para Gastronomía de Alto Rendimiento
 
 Aurora es un sistema operativo estratégico diseñado para la gestión gastronómica de élite, orquestado por la **IA Cero**. 
@@ -13,19 +13,21 @@ Para una explicación detallada de todas las capacidades, módulos y flujos de t
 ---
 
 ### 🛡️ Propiedad Intelectual y Patente
-Este sistema cuenta con documentación técnica para el registro de patente bajo la marca **Umbral Cero**:
+Este sistema cuenta con documentación técnica para el registro de patente bajo la marca **Umbral Cero**. El historial de Git sirve como bitácora de trazabilidad de autoría.
 
 👉 **[Dossier de Patente y Código Fuente](./docs/DOSSIER_PATENTE_AURORA.md)**
 
 ---
 
-## 🚀 Guía de Carga a GitHub (Trazabilidad)
-Para mantener la integridad y autoría del código en la nube de GitHub:
+## 🚀 Guía de Carga a GitHub (Protocolo Seguro)
+Si ya tienes un repositorio creado en GitHub, ejecuta estos comandos en tu terminal:
 
-1. `git init` (Inicializa el control de versiones)
-2. `git add .` (Prepara los archivos auditados)
-3. `git commit -m "Aurora OS V9.0 - Milestone de Patentado"` (Registra el cambio)
-4. `git push origin main` (Despacha al repositorio remoto)
+1. `git init` (Inicializa el control de versiones local)
+2. `git remote add origin <URL_DE_TU_REPO>` (Vincula con la nube)
+3. `git add .` (Prepara los archivos auditados)
+4. `git commit -m "Aurora OS V9.5 - Milestone de Patentado"` (Registra el hito)
+5. `git branch -M main` (Asegura la rama principal)
+6. `git push -u origin main` (Despacha el código a GitHub)
 
 ---
 
