@@ -19,15 +19,13 @@ Este sistema cuenta con documentación técnica para el registro de patente bajo
 
 ---
 
-## 🚀 Guía de Carga a GitHub (Protocolo Seguro)
-Si recibes el error `failed to push some refs`, ejecuta estos comandos en orden:
+## 🚀 Guía de Carga a GitHub (Protocolo de Rescate)
+Si recibes el error `You have unstaged changes` o `failed to push some refs`, ejecuta estos comandos en orden exacto:
 
-1. `git init` (Si no lo has hecho)
-2. `git remote add origin https://github.com/umbralcero7-beep/Aurora.git` (Si no está vinculado)
-3. `git add .`
-4. `git commit -m "Aurora OS V9.5 - Milestone de Patentado"`
-5. `git pull origin main --rebase` (Resuelve el conflicto con archivos remotos)
-6. `git push origin main` (Despacha el código a GitHub)
+1. `git add .` (Prepara tus cambios locales)
+2. `git commit -m "Aurora OS V9.5 - Milestone de Patentado"` (Confirma tus cambios)
+3. `git pull origin main --rebase` (Trae los cambios remotos y pon los tuyos encima)
+4. `git push origin main` (Sube todo finalmente a GitHub)
 
 ---
 
