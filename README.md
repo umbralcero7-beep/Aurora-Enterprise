@@ -1,4 +1,4 @@
-# 🌅 Aurora OS — Reporte Maestro de Ecosistema (V5.0)
+# 🌅 Aurora OS — Reporte Maestro de Ecosistema (V9.0)
 ## El Standard Global para Gastronomía de Alto Rendimiento
 
 Aurora es un sistema operativo estratégico diseñado para la gestión gastronómica de élite, orquestado por la **IA Cero**. 
@@ -19,18 +19,21 @@ Este sistema cuenta con documentación técnica para el registro de patente bajo
 
 ---
 
+## 🚀 Guía de Carga a GitHub (Trazabilidad)
+Para mantener la integridad y autoría del código en la nube de GitHub:
+
+1. `git init` (Inicializa el control de versiones)
+2. `git add .` (Prepara los archivos auditados)
+3. `git commit -m "Aurora OS V9.0 - Milestone de Patentado"` (Registra el cambio)
+4. `git push origin main` (Despacha al repositorio remoto)
+
+---
+
 ## 🛠️ Núcleo Tecnológico (Stack de Ultra-Respuesta)
 - **Frontend**: Next.js 15 (App Router) con arquitectura Serverless.
 - **Cerebro**: Google Gemini 2.0 Flash via Genkit (Auditoría en tiempo real).
 - **Base de Datos**: Firebase Firestore con aislamiento Multi-sede y **Modo Offline Real**.
-- **Seguridad**: Protocolo **Cero Trust** (White-list y logs inalterables).
-
-## 🚀 Capacidades Clave
-1. **Smart POS**: Mapa de mesas visual y cobro rápido.
-2. **Invisible CRM**: Reconocimiento automático de clientes en Domicilios.
-3. **Deep ERP & HR**: Inyección masiva vía Excel, nómina auditada y trazabilidad FEFO.
-4. **Fiscal Auto-Pilot**: Facturación Electrónica (UBL 2.1) y reportes X/Z.
-5. **Cero AI**: Analista conversacional para decisiones de ROI.
+- **ERP**: Modelado financiero inspirado en Microsoft Dynamics y Oracle NetSuite.
 
 ---
 **Desarrollado por Umbral Cero — Tecnología de precisión.**
