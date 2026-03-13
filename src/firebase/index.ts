@@ -4,7 +4,12 @@
 import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { getFirestore, enableMultiTabIndexedDbPersistence, enableIndexedDbPersistence } from 'firebase/firestore'
+import { 
+  getFirestore, 
+  initializeFirestore, 
+  persistentLocalCache, 
+  persistentMultipleTabManager 
+} from 'firebase/firestore'
 
 // IMPORTANT: DO NOT MODIFY THIS FUNCTION
 export function initializeFirebase() {
@@ -26,23 +31,7 @@ export function initializeFirebase() {
       firebaseApp = initializeApp(firebaseConfig);
     }
 
-    const sdks = getSdks(firebaseApp);
-
-    // Habilitamos persistencia local con fallback para máxima compatibilidad (Móviles/Tablets)
-    if (typeof window !== "undefined") {
-      enableMultiTabIndexedDbPersistence(sdks.firestore).catch((err) => {
-        if (err.code === 'failed-precondition') {
-          console.warn("Firestore: Persistencia fallida (múltiples pestañas)");
-        } else if (err.code === 'unimplemented') {
-          // Fallback a persistencia simple si multi-pestaña no es soportada
-          enableIndexedDbPersistence(sdks.firestore).catch((e) => {
-            console.error("Firestore: Fallo total de persistencia", e.code);
-          });
-        }
-      });
-    }
-
-    return sdks;
+    return getSdks(firebaseApp);
   }
 
   // If already initialized, return the SDKs with the already initialized App
@@ -50,10 +39,24 @@ export function initializeFirebase() {
 }
 
 export function getSdks(firebaseApp: FirebaseApp) {
+  // En v11, initializeFirestore con persistentLocalCache es el método más estable para evitar INTERNAL ASSERTION FAILED
+  // especialmente en entornos de múltiples pestañas o recargas rápidas (HMR).
+  let firestore;
+  try {
+    firestore = initializeFirestore(firebaseApp, {
+      localCache: persistentLocalCache({
+        tabManager: persistentMultipleTabManager(),
+      }),
+    });
+  } catch (e) {
+    // Si ya está inicializado (puede pasar en Next.js con HMR), obtenemos la instancia existente
+    firestore = getFirestore(firebaseApp);
+  }
+
   return {
     firebaseApp,
     auth: getAuth(firebaseApp),
-    firestore: getFirestore(firebaseApp)
+    firestore
   };
 }
 

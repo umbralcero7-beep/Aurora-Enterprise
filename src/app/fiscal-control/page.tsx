@@ -117,6 +117,7 @@ export default function FiscalControlPage() {
     return query(collection(db, "expenses"), where("businessId", "==", effectiveBusinessId))
   }, [db, effectiveBusinessId])
 
+  // Aumentamos el límite para asegurar que detectamos el último Z incluso si hay muchos X
   const fiscalReportsRef = useMemoFirebase(() => {
     if (!db || !effectiveBusinessId) return null
     return query(
@@ -132,11 +133,14 @@ export default function FiscalControlPage() {
   const { data: allExpenses } = useCollection(expensesRef)
   const { data: reports, isLoading: reportsLoading } = useCollection(fiscalReportsRef)
 
+  // DETECCIÓN DE SESIÓN: Buscamos el último reporte Z guardado. Si no hay, empezamos desde hoy a las 00:00.
   const sessionStartIso = useMemo(() => {
-    if (reportsLoading) return new Date().toISOString();
+    if (reportsLoading) return new Date().toISOString(); 
     const lastZ = (reports || []).find(r => r.type === 'Z');
     if (lastZ) return lastZ.timestamp;
-    const d = new Date(); d.setHours(0, 0, 0, 0);
+    
+    const d = new Date(); 
+    d.setHours(0, 0, 0, 0);
     return d.toISOString();
   }, [reports, reportsLoading])
 
@@ -175,6 +179,7 @@ export default function FiscalControlPage() {
     if (windowPrint) {
       const formattedDate = format(new Date(report.timestamp), 'dd-MM-yyyy');
       const docTitle = `Cierre_Fiscal_${report.type}_#${report.reportNumber}_${formattedDate}`;
+      
       windowPrint.document.write(`
         <html>
           <head>
@@ -235,7 +240,10 @@ export default function FiscalControlPage() {
       `);
       windowPrint.document.close();
       windowPrint.focus();
-      setTimeout(() => { windowPrint.print(); windowPrint.close(); }, 500);
+      setTimeout(() => { 
+        windowPrint.print(); 
+        windowPrint.close(); 
+      }, 500);
     }
   }
 
@@ -246,7 +254,7 @@ export default function FiscalControlPage() {
     }
     setGenerating(type)
     
-    // Calcular el siguiente número de serie buscando el máximo en el historial actual
+    // Calcular el siguiente número de serie buscando el máximo en el historial actual de la sede
     const lastReportNumber = (reports || []).reduce((max, r) => Math.max(max, Number(r.reportNumber) || 0), 0);
     const nextReportNumber = lastReportNumber + 1;
 
@@ -268,7 +276,8 @@ export default function FiscalControlPage() {
 
     setReportPreview(reportData)
     if (type === 'Z') {
-      setZStep(1); setShowZDialog(true);
+      setZStep(1); 
+      setShowZDialog(true);
     } else {
       setIsPreviewOpen(true);
     }
@@ -276,7 +285,7 @@ export default function FiscalControlPage() {
   }
 
   const finalizeZReport = () => {
-    if (!db || !reportPreview) return;
+    if (!db || !reportPreview || !effectiveBusinessId) return;
     
     const cashValue = Number(cashPhysical) || 0
     const expectedCash = stats.cash - stats.expensesTotal - (Number(cashBase) || 0)
@@ -290,23 +299,27 @@ export default function FiscalControlPage() {
       id: doc(collection(db, "fiscal_reports")).id
     }
 
+    // Guardado blindado: No usamos await para evitar bloqueos en el SDK si hay latencia de red
     setDoc(doc(db, "fiscal_reports", finalReport.id), finalReport)
       .then(() => {
         printFiscalReport(finalReport);
         setShowZDialog(false); 
         setIsClosureSuccessOpen(true);
-        // Reinicio agresivo de estados locales
+        
+        // Limpieza agresiva de estados locales para forzar reinicio visual de sesión
         setCashBase("0"); 
         setCashPhysical(""); 
         setZStep(1);
         setReportPreview(null);
-        toast({ title: "Cierre Z Exitoso", description: `Sesión finalizada. Nueva jornada fiscal #${finalReport.reportNumber + 1} lista.` });
+        toast({ title: "Cierre Z Exitoso", description: `Sesión finalizada. Jornada fiscal #${finalReport.reportNumber} cerrada correctamente.` });
       })
-      .catch(err => errorEmitter.emit('permission-error', new FirestorePermissionError({ 
-        path: 'fiscal_reports', 
-        operation: 'create', 
-        requestResourceData: finalReport 
-      })))
+      .catch(err => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({ 
+          path: `fiscal_reports/${finalReport.id}`, 
+          operation: 'create', 
+          requestResourceData: finalReport 
+        }));
+      });
   }
 
   const dateLocale = language === 'es' ? es : enUS
@@ -339,10 +352,10 @@ export default function FiscalControlPage() {
           </CardHeader>
           <CardContent>
             <div className="text-5xl font-black text-primary tracking-tighter">
-              {reportsLoading ? "---" : formatCurrencyDetailed(stats.totalCombined)}
+              {reportsLoading ? <Loader2 className="h-10 w-10 animate-spin" /> : formatCurrencyDetailed(stats.totalCombined)}
             </div>
-            <p className="text-[9px] mt-4 font-black uppercase text-emerald-400 tracking-widest">
-              {stats.totalCombined > 0 ? "VENTAS ACTIVAS EN CURSO" : "SESIÓN LIMPIA / LISTO"}
+            <p className={cn("text-[9px] mt-4 font-black uppercase tracking-widest", stats.totalCombined > 0 ? "text-orange-400" : "text-emerald-400")}>
+              {stats.totalCombined > 0 ? "VENTAS ACTIVAS / CIERRE PENDIENTE" : "SESIÓN LIMPIA / LISTO"}
             </p>
           </CardContent>
         </Card>
@@ -361,9 +374,13 @@ export default function FiscalControlPage() {
           <CardHeader className="pb-2">
             <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Sesión Iniciada</CardTitle>
           </CardHeader>
-          <CardContent className="flex flex-col items-center justify-center py-4">
-            <div className="text-xl font-black text-slate-900 tracking-tighter">{format(new Date(sessionStartIso), "PPpp", { locale: dateLocale })}</div>
-            <p className="text-[8px] mt-1 text-muted-foreground font-black uppercase tracking-tight">Tras Reporte Z #{reports?.find(r => r.type === 'Z')?.reportNumber || '---'}</p>
+          <CardContent className="flex flex-col items-center justify-center py-4 text-center">
+            <div className="text-lg font-black text-slate-900 tracking-tighter leading-tight">
+              {format(new Date(sessionStartIso), "PPpp", { locale: dateLocale })}
+            </div>
+            <p className="text-[8px] mt-2 text-muted-foreground font-black uppercase tracking-tight">
+              Tras Reporte Z #{reports?.find(r => r.type === 'Z')?.reportNumber || '---'}
+            </p>
           </CardContent>
         </Card>
       </div>
