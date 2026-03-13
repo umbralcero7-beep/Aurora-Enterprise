@@ -23,7 +23,8 @@ import {
   BarChart3,
   Truck,
   ShoppingBag,
-  History
+  History,
+  CheckCircle2
 } from "lucide-react"
 import { 
   Card, 
@@ -84,27 +85,29 @@ export default function ReportsPage() {
   const effectiveBusinessId = profile?.businessId || (isSuperUser ? 'matu' : null);
   const effectiveVenueName = isSupport ? 'GLOBAL HQ' : (profile?.assignedVenue || 'Sede Central');
 
-  // LÓGICA DE SESIÓN ABIERTA: Detectar el último Cierre Z para filtrar reportes
   const fiscalReportsRef = useMemoFirebase(() => {
     if (!db || !effectiveBusinessId) return null
     return query(
       collection(db, "fiscal_reports"), 
       where("businessId", "==", effectiveBusinessId),
       orderBy("timestamp", "desc"),
-      limit(5)
+      limit(10)
     )
   }, [db, effectiveBusinessId])
 
   const { data: reports } = useCollection(fiscalReportsRef)
 
+  // Obtener el último reporte Z para extraer los productos vendidos
+  const lastZReport = useMemo(() => {
+    return (reports || []).find(r => r.type === 'Z');
+  }, [reports])
+
   const sessionStartIso = useMemo(() => {
-    const lastZ = reports?.find(r => r.type === 'Z');
-    if (lastZ) return lastZ.timestamp;
-    
+    if (lastZReport) return lastZReport.timestamp;
     const d = new Date()
     d.setHours(0, 0, 0, 0)
     return d.toISOString()
-  }, [reports])
+  }, [lastZReport])
 
   const invoicesRef = useMemoFirebase(() => {
     if (!db || !effectiveBusinessId) return null
@@ -136,23 +139,48 @@ export default function ReportsPage() {
   }, [allDeliveries, sessionStartIso])
 
   const stats = useMemo(() => {
+    const itemMap: Record<string, { name: string, quantity: number }> = {}
+    
+    // Si estamos viendo una sesión ya cerrada (basada en el último Z), usamos esos datos.
+    // Si la sesión está abierta, consolidamos en tiempo real.
+    const itemsToProcess = currentSessionInvoices.length > 0 ? [...currentSessionInvoices] : [];
+    
+    currentSessionInvoices.forEach(inv => {
+      inv.items?.forEach((item: any) => {
+        if (!itemMap[item.id]) itemMap[item.id] = { name: item.name, quantity: 0 }
+        itemMap[item.id].quantity += Number(item.quantity)
+      })
+    })
+
+    currentSessionDeliveries.forEach(d => {
+      d.items?.forEach((item: any) => {
+        if (!itemMap[item.id]) itemMap[item.id] = { name: item.name, quantity: 0 }
+        itemMap[item.id].quantity += Number(item.quantity)
+      })
+    })
+
     const posTotal = currentSessionInvoices.reduce((acc, inv) => acc + (Number(inv.total) || 0), 0)
     const deliveryTotal = currentSessionDeliveries.reduce((acc, d) => acc + (Number(d.total) || 0), 0)
+    
     return {
       posTotal,
       posCount: currentSessionInvoices.length,
       deliveryTotal,
       deliveryCount: currentSessionDeliveries.length,
-      grandTotal: posTotal + deliveryTotal
+      grandTotal: posTotal + deliveryTotal,
+      itemSales: Object.values(itemMap).sort((a, b) => b.quantity - a.quantity)
     }
   }, [currentSessionInvoices, currentSessionDeliveries])
 
   const printInventoryChecklist = () => {
-    const windowPrint = window.open('', '', 'width=600,height=600');
+    const windowPrint = window.open('', '', 'width=600,height=800');
     if (windowPrint) {
-      const formattedDate = format(new Date(), 'yyyy-MM-dd');
-      const docTitle = `Checklist_Inventario_${formattedDate}`;
+      const formattedDate = format(new Date(), 'dd-MM-yyyy');
+      const docTitle = `Checklist_Inventario_Auditada_${formattedDate}`;
       
+      // Si la sesión está limpia, intentar usar los datos del último Reporte Z
+      const activeItemSales = stats.itemSales.length > 0 ? stats.itemSales : (lastZReport?.itemSales || []);
+
       windowPrint.document.write(`
         <html>
           <head>
@@ -161,57 +189,46 @@ export default function ReportsPage() {
               body { font-family: 'Courier New', Courier, monospace; padding: 20px; font-size: 12px; color: #000; width: 300px; margin: 0 auto; }
               .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 20px; }
               .section { margin-bottom: 20px; }
-              .section-title { font-weight: bold; text-decoration: underline; margin-bottom: 10px; display: block; text-transform: uppercase; }
+              .section-title { font-weight: bold; text-decoration: underline; margin-bottom: 10px; display: block; text-transform: uppercase; border-bottom: 1px solid #000; }
               table { width: 100%; border-collapse: collapse; }
-              table td { padding: 5px 0; }
-              .total-box { border: 1px solid #000; padding: 10px; margin-top: 10px; text-align: center; }
+              table td { padding: 5px 0; border-bottom: 1px dotted #ccc; }
               .footer { text-align: center; margin-top: 40px; font-size: 9px; border-top: 1px dashed #000; padding-top: 10px; opacity: 0.7; }
-              .check-row { border-bottom: 1px dotted #ccc; padding: 8px 0; display: flex; justify-content: space-between; }
+              .check-row { padding: 8px 0; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; }
+              .sold-badge { font-weight: bold; font-size: 10px; background: #eee; padding: 2px 5px; border-radius: 4px; }
             </style>
           </head>
           <body>
             <div class="header">
-              <h1 style="margin:0; font-size: 16px;">CHECKLIST AUDITORÍA</h1>
+              <h1 style="margin:0; font-size: 16px;">CHECKLIST INVENTARIO</h1>
               <div style="font-size: 10px; text-transform: uppercase;">${effectiveVenueName}</div>
-              <div style="font-size: 11px; font-weight: bold; margin-top: 5px;">FECHA: ${format(new Date(), 'dd/MM/yyyy HH:mm')}</div>
+              <div style="font-size: 11px; font-weight: bold; margin-top: 5px;">AUDITORÍA: ${format(new Date(), 'dd/MM/yyyy HH:mm')}</div>
             </div>
 
             <div class="section">
-              <span class="section-title">VENTAS POR CANAL</span>
-              <table>
-                <tr><td>VENTAS POS:</td><td align="right">${stats.posCount} TKTS</td></tr>
-                <tr><td>RECAUDO POS:</td><td align="right">$${stats.posTotal.toLocaleString()}</td></tr>
-                <tr><td colspan="2" style="border-top: 1px dashed #ccc; padding: 2px 0;"></td></tr>
-                <tr><td>DOMICILIOS:</td><td align="right">${stats.deliveryCount} ENTR</td></tr>
-                <tr><td>RECAUDO DOM:</td><td align="right">$${stats.deliveryTotal.toLocaleString()}</td></tr>
-              </table>
-              <div class="total-box">
-                <strong>TOTAL BRUTO HOY: $${stats.grandTotal.toLocaleString()}</strong>
-              </div>
-            </div>
-
-            <div class="section">
-              <span class="section-title">CONTEO FÍSICO DE INSUMOS</span>
-              <p style="font-size: 10px; font-style: italic;">Verifique el stock real post-jornada:</p>
-              <div class="check-row"><span>[ ] PROTEÍNAS (KG)</span> <span>_______</span></div>
-              <div class="check-row"><span>[ ] VEGETALES (UNID)</span> <span>_______</span></div>
-              <div class="check-row"><span>[ ] BEBIDAS (UNID)</span> <span>_______</span></div>
-              <div class="check-row"><span>[ ] DESECHABLES</span> <span>_______</span></div>
-              <div class="check-row"><span>[ ] LICORES (BOTELLA)</span> <span>_______</span></div>
+              <span class="section-title">VENTAS DE LA JORNADA</span>
+              <p style="font-size: 9px; font-style: italic; margin-bottom: 10px;">Verifique el stock físico restando estas cantidades:</p>
+              ${activeItemSales.length === 0 ? '<p style="text-align:center; opacity:0.5;">No hay ventas registradas.</p>' : 
+                activeItemSales.map((item: any) => `
+                  <div class="check-row">
+                    <span style="max-width: 180px;">[ ] ${item.name.toUpperCase()}</span>
+                    <span class="sold-badge">VENDIDO: ${item.quantity}</span>
+                  </div>
+                `).join('')
+              }
             </div>
 
             <div class="section" style="margin-top: 30px;">
-              <span class="section-title">FIRMAS AUTORIZADAS</span>
+              <span class="section-title">FIRMAS DE AUDITORÍA</span>
               <br><br>
               __________________________<br>
-              RESPONSABLE DE TURNO
+              RESPONSABLE DE CONTEO
               <br><br><br>
               __________________________<br>
-              ADMINISTRADOR / DUEÑO
+              ADMINISTRACIÓN
             </div>
 
             <div class="footer">
-              AURORA OS V4.5 - PROTOCOLO CERO SHIELD<br>
+              AURORA OS V4.5 • PROTOCOLO CERO SHIELD<br>
               Umbral Cero - Soberanía Tecnológica
             </div>
           </body>
@@ -255,7 +272,7 @@ export default function ReportsPage() {
         </div>
         <div className="flex gap-3">
           <Button variant="outline" className="rounded-xl h-12 border-slate-200 font-black text-[9px] uppercase tracking-widest" onClick={printInventoryChecklist}>
-            <Printer className="mr-2 h-4 w-4 text-primary" /> Imprimir Checklist Hoy
+            <Printer className="mr-2 h-4 w-4 text-primary" /> Generar Checklist de Inventario
           </Button>
           <Button className="bg-secondary hover:bg-secondary/90 rounded-xl h-12 px-8 font-black text-[9px] uppercase tracking-widest shadow-xl shadow-secondary/20">
             <Activity className="mr-2 h-4 w-4" /> Ejecutar Cierre Global
@@ -272,7 +289,7 @@ export default function ReportsPage() {
           <CardContent>
             <div className="text-4xl font-black text-secondary tracking-tighter">{formatCurrencyDetailed(stats.grandTotal)}</div>
             <p className="text-[9px] mt-4 font-black uppercase text-emerald-400 tracking-widest flex items-center gap-2">
-              <TrendingUp className="h-3 w-3" /> Desde último Cierre Z
+              <TrendingUp className="h-3 w-3" /> Monitor de Revenue Real
             </p>
           </CardContent>
         </Card>
@@ -310,7 +327,7 @@ export default function ReportsPage() {
             <CardHeader className="p-0 pb-10 flex flex-row justify-between items-center">
               <div>
                 <CardTitle className="text-xl font-black text-slate-900 uppercase">Auditoría de Insumos (Post-Cierre)</CardTitle>
-                <CardDescription className="text-[10px] font-black text-slate-400 uppercase mt-1">Checklist térmico para control de mermas por canal.</CardDescription>
+                <CardDescription className="text-[10px] font-black text-slate-400 uppercase mt-1">Checklist auto-generada con los platos y bebidas vendidos.</CardDescription>
               </div>
               <ClipboardCheck className="h-8 w-8 text-primary" />
             </CardHeader>
@@ -319,26 +336,32 @@ export default function ReportsPage() {
                 <div className="flex justify-between items-center">
                   <div className="flex items-center gap-4">
                     <div className="h-10 w-10 bg-white rounded-xl flex items-center justify-center shadow-sm">
-                      <Printer className="h-5 w-5 text-slate-400" />
+                      <FileSpreadsheet className="h-5 w-5 text-emerald-500" />
                     </div>
                     <div>
-                      <p className="text-xs font-black text-slate-900 uppercase">Checklist de Auditoría Física</p>
-                      <p className="text-[9px] text-slate-400 font-bold uppercase">Consolidado Sesión: {format(new Date(), 'dd/MM/yyyy')}</p>
+                      <p className="text-xs font-black text-slate-900 uppercase">Balance de Ventas por Producto</p>
+                      <p className="text-[9px] text-slate-400 font-bold uppercase">Sincronización: {format(new Date(), 'dd/MM/yyyy')}</p>
                     </div>
                   </div>
                   <Button className="bg-primary hover:bg-primary/90 h-10 rounded-xl font-black text-[9px] uppercase tracking-widest px-6" onClick={printInventoryChecklist}>
-                    Generar Ticket Auditor
+                    Verificar Stock Físico
                   </Button>
                 </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="p-4 bg-white rounded-2xl border border-slate-100 space-y-1">
-                    <p className="text-[8px] font-black text-slate-400 uppercase">Impacto Insumos POS</p>
-                    <p className="text-sm font-black text-slate-900 uppercase">Alto (Mesa)</p>
-                  </div>
-                  <div className="p-4 bg-white rounded-2xl border border-slate-100 space-y-1">
-                    <p className="text-[8px] font-black text-slate-400 uppercase">Impacto Insumos Domicilios</p>
-                    <p className="text-sm font-black text-secondary uppercase">Medio (Empaque)</p>
-                  </div>
+                <div className="grid grid-cols-1 gap-4">
+                  <ScrollArea className="h-[200px] bg-white rounded-2xl border border-slate-100 p-6">
+                    <div className="space-y-4">
+                      {stats.itemSales.length === 0 ? (
+                        <div className="text-center py-10 opacity-20 italic text-xs uppercase font-black">Sin ventas en la sesión actual.</div>
+                      ) : (
+                        stats.itemSales.map((item, idx) => (
+                          <div key={idx} className="flex justify-between items-center border-b border-slate-50 pb-2">
+                            <span className="text-[10px] font-black uppercase text-slate-600">{item.name}</span>
+                            <Badge className="bg-slate-900 text-white font-black text-[10px] rounded-lg px-2">Vendido: {item.quantity}</Badge>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </ScrollArea>
                 </div>
               </div>
             </CardContent>

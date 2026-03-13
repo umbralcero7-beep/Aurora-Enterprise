@@ -84,8 +84,7 @@ export default function FiscalControlPage() {
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
   const [isClosureSuccessOpen, setIsClosureSuccessOpen] = useState(false)
   
-  // Z Report Multi-Step State
-  const [zStep, setZStep] = useState(1) // 1: Base, 2: Conteo Total, 3: Gastos, 4: Preview
+  const [zStep, setZStep] = useState(1)
   const [cashBase, setCashBase] = useState<string>("0")
   const [cashPhysical, setCashPhysical] = useState<string>("")
   const [showZDialog, setShowZDialog] = useState(false)
@@ -117,7 +116,6 @@ export default function FiscalControlPage() {
     return query(collection(db, "expenses"), where("businessId", "==", effectiveBusinessId))
   }, [db, effectiveBusinessId])
 
-  // Aumentamos el límite para asegurar que detectamos el último Z incluso si hay muchos X
   const fiscalReportsRef = useMemoFirebase(() => {
     if (!db || !effectiveBusinessId) return null
     return query(
@@ -133,7 +131,6 @@ export default function FiscalControlPage() {
   const { data: allExpenses } = useCollection(expensesRef)
   const { data: reports, isLoading: reportsLoading } = useCollection(fiscalReportsRef)
 
-  // DETECCIÓN DE SESIÓN: Buscamos el último reporte Z guardado. Si no hay, empezamos desde hoy a las 00:00.
   const sessionStartIso = useMemo(() => {
     if (reportsLoading) return new Date().toISOString(); 
     const lastZ = (reports || []).find(r => r.type === 'Z');
@@ -145,32 +142,57 @@ export default function FiscalControlPage() {
   }, [reports, reportsLoading])
 
   const sessionInvoices = useMemo(() => (allInvoices || []).filter(inv => (inv.timestamp || "") > sessionStartIso), [allInvoices, sessionStartIso])
-  const sessionDeliveries = useMemo(() => (allDeliveries || []).filter(d => (d.createdAt || "") > sessionStartIso && d.status !== 'Anulado'), [allDeliveries, sessionStartIso])
+  const sessionDeliveries = useMemo(() => (allDeliveries || []).filter(d => (d.createdAt || "") > sessionStartIso), [allDeliveries, sessionStartIso])
   const sessionExpenses = useMemo(() => (allExpenses || []).filter(e => (e.createdAt || "") > sessionStartIso), [allExpenses, sessionStartIso])
 
   const stats = useMemo(() => {
+    const itemMap: Record<string, { name: string, quantity: number, total: number }> = {}
+    
     const invStats = sessionInvoices.reduce((acc, inv) => {
       const amt = Number(inv.total || 0)
       acc.total += amt; acc.count += 1
       if (inv.paymentMethod === 'Efectivo') acc.cash += amt
       if (inv.paymentMethod === 'Datafono') acc.card += amt
       if (inv.paymentMethod === 'Nequi') acc.digital += amt
+
+      inv.items?.forEach((item: any) => {
+        if (!itemMap[item.id]) itemMap[item.id] = { name: item.name, quantity: 0, total: 0 }
+        itemMap[item.id].quantity += Number(item.quantity)
+        itemMap[item.id].total += (Number(item.price) * Number(item.quantity))
+      })
+
       return acc
     }, { total: 0, count: 0, cash: 0, card: 0, digital: 0 })
 
-    const delTotal = sessionDeliveries.reduce((acc, d) => acc + (Number(d.total) || 0), 0)
+    const activeDeliveries = sessionDeliveries.filter(d => d.status !== 'Anulado')
+    const cancelledDeliveries = sessionDeliveries.filter(d => d.status === 'Anulado')
+    
+    const delTotal = activeDeliveries.reduce((acc, d) => {
+      const amt = Number(d.total || 0)
+      acc += amt
+      
+      d.items?.forEach((item: any) => {
+        if (!itemMap[item.id]) itemMap[item.id] = { name: item.name, quantity: 0, total: 0 }
+        itemMap[item.id].quantity += Number(item.quantity)
+        itemMap[item.id].total += (Number(item.price) * Number(item.quantity))
+      })
+      
+      return acc
+    }, 0)
+
     const expTotal = sessionExpenses.reduce((acc, e) => acc + (Number(e.amount) || 0), 0)
 
     return {
       ...invStats,
       cash: invStats.cash + delTotal,
       totalCombined: invStats.total + delTotal,
-      deliveryCount: sessionDeliveries.length,
+      deliveryCount: activeDeliveries.length,
+      cancelledDeliveryCount: cancelledDeliveries.length,
       deliveryTotal: delTotal,
       expensesTotal: expTotal,
       posCount: invStats.count,
       posTotal: invStats.total,
-      count: invStats.count + sessionDeliveries.length
+      itemSales: Object.values(itemMap).sort((a, b) => b.quantity - a.quantity)
     }
   }, [sessionInvoices, sessionDeliveries, sessionExpenses])
 
@@ -188,12 +210,13 @@ export default function FiscalControlPage() {
               body { font-family: 'Courier New', Courier, monospace; padding: 20px; font-size: 12px; line-height: 1.4; color: #000; width: 300px; margin: 0 auto; }
               .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 15px; }
               .section { margin-bottom: 15px; border-bottom: 1px dashed #ccc; padding-bottom: 10px; }
-              .section-title { font-weight: bold; display: block; margin-bottom: 5px; text-transform: uppercase; }
+              .section-title { font-weight: bold; display: block; margin-bottom: 5px; text-transform: uppercase; border-bottom: 1px solid #000; }
               table { width: 100%; border-collapse: collapse; }
               table td { padding: 2px 0; }
               .grand-total { border: 2px solid #000; padding: 10px; text-align: center; margin-top: 15px; }
               .signature { margin-top: 40px; border-top: 1px solid #000; text-align: center; padding-top: 5px; font-size: 10px; }
               .serial-box { background: #000; color: #fff; padding: 5px; margin-bottom: 10px; font-weight: bold; font-size: 14px; text-align: center; }
+              .item-row { font-size: 10px; }
             </style>
           </head>
           <body>
@@ -207,8 +230,11 @@ export default function FiscalControlPage() {
             <div class="section">
               <span class="section-title">VENTAS POR CANAL</span>
               <table>
-                <tr><td>POS (${report.posCount}):</td><td align="right">$${report.posTotal.toLocaleString()}</td></tr>
-                <tr><td>DOMICILIOS (${report.deliveryCount}):</td><td align="right">$${report.deliveryTotal.toLocaleString()}</td></tr>
+                <tr><td>VENTAS POS:</td><td align="right">${report.posCount}</td></tr>
+                <tr><td>RECAUDO POS:</td><td align="right">$${report.posTotal.toLocaleString()}</td></tr>
+                <tr><td>DOMICILIOS EXITOSOS:</td><td align="right">${report.deliveryCount}</td></tr>
+                <tr><td>DOMICILIOS ANULADOS:</td><td align="right">${report.cancelledDeliveryCount || 0}</td></tr>
+                <tr><td>RECAUDO DOM:</td><td align="right">$${report.deliveryTotal.toLocaleString()}</td></tr>
               </table>
             </div>
 
@@ -216,25 +242,38 @@ export default function FiscalControlPage() {
               <span class="section-title">DESGLOSE DE RECAUDO</span>
               <table>
                 <tr><td>EFECTIVO (SISTEMA):</td><td align="right">$${report.breakdown.cash.toLocaleString()}</td></tr>
-                ${report.type === 'Z' ? `
-                  <tr><td>GASTOS DEL DÍA (-):</td><td align="right">$${(report.expensesTotal || 0).toLocaleString()}</td></tr>
-                  <tr><td>BASE PARA MAÑANA (-):</td><td align="right">$${(report.cashBase || 0).toLocaleString()}</td></tr>
-                  <tr><td>EFECTIVO ESPERADO:</td><td align="right">$${(report.breakdown.cash - (report.expensesTotal || 0) - (report.cashBase || 0)).toLocaleString()}</td></tr>
-                  <tr style="font-weight:bold;"><td>EFECTIVO FÍSICO:</td><td align="right">$${(report.actualCashCount || 0).toLocaleString()}</td></tr>
-                  <tr style="font-weight:bold;"><td>DIFERENCIA:</td><td align="right">$${(report.discrepancy || 0).toLocaleString()}</td></tr>
-                ` : ''}
                 <tr><td>DATÁFONO:</td><td align="right">$${report.breakdown.card.toLocaleString()}</td></tr>
                 <tr><td>NEQUI:</td><td align="right">$${report.breakdown.digital.toLocaleString()}</td></tr>
+                ${report.type === 'Z' ? `
+                  <tr style="border-top: 1px dotted #000;"><td>GASTOS DEL DÍA (-):</td><td align="right">$${(report.expensesTotal || 0).toLocaleString()}</td></tr>
+                  <tr><td>BASE PARA MAÑANA (-):</td><td align="right">$${(report.cashBase || 0).toLocaleString()}</td></tr>
+                  <tr style="font-weight:bold;"><td>EFECTIVO ESPERADO:</td><td align="right">$${(report.breakdown.cash - (report.expensesTotal || 0) - (report.cashBase || 0)).toLocaleString()}</td></tr>
+                  <tr style="font-weight:bold;"><td>EFECTIVO FÍSICO:</td><td align="right">$${(report.actualCashCount || 0).toLocaleString()}</td></tr>
+                  <tr style="font-weight:bold; color: ${report.discrepancy < 0 ? 'red' : 'black'};"><td>DIFERENCIA:</td><td align="right">$${(report.discrepancy || 0).toLocaleString()}</td></tr>
+                ` : ''}
+              </table>
+            </div>
+
+            <div class="section">
+              <span class="section-title">DETALLE PRODUCTOS VENDIDOS</span>
+              <table>
+                ${report.itemSales?.map((item: any) => `
+                  <tr class="item-row">
+                    <td>${item.quantity}x ${item.name.toUpperCase()}</td>
+                    <td align="right">$${item.total.toLocaleString()}</td>
+                  </tr>
+                `).join('')}
               </table>
             </div>
 
             <div class="grand-total">
-              <div style="font-size: 10px; font-weight: bold;">TOTAL BRUTO HOY</div>
+              <div style="font-size: 10px; font-weight: bold;">TOTAL BRUTO SESIÓN</div>
               <div style="font-size: 22px; font-weight: black;">$${report.totalGross.toLocaleString()}</div>
             </div>
 
             <div class="signature">FIRMA RESPONSABLE TURNO<br><span style="font-size:8px; opacity:0.5;">${report.generatedBy}</span></div>
             <div class="signature">FIRMA ADMINISTRACIÓN / AUDITOR</div>
+            <div style="text-align: center; margin-top: 20px; font-size: 8px; opacity: 0.5;">AURORA OS V4.5 • Umbral Cero</div>
           </body>
         </html>
       `);
@@ -249,12 +288,11 @@ export default function FiscalControlPage() {
 
   const generateReport = (type: 'X' | 'Z') => {
     if (!db || !user || !effectiveBusinessId) {
-      toast({ variant: "destructive", title: "Atención", description: "Sincronizando identidad de sede... reintenta en 2 segundos." });
+      toast({ variant: "destructive", title: "Atención", description: "Sincronizando identidad de sede..." });
       return;
     }
     setGenerating(type)
     
-    // Calcular el siguiente número de serie buscando el máximo en el historial actual de la sede
     const lastReportNumber = (reports || []).reduce((max, r) => Math.max(max, Number(r.reportNumber) || 0), 0);
     const nextReportNumber = lastReportNumber + 1;
 
@@ -266,8 +304,10 @@ export default function FiscalControlPage() {
       posCount: stats.posCount,
       posTotal: stats.posTotal,
       deliveryCount: stats.deliveryCount,
+      cancelledDeliveryCount: stats.cancelledDeliveryCount,
       deliveryTotal: stats.deliveryTotal,
       expensesTotal: stats.expensesTotal,
+      itemSales: stats.itemSales,
       breakdown: { cash: stats.cash, card: stats.card, digital: stats.digital },
       generatedBy: user.email || 'System',
       businessId: effectiveBusinessId,
@@ -299,14 +339,11 @@ export default function FiscalControlPage() {
       id: doc(collection(db, "fiscal_reports")).id
     }
 
-    // Guardado blindado: No usamos await para evitar bloqueos en el SDK si hay latencia de red
     setDoc(doc(db, "fiscal_reports", finalReport.id), finalReport)
       .then(() => {
         printFiscalReport(finalReport);
         setShowZDialog(false); 
         setIsClosureSuccessOpen(true);
-        
-        // Limpieza agresiva de estados locales para forzar reinicio visual de sesión
         setCashBase("0"); 
         setCashPhysical(""); 
         setZStep(1);
@@ -332,11 +369,11 @@ export default function FiscalControlPage() {
             <FileText className="h-8 w-8 text-primary" />
             Control Fiscal • {effectiveVenueName}
           </h1>
-          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Protocolo de Cierre Maestro de 4 Pasos.</p>
+          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Protocolo de Cierre Maestro Auditado.</p>
         </div>
         <div className="flex gap-3">
           <Button variant="outline" className="rounded-xl h-12 border-primary text-primary font-black text-[9px] uppercase tracking-widest px-6" onClick={() => generateReport('X')}>
-            <Zap className="mr-2 h-4 w-4" /> Auditoría Parcial (X)
+            <Zap className="mr-2 h-4 w-4" /> Reporte Parcial (X)
           </Button>
           <Button className="bg-primary hover:bg-primary/90 rounded-xl h-12 font-black text-[9px] uppercase tracking-widest px-8 shadow-xl shadow-primary/20" onClick={() => generateReport('Z')}>
             <ShieldCheck className="mr-2 h-4 w-4" /> Cerrar Jornada (Z)
@@ -366,7 +403,7 @@ export default function FiscalControlPage() {
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-black text-destructive tracking-tighter">{formatCurrencyDetailed(stats.expensesTotal)}</div>
-            <p className="text-[8px] mt-1 text-muted-foreground font-black uppercase tracking-tight italic">Facturas de emergencia cargadas.</p>
+            <p className="text-[8px] mt-1 text-muted-foreground font-black uppercase tracking-tight italic">Facturas registradas en sesión.</p>
           </CardContent>
         </Card>
 
@@ -379,7 +416,7 @@ export default function FiscalControlPage() {
               {format(new Date(sessionStartIso), "PPpp", { locale: dateLocale })}
             </div>
             <p className="text-[8px] mt-2 text-muted-foreground font-black uppercase tracking-tight">
-              Tras Reporte Z #{reports?.find(r => r.type === 'Z')?.reportNumber || '---'}
+              Desde Reporte Z #{reports?.find(r => r.type === 'Z')?.reportNumber || '---'}
             </p>
           </CardContent>
         </Card>
@@ -423,19 +460,22 @@ export default function FiscalControlPage() {
               <div className="flex items-center justify-between p-4 bg-emerald-50 rounded-2xl border border-emerald-100"><div className="flex items-center gap-3"><Banknote className="h-5 w-5 text-emerald-600" /><span className="text-[10px] font-black text-emerald-800 uppercase">Efectivo</span></div><span className="text-lg font-black text-emerald-900">{formatCurrencyDetailed(stats.cash)}</span></div>
               <div className="flex items-center justify-between p-4 bg-blue-50 rounded-2xl border border-blue-100"><div className="flex items-center gap-3"><CreditCard className="h-5 w-5 text-blue-600" /><span className="text-[10px] font-black text-blue-800 uppercase">Datáfono</span></div><span className="text-lg font-black text-blue-900">{formatCurrencyDetailed(stats.card)}</span></div>
               <div className="flex items-center justify-between p-4 bg-purple-50 rounded-2xl border border-purple-100"><div className="flex items-center gap-3"><Smartphone className="h-5 w-5 text-purple-600" /><span className="text-[10px] font-black text-purple-800 uppercase">Nequi</span></div><span className="text-lg font-black text-purple-900">{formatCurrencyDetailed(stats.digital)}</span></div>
-              
-              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex gap-3 items-center">
-                <Info className="h-4 w-4 text-primary shrink-0" />
-                <p className="text-[8px] font-bold text-slate-500 uppercase leading-relaxed italic">
-                  Concilia los vouchers de Datáfono y el saldo en Nequi con los montos del sistema antes de cerrar.
-                </p>
-              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="rounded-[2.5rem] bg-slate-50 border-slate-100 shadow-xl p-6">
+            <CardHeader className="p-0 pb-4 flex flex-row justify-between items-center">
+              <CardTitle className="text-[10px] font-black uppercase tracking-widest text-slate-400">Balance Domicilios</CardTitle>
+              <Truck className="h-4 w-4 text-primary" />
+            </CardHeader>
+            <CardContent className="p-0 space-y-3">
+              <div className="flex justify-between items-center"><span className="text-[9px] font-bold uppercase text-slate-500">Exitosos:</span><span className="font-black text-emerald-600">{stats.deliveryCount}</span></div>
+              <div className="flex justify-between items-center"><span className="text-[9px] font-bold uppercase text-slate-500">Anulados:</span><span className="font-black text-destructive">{stats.cancelledDeliveryCount}</span></div>
             </CardContent>
           </Card>
         </div>
       </div>
 
-      {/* MULTI-STEP CIERRE Z DIALOG */}
       <Dialog open={showZDialog} onOpenChange={setShowZDialog}>
         <DialogContent className="max-w-xl rounded-[2.5rem] p-0 overflow-hidden bg-white border-none shadow-2xl">
           <div className="p-8 bg-slate-900 text-white flex justify-between items-center">
@@ -460,7 +500,7 @@ export default function FiscalControlPage() {
 
             {zStep === 2 && (
               <div className="space-y-8 animate-in fade-in slide-in-from-right-4">
-                <div className="text-center space-y-2"><h3 className="text-2xl font-black uppercase text-slate-900">2. Conteo de Efectivo</h3><p className="text-xs font-bold text-slate-400 uppercase italic">Ingresa el total de dinero físico (billetes y monedas) en caja.</p></div>
+                <div className="text-center space-y-2"><h3 className="text-2xl font-black uppercase text-slate-900">2. Conteo de Efectivo</h3><p className="text-xs font-bold text-slate-400 uppercase italic">Ingresa el total de dinero físico contado en caja.</p></div>
                 <div className="space-y-4">
                   <Label className="text-[10px] font-black uppercase text-slate-400 ml-2">Total Efectivo Físico Contado</Label>
                   <div className="relative">
@@ -483,11 +523,11 @@ export default function FiscalControlPage() {
 
             {zStep === 3 && (
               <div className="space-y-8 animate-in fade-in slide-in-from-right-4">
-                <div className="text-center space-y-2"><h3 className="text-2xl font-black uppercase text-slate-900">3. Auditoría de Gastos</h3><p className="text-xs font-bold text-slate-400 uppercase italic">Facturas de emergencia pagadas con el efectivo de hoy.</p></div>
+                <div className="text-center space-y-2"><h3 className="text-2xl font-black uppercase text-slate-900">3. Auditoría de Gastos</h3><p className="text-xs font-bold text-slate-400 uppercase italic">Facturas pagadas con el efectivo de hoy.</p></div>
                 <div className="bg-slate-50 rounded-[2rem] p-8 border border-slate-100 space-y-6">
-                  <div className="flex justify-between items-center"><span className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Compras de Emergencia</span><span className="text-xl font-black text-destructive">{formatCurrencyDetailed(stats.expensesTotal)}</span></div>
+                  <div className="flex justify-between items-center"><span className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Compras Registradas</span><span className="text-xl font-black text-destructive">{formatCurrencyDetailed(stats.expensesTotal)}</span></div>
                   <ScrollArea className="h-[150px] bg-white rounded-xl p-4 border border-slate-50">
-                    {sessionExpenses.length === 0 ? <p className="text-[9px] text-center py-10 font-bold uppercase text-slate-300 italic">Sin gastos registrados en esta sesión.</p> : (
+                    {sessionExpenses.length === 0 ? <p className="text-[9px] text-center py-10 font-bold uppercase text-slate-300 italic">Sin gastos registrados.</p> : (
                       <div className="space-y-3">{sessionExpenses.map(e => <div key={e.id} className="flex justify-between text-[10px] font-bold uppercase"><span>{e.description}</span><span className="text-destructive">-{formatCurrencyDetailed(e.amount)}</span></div>)}</div>
                     )}
                   </ScrollArea>
