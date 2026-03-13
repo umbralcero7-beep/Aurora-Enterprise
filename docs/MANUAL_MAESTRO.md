@@ -1,5 +1,5 @@
 
-# 🌅 Aurora OS — Manual Maestro de Operaciones (V10.0)
+# 🌅 Aurora OS — Manual Maestro de Operaciones (V10.5)
 ## El Standard Global para Gastronomía de Alto Rendimiento
 
 Este manual detalla las capacidades operativas, estratégicas y técnicas de **Aurora OS**, diseñado por **Umbral Cero** para la gestión multitenencia a gran escala.
@@ -11,21 +11,29 @@ Aurora OS opera bajo un modelo de seguridad activa que protege la integridad fin
 
 ### 1.1 Blindaje de Datos Multi-Sede
 Cada registro en el sistema está vinculado a un **ID de ADN de Negocio**. 
-- **Privacidad Estanca**: El personal de una unidad de negocio (ej: Marca A) tiene bloqueado físicamente el acceso a la carta, pedidos o métricas de otra unidad (ej: Marca B).
-- **Logs Inalterables**: Registro histórico de cada acción crítica (anulaciones, ajustes de inventario) con firma del auditor responsable.
-
-### 1.2 Auditoría de IA Anti-Fraude
-Cero AI escanea constantemente los flujos de caja y mermas para detectar patrones sospechosos o inconsistencias antes de que se conviertan en pérdidas financieras.
+- **Privacidad Estanca**: El personal de una unidad de negocio tiene bloqueado físicamente el acceso a la carta, pedidos o métricas de otra unidad.
+- **Aislamiento Multi-Marca**: Soporte nativo para operar marcas independientes bajo un mismo dueño sin cruce de datos.
 
 ---
 
-## 🏢 2. Gestión Multi-Marca (Soberanía Total)
-Capacidad de operar múltiples marcas independientes desde una sola plataforma unificada, manteniendo un aislamiento total de la información pero permitiendo la consolidación para el dueño (OneWorld Architecture).
+## 🏢 2. Gestión Multi-Marca (OneWorld Architecture)
+Aurora permite la coexistencia de múltiples razones sociales o conceptos gastronómicos en una sola cuenta maestra.
+- **Ejemplo de Uso**: El dueño puede gestionar simultáneamente una marca de comida rápida y un restaurante de mantel, manteniendo NITs y resoluciones fiscales independientes.
 
 ---
 
-## 🧾 3. Fiscal Auto-Pilot (Facturación Electrónica)
-Cumplimiento integral con normativas fiscales (Estándar **UBL 2.1**) y validación previa de documentos ante la DIAN/DGI. Soporte para multi-resolución y multi-caja ilimitado.
+## 🧾 3. Cierre de POS y Control Fiscal (Reporte Z)
+El proceso de cierre es el pilar de la auditoría financiera diaria.
+
+### 3.1 Auditoría Parcial (Reporte X)
+Permite visualizar las ventas acumuladas del turno sin cerrar la jornada. Ideal para cambios de cajero o arqueos intermedios.
+
+### 3.2 Cierre Definitivo (Reporte Z)
+Protocolo obligatorio para finalizar la operación:
+1. **Conteo de Caja**: El sistema exige ingresar el monto real en efectivo.
+2. **Conciliación**: Aurora calcula discrepancias (sobrantes/faltantes) comparando el conteo con el sistema.
+3. **Sello de Jornada**: Emisión de reporte legal y bloqueo de nuevas ventas para ese ciclo.
+4. **Trigger de Inventario**: Tras el cierre Z, el sistema activa automáticamente la checklist para la auditoría física de insumos.
 
 ---
 

@@ -17,7 +17,10 @@ import {
   TrendingUp,
   ClipboardCheck,
   PackageCheck,
-  BrainCircuit
+  BrainCircuit,
+  Calculator,
+  X,
+  AlertTriangle
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { 
@@ -36,6 +39,8 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { useLanguage } from "@/context/language-context"
 import { useCollection, useFirestore, useUser, useMemoFirebase, useDoc } from "@/firebase"
 import { collection, query, orderBy, addDoc, getDocs, where, doc } from "firebase/firestore"
@@ -64,6 +69,10 @@ export default function FiscalControlPage() {
   const [reportPreview, setReportPreview] = useState<any | null>(null)
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
   const [isClosureSuccessOpen, setIsClosureSuccessOpen] = useState(false)
+  
+  // Cash count state
+  const [cashInDrawer, setCashInDrawer] = useState<string>("")
+  const [showCashCount, setShowCashCount] = useState(false)
 
   const emailLower = user?.email?.toLowerCase();
   const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
@@ -147,7 +156,12 @@ export default function FiscalControlPage() {
       }
 
       setReportPreview(reportData)
-      setIsPreviewOpen(true)
+      
+      if (type === 'Z') {
+        setShowCashCount(true)
+      } else {
+        setIsPreviewOpen(true)
+      }
       
       toast({
         title: `Auditoría ${type} Iniciada`,
@@ -164,6 +178,21 @@ export default function FiscalControlPage() {
     } finally {
       setGenerating(null)
     }
+  }
+
+  const handleConfirmCashCount = () => {
+    const actualCash = Number(cashInDrawer) || 0
+    const expectedCash = reportPreview.breakdown.cash
+    const discrepancy = actualCash - expectedCash
+
+    setReportPreview({
+      ...reportPreview,
+      actualCashCount: actualCash,
+      discrepancy: discrepancy
+    })
+    
+    setShowCashCount(false)
+    setIsPreviewOpen(true)
   }
 
   const finalizeReport = async () => {
@@ -283,7 +312,7 @@ export default function FiscalControlPage() {
                 <TableHead className="font-black text-[10px] uppercase tracking-widest py-6 px-10">Tipo</TableHead>
                 <TableHead className="font-black text-[10px] uppercase tracking-widest">Fecha y Hora</TableHead>
                 <TableHead className="text-right font-black text-[10px] uppercase tracking-widest">Tickets</TableHead>
-                <TableHead className="text-right font-black text-[10px] uppercase tracking-widest">Base Imponible</TableHead>
+                <TableHead className="text-right font-black text-[10px] uppercase tracking-widest">Discrepancia</TableHead>
                 <TableHead className="text-right font-black text-[10px] uppercase tracking-widest px-10">Total Bruto</TableHead>
               </TableRow>
             </TableHeader>
@@ -306,7 +335,13 @@ export default function FiscalControlPage() {
                       {format(new Date(report.timestamp), "PPpp", { locale: dateLocale })}
                     </TableCell>
                     <TableCell className="text-right font-mono font-black text-slate-700">{report.invoiceCount}</TableCell>
-                    <TableCell className="text-right font-mono font-black text-slate-400">{formatCurrencyDetailed(report.totalNet)}</TableCell>
+                    <TableCell className="text-right">
+                      {report.type === 'Z' ? (
+                        <span className={cn("font-mono font-black text-[10px]", (report.discrepancy || 0) < 0 ? "text-destructive" : (report.discrepancy || 0) > 0 ? "text-emerald-500" : "text-slate-400")}>
+                          {formatCurrencyDetailed(report.discrepancy || 0)}
+                        </span>
+                      ) : <span className="text-slate-200">---</span>}
+                    </TableCell>
                     <TableCell className="text-right font-black text-primary text-lg tracking-tighter px-10">{formatCurrencyDetailed(report.totalGross)}</TableCell>
                   </TableRow>
                 ))
@@ -315,6 +350,49 @@ export default function FiscalControlPage() {
           </Table>
         </CardContent>
       </Card>
+
+      {/* Cash Count Dialog */}
+      <Dialog open={showCashCount} onOpenChange={setShowCashCount}>
+        <DialogContent className="max-w-md rounded-[2.5rem] p-10 bg-white border-none shadow-2xl">
+          <DialogHeader className="space-y-4">
+            <div className="h-16 w-16 bg-primary/10 text-primary rounded-2xl flex items-center justify-center">
+              <Calculator className="h-8 w-8" />
+            </div>
+            <DialogTitle className="text-2xl font-black uppercase tracking-tighter">Conteo de Caja (Z)</DialogTitle>
+            <DialogDescription className="text-xs font-bold text-slate-400 italic">
+              Ingresa el monto real de efectivo físico que hay en el cajón para detectar descuadres.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-8 space-y-4">
+            <div className="space-y-2">
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Efectivo Real en Cajón</Label>
+              <div className="relative">
+                <Banknote className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-300" />
+                <Input 
+                  type="number"
+                  placeholder="0.00"
+                  value={cashInDrawer}
+                  onChange={(e) => setCashInDrawer(e.target.value)}
+                  className="h-16 pl-12 rounded-2xl bg-slate-50 border-none font-black text-2xl text-primary focus:ring-2 focus:ring-primary/20"
+                />
+              </div>
+            </div>
+            <div className="p-4 bg-slate-50 rounded-xl border border-slate-100 flex justify-between items-center">
+              <span className="text-[9px] font-black uppercase text-slate-400 tracking-widest">Efectivo Esperado (Sistema)</span>
+              <span className="font-black text-slate-900">{formatCurrencyDetailed(reportPreview?.breakdown.cash || 0)}</span>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button 
+              className="w-full h-14 bg-primary hover:bg-primary/90 text-white rounded-xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20"
+              onClick={handleConfirmCashCount}
+              disabled={!cashInDrawer}
+            >
+              Confirmar Conteo y Ver Resumen
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Preview Dialog */}
       <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
@@ -329,71 +407,84 @@ export default function FiscalControlPage() {
             </DialogDescription>
           </DialogHeader>
           
-          <div className="p-10 space-y-8">
-            <div className="bg-slate-50 p-8 rounded-3xl border border-slate-100 font-mono text-[11px] space-y-4 shadow-inner">
-              <div className="text-center border-b border-slate-200 border-dashed pb-6 mb-6">
-                <p className="font-black uppercase tracking-[0.3em] text-slate-900">AURORA OPERATING SYSTEM</p>
-                <p className="text-[9px] opacity-60 uppercase mt-1">{effectiveVenueName} • Cierre V3.0</p>
-              </div>
-              
-              <div className="flex justify-between font-black">
-                <span>TIPO DE CIERRE:</span>
-                <span className="text-primary">[{reportPreview?.type}]</span>
-              </div>
-              <div className="flex justify-between">
-                <span>FECHA EMISIÓN:</span>
-                <span className="font-bold">
-                  {reportPreview && format(new Date(reportPreview.timestamp), "dd/MM/yy HH:mm")}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span>TOTAL DOCUMENTOS:</span>
-                <span className="font-bold">{reportPreview?.invoiceCount}</span>
-              </div>
-              
-              <div className="border-y border-slate-200 border-dashed py-6 my-6 space-y-3">
-                <div className="flex justify-between text-slate-400 uppercase font-bold">
-                  <span>EFECTIVO:</span>
-                  <span>{formatCurrencyDetailed(reportPreview?.breakdown.cash || 0)}</span>
+          <ScrollArea className="max-h-[60vh]">
+            <div className="p-10 space-y-8">
+              <div className="bg-slate-50 p-8 rounded-3xl border border-slate-100 font-mono text-[11px] space-y-4 shadow-inner">
+                <div className="text-center border-b border-slate-200 border-dashed pb-6 mb-6">
+                  <p className="font-black uppercase tracking-[0.3em] text-slate-900">AURORA OPERATING SYSTEM</p>
+                  <p className="text-[9px] opacity-60 uppercase mt-1">{effectiveVenueName} • Cierre V3.5</p>
                 </div>
-                <div className="flex justify-between text-slate-400 uppercase font-bold">
-                  <span>DATÁFONO:</span>
-                  <span>{formatCurrencyDetailed(reportPreview?.breakdown.card || 0)}</span>
+                
+                <div className="flex justify-between font-black">
+                  <span>TIPO DE CIERRE:</span>
+                  <span className="text-primary">[{reportPreview?.type}]</span>
                 </div>
-                <div className="flex justify-between text-slate-400 uppercase font-bold">
-                  <span>DIGITAL (NEQUI):</span>
-                  <span>{formatCurrencyDetailed(reportPreview?.breakdown.digital || 0)}</span>
+                <div className="flex justify-between">
+                  <span>FECHA EMISIÓN:</span>
+                  <span className="font-bold">
+                    {reportPreview && format(new Date(reportPreview.timestamp), "dd/MM/yy HH:mm")}
+                  </span>
                 </div>
-                <div className="h-px bg-slate-200 border-dashed w-full my-2" />
-                <div className="flex justify-between font-bold">
-                  <span>BASE IMPONIBLE:</span>
-                  <span>{formatCurrencyDetailed(reportPreview?.totalNet || 0)}</span>
+                
+                <div className="border-y border-slate-200 border-dashed py-6 my-6 space-y-3">
+                  <div className="flex justify-between text-slate-400 uppercase font-bold">
+                    <span>EFECTIVO (SISTEMA):</span>
+                    <span>{formatCurrencyDetailed(reportPreview?.breakdown.cash || 0)}</span>
+                  </div>
+                  {reportPreview?.type === 'Z' && (
+                    <>
+                      <div className="flex justify-between text-slate-400 uppercase font-bold">
+                        <span>EFECTIVO (CONTEO):</span>
+                        <span className="text-slate-900">{formatCurrencyDetailed(reportPreview?.actualCashCount || 0)}</span>
+                      </div>
+                      <div className="flex justify-between font-black">
+                        <span>DIFERENCIA:</span>
+                        <span className={cn((reportPreview?.discrepancy || 0) < 0 ? "text-destructive" : "text-emerald-600")}>
+                          {formatCurrencyDetailed(reportPreview?.discrepancy || 0)}
+                        </span>
+                      </div>
+                    </>
+                  )}
+                  <div className="h-px bg-slate-200 border-dashed w-full my-2" />
+                  <div className="flex justify-between text-slate-400 uppercase font-bold">
+                    <span>DATÁFONO:</span>
+                    <span>{formatCurrencyDetailed(reportPreview?.breakdown.card || 0)}</span>
+                  </div>
+                  <div className="flex justify-between text-slate-400 uppercase font-bold">
+                    <span>DIGITAL (NEQUI):</span>
+                    <span>{formatCurrencyDetailed(reportPreview?.breakdown.digital || 0)}</span>
+                  </div>
+                  <div className="h-px bg-slate-200 border-dashed w-full my-2" />
+                  <div className="flex justify-between font-bold">
+                    <span>BASE IMPONIBLE:</span>
+                    <span>{formatCurrencyDetailed(reportPreview?.totalNet || 0)}</span>
+                  </div>
+                  <div className="flex justify-between text-primary font-black">
+                    <span>IMPUESTOS (15%):</span>
+                    <span>{formatCurrencyDetailed(reportPreview?.totalTax || 0)}</span>
+                  </div>
                 </div>
-                <div className="flex justify-between text-primary font-black">
-                  <span>IMPUESTOS (15%):</span>
-                  <span>{formatCurrencyDetailed(reportPreview?.totalTax || 0)}</span>
+
+                <div className="flex justify-between text-3xl font-black text-slate-900 pt-2 tracking-tighter">
+                  <span>TOTAL</span>
+                  <span>{formatCurrencyDetailed(reportPreview?.totalGross || 0)}</span>
+                </div>
+
+                <div className="text-center pt-8 opacity-30 text-[9px] font-black uppercase tracking-widest">
+                  <p>--- FIN DE AUDITORÍA ---</p>
                 </div>
               </div>
 
-              <div className="flex justify-between text-3xl font-black text-slate-900 pt-2 tracking-tighter">
-                <span>TOTAL</span>
-                <span>{formatCurrencyDetailed(reportPreview?.totalGross || 0)}</span>
-              </div>
-
-              <div className="text-center pt-8 opacity-30 text-[9px] font-black uppercase tracking-widest">
-                <p>--- FIN DE AUDITORÍA ---</p>
-              </div>
+              {reportPreview?.type === 'Z' && Math.abs(reportPreview?.discrepancy || 0) > 0 && (
+                <div className="p-5 bg-destructive/5 border border-destructive/10 rounded-2xl flex items-start gap-4">
+                  <AlertTriangle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
+                  <p className="text-[10px] text-destructive font-black leading-relaxed uppercase">
+                    Alerta: Se ha detectado un descuadre de {formatCurrencyDetailed(reportPreview?.discrepancy)}. Cero AI registrará este incidente para auditoría administrativa.
+                  </p>
+                </div>
+              )}
             </div>
-
-            {reportPreview?.type === 'Z' && (
-              <div className="p-5 bg-orange-50 border border-orange-100 rounded-2xl flex items-start gap-4 shadow-sm">
-                <AlertCircle className="h-5 w-5 text-orange-600 shrink-0 mt-0.5" />
-                <p className="text-[10px] text-orange-800 font-black leading-relaxed uppercase">
-                  Atención: El Reporte Z bloquea la facturación del turno actual y prepara el motor de inventario para la auditoría de cierre.
-                </p>
-              </div>
-            )}
-          </div>
+          </ScrollArea>
 
           <DialogFooter className="p-8 bg-slate-50 border-t flex gap-4">
             <Button variant="ghost" onClick={() => setIsPreviewOpen(false)} className="font-black text-[10px] uppercase tracking-widest flex-1 h-14">Cancelar</Button>

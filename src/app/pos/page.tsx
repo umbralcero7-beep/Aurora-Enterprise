@@ -30,7 +30,8 @@ import {
   Mail,
   User,
   MapPin,
-  IdCard
+  IdCard,
+  ShieldCheck
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -51,6 +52,7 @@ import { cn, formatCurrencyDetailed } from "@/lib/utils"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
 import { processElectronicInvoice } from "@/ai/flows/electronic-invoice-flow"
+import { useRouter } from "next/navigation"
 
 // Carta Aurora Precargada para Respaldo Demo
 const DEFAULT_MENU = [
@@ -72,6 +74,7 @@ export default function POSPage() {
   const db = useFirestore()
   const { user } = useUser()
   const { toast } = useToast()
+  const router = useRouter()
   
   const categories = ["Todos", "Entradas", "Platos Fuertes", "Bebidas", "Postres"]
   
@@ -264,7 +267,14 @@ export default function POSPage() {
               </TabsTrigger>
             </TabsList>
           </Tabs>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
+            <Button 
+              variant="outline" 
+              className="h-9 px-4 rounded-xl border-primary text-primary font-black text-[8px] uppercase tracking-widest hover:bg-primary hover:text-white transition-all"
+              onClick={() => router.push('/fiscal-control')}
+            >
+              <ShieldCheck className="mr-2 h-3 w-3" /> Cierre Fiscal (Z)
+            </Button>
             <Badge variant="outline" className="text-[7px] font-black uppercase border-primary/20 text-primary">{effectiveVenueName}</Badge>
           </div>
         </div>
