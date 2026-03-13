@@ -3,19 +3,44 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     /**
-     * AURORA OS V4.2 - PROTOCOLO DE SIMULACIÓN MAESTRO
-     * Permitimos acceso total de lectura y escritura a usuarios autenticados
-     * para garantizar fluidez total en la presentación y pruebas.
+     * AURORA OS V10.0 - PROTOCOLO DE BLINDAJE "CERO SHIELD"
+     * Implementación de Zero-Trust y Aislamiento Lógico por ADN de Negocio.
      */
     
-    // Acceso público para validación de White-list antes del login
-    match /users/{userId} {
-      allow get: if true;
+    // Función maestra de auditoría de identidad
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.token.email.lower())).data;
     }
 
-    // Regla global para todos los módulos (POS, Cocina, Inventario, Notificaciones)
-    match /{document=**} {
-      allow read, write: if request.auth != null;
+    // Verificación de autoridad global (Soporte Umbral Cero)
+    function isSupport() {
+      return request.auth.token.email.lower() == 'umbralcero7@gmail.com' || 
+             request.auth.token.email.lower() == 'amaroisaias611@gmail.com' ||
+             getUserData().role == 'SUPPORT';
+    }
+
+    // Blindaje de Multitenencia: El usuario solo accede a su propia unidad de negocio
+    function belongsToBusiness(docData) {
+      return isSupport() || (getUserData().businessId == docData.businessId);
+    }
+
+    // 1. Protección de Perfiles de Usuario
+    match /users/{userId} {
+      allow get: if true; // Permitir lectura para validación de White-list
+      allow list, update: if request.auth != null && (request.auth.token.email.lower() == userId.lower() || isSupport());
+      allow create, delete: if request.auth != null && isSupport();
+    }
+
+    // 2. Blindaje de Operaciones (Facturas, Insumos, Pedidos, Personal)
+    match /{collection}/{docId} {
+      allow read: if request.auth != null && (isSupport() || belongsToBusiness(resource.data));
+      allow write: if request.auth != null && (isSupport() || belongsToBusiness(request.resource.data));
+    }
+    
+    // 3. Configuración Global del Sistema
+    match /config/{configId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && isSupport();
     }
   }
 }

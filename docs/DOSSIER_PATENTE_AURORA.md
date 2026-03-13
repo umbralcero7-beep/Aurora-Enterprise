@@ -1,5 +1,5 @@
 
-# 🌅 Aurora OS — Dossier Técnico de Patente (V9.5)
+# 🌅 Aurora OS — Dossier Técnico de Patente (V10.0)
 ## Documento de Soporte para Propiedad Intelectual — Umbral Cero
 
 Este documento constituye la prueba técnica definitiva para la protección legal, registro de patente y autorización de comercialización de **Aurora OS**, el sistema operativo estratégico para gastronomía de élite.
@@ -14,55 +14,44 @@ La carpeta `docs` es un componente integral de la propiedad intelectual. Mientra
 
 ---
 
-## 🏢 1. Innovación en Multitenencia (Claim de Patente #1)
-Aurora OS implementa un **Motor de Aislamiento de ADN de Negocio** (Inspirado en lógicas tipo Oracle NetSuite OneWorld) que permite la coexistencia de múltiples marcas competidoras en la misma infraestructura sin riesgo de fuga de datos.
-
-### 1.1 Soberanía Multi-Marca y Consolidación Global
-- **Aislamiento Lógico**: Los datos están indexados por un identificador único global (`businessId`). El sistema garantiza que un usuario de una unidad de negocio tenga prohibido físicamente acceder a los datos de otra.
-- **Consolidación BI**: Capacidad de unificar estados de resultados entre diferentes subsidiarias para una visión corporativa única desde el Súper Usuario.
+## 🛡️ 1. Cero Shield: Blindaje Forense (Claim de Patente #1)
+Aurora OS implementa un algoritmo de seguridad de **Grado Militar** diseñado para la protección de secretos industriales:
+- **ADN de Negocio**: Aislamiento lógico forzado a nivel de base de datos (Firestore Rules) que impide el cruce de información entre unidades de negocio independientes.
+- **AI Guardrails**: Filtros de seguridad avanzados en el motor Genkit para prevenir ataques de "Prompt Injection" y asegurar respuestas éticas y técnicas.
 
 ---
 
-## 🏗️ 2. Arquitectura Tecnológica (The Professional Stack)
-Aurora es una **Aplicación de Respuesta de Grado Militar** construida sobre:
-- **Frontend**: Next.js 15 (App Router) + React 19.
-- **IA**: Google Gemini 2.0 Flash via Genkit (Inferencia Estratégica y Auditoría).
-- **Backend/DB**: Firebase Firestore con persistencia híbrida y reglas de seguridad granulares.
-- **Trazabilidad Forense**: Uso de Git para registrar el historial cronológico de desarrollo, sirviendo como prueba de fecha de invención.
+## 🏢 2. Innovación en Multitenencia (Claim de Patente #2)
+Implementación de un **Motor de Aislamiento de ADN de Negocio** (Inspirado en lógicas tipo Oracle NetSuite OneWorld) que permite la coexistencia de múltiples marcas competidoras (ej: Frutas y Sabores vs Pikate) en la misma infraestructura sin riesgo de fuga de datos.
 
 ---
 
-## 🧠 3. Claims de Innovación Tecnológica (Diferenciadores de Mercado)
-
-### 3.1 Cero AI: ERP Unificado y Auditoría Predictiva
+## 🧠 3. Claims de Inteligencia de Negocios (Cero AI)
 A diferencia de sistemas tradicionales, Aurora emplea LLMs para análisis financiero inspirado en Microsoft Dynamics:
 - **UDM (Unified Data Model)**: Integración total entre POS, Inventario, HR y CRM.
-- **Valoración de Activos**: Soporte para métodos FIFO, LIFO y Promedio Ponderado en tiempo real.
-
-### 3.2 Persistencia Híbrida (Modo Offline Real)
-Implementación de persistencia local que permite la operación continua del POS y la Producción en caso de pérdida de conectividad, sincronizando datos de forma atómica al restablecer el enlace.
+- **Valoración de Activos**: Soporte para métodos FIFO, LIFO y Promedio Ponderado en tiempo real auditados por IA.
 
 ---
 
 ## 📁 4. Guía de Auditoría de Código Fuente (Archivos Críticos)
 Para la revisión técnica de propiedad intelectual, estos archivos demuestran la autoría y complejidad de **Umbral Cero**:
 
-### 4.1 Ingeniería de Datos y Estructura
+### 4.1 Ingeniería de Seguridad y Datos
 - `docs/backend.json`: Define la arquitectura universal del sistema.
-- `firestore.rules`: El blindaje legal y técnico que separa las unidades de negocio.
-- `.gitignore`: Protocolo de seguridad para el resguardo de secretos industriales y llaves API.
+- `firestore.rules`: El blindaje legal y técnico que separa las unidades de negocio (Protocolo Cero Shield).
+- `src/ai/genkit.ts`: Configuración de seguridad del núcleo neuronal.
 
 ### 4.2 Inteligencia Artificial Propietaria (El Cerebro)
 - `src/ai/flows/expert-balance-report-flow.ts`: Algoritmo de consultoría financiera senior.
 - `src/ai/flows/electronic-invoice-flow.ts`: Agente de cumplimiento fiscal y validación UBL 2.1.
 
 ### 4.3 Gestión ERP y Cadena de Suministro
-- `src/app/costs/page.tsx`: Terminal de control de costos con lógicas de valoración contable.
-- `src/app/inventory/page.tsx`: Gestión de proveedores y logística de alta escala.
+- `src/app/costs/page.tsx`: Terminal de control de costos con lógicas de valoración contable Dynamics-Level.
+- `src/app/inventory/page.tsx`: Gestión de proveedores inspirada en NetSuite.
 
 ---
 
-## 🛡️ 5. Declaración de Comercialización
-**Umbral Cero** certifica que Aurora OS es un desarrollo original, diseñado bajo principios de **Soberanía Tecnológica**. El sistema cumple con los requisitos para su despliegue comercial masivo, garantizando seguridad de datos, validez fiscal y eficiencia operativa superior.
+## ⚖️ 5. Declaración de Comercialización y Soberanía
+**Umbral Cero** certifica que Aurora OS es un desarrollo original, diseñado bajo principios de **Soberanía Tecnológica**. El sistema cumple con los requisitos para su despliegue comercial masivo, garantizando seguridad de datos de nivel bancario, validez fiscal y eficiencia operativa superior.
 
 **Desarrollado por Umbral Cero — Tecnología de precisión.**
