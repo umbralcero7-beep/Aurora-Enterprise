@@ -235,53 +235,54 @@ export default function DeliveriesPage() {
   const total = selectedItems.reduce((acc, i) => acc + (i.price * i.quantity), 0)
 
   const handlePrint = (order: any) => {
-    const windowPrint = window.open('', '', 'width=600,height=600');
+    const windowPrint = window.open('', '', 'width=600,height=800');
     if (windowPrint) {
+      const ticketContent = (title: string) => `
+        <div style="border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 10px; text-align: center;">
+          <div style="font-size: 10px; font-weight: bold; margin-bottom: 5px;">*** ${title} ***</div>
+          <div style="font-size: 24px; font-weight: bold;">#DOM-${order.orderNumber}</div>
+          <div style="text-transform: uppercase; font-weight: bold; margin-top: 5px;">${order.assignedVenue || effectiveVenueName}</div>
+          <div style="font-size: 10px; margin-top: 2px;">FECHA: ${format(new Date(), 'dd/MM/yyyy HH:mm')}</div>
+          <div style="font-size: 8px; opacity: 0.6; margin-top: 4px;">CONTROL FISCAL AURORA V4.5</div>
+        </div>
+        <div style="margin-bottom: 15px; font-size: 13px; line-height: 1.4;">
+          <strong>CLIENTE:</strong> ${order.customerName.toUpperCase()}<br>
+          <strong>TELÉFONO:</strong> ${order.phone}<br>
+          <strong>DIRECCIÓN:</strong> ${order.address.toUpperCase()}<br>
+          ${order.notes ? `<strong>NOTAS:</strong> ${order.notes.toUpperCase()}` : ''}
+        </div>
+        <div style="border-bottom: 1px dashed #000; margin-bottom: 5px; font-weight: bold; font-size: 11px;">DETALLE DE COMANDA</div>
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 15px;">
+          ${order.items.map((i: any) => `
+            <tr>
+              <td style="padding: 5px 0; font-size: 12px; vertical-align: top;">${i.quantity}x ${i.name.toUpperCase()}</td>
+              <td align="right" style="padding: 5px 0; font-size: 12px; vertical-align: top;">$${(i.price * i.quantity).toLocaleString()}</td>
+            </tr>
+          `).join('')}
+        </table>
+        <div style="text-align: right; font-size: 18px; font-weight: bold; border-top: 1px dashed #000; padding-top: 10px;">
+          TOTAL A COBRAR: $${order.total.toLocaleString()}
+        </div>
+        <div style="text-align: center; margin-top: 25px; font-size: 10px; opacity: 0.7; border-top: 1px solid #eee; padding-top: 10px; margin-bottom: 40px;">
+          AURORA OS — PROTOCOLO DE DESPACHO<br>
+          Soberanía Tecnológica por Umbral Cero
+        </div>
+      `;
+
       windowPrint.document.write(`
         <html>
           <head>
-            <title>Ticket Domicilio Fiscal</title>
+            <title>Ticket Domicilio Fiscal - Duplicado</title>
             <style>
-              body { font-family: 'Courier New', Courier, monospace; padding: 20px; color: #000; width: 300px; margin: 0 auto; }
-              .header { text-align: center; border-bottom: 1px dashed #000; padding-bottom: 10px; margin-bottom: 10px; }
-              .order-num { font-size: 24px; font-weight: bold; }
-              .details { margin-bottom: 15px; font-size: 13px; line-height: 1.4; }
-              .items { width: 100%; border-collapse: collapse; margin-bottom: 15px; }
-              .items td { padding: 5px 0; font-size: 12px; vertical-align: top; }
-              .total { text-align: right; font-size: 18px; font-weight: bold; border-top: 1px dashed #000; padding-top: 10px; }
-              .footer { text-align: center; margin-top: 25px; font-size: 10px; opacity: 0.7; border-top: 1px solid #eee; padding-top: 10px; }
-              @media print { body { margin: 0; padding: 10px; } }
+              body { font-family: 'Courier New', Courier, monospace; padding: 10px; color: #000; width: 300px; margin: 0 auto; }
+              @media print { body { margin: 0; padding: 5px; width: 100%; } }
+              .divider { border-top: 2px dashed #000; margin: 40px 0; padding-top: 20px; width: 100%; }
             </style>
           </head>
           <body>
-            <div class="header">
-              <div class="order-num">#DOM-${order.orderNumber}</div>
-              <div style="text-transform: uppercase; font-weight: bold; margin-top: 5px;">${order.assignedVenue || effectiveVenueName}</div>
-              <div style="font-size: 10px; margin-top: 2px;">FECHA: ${format(new Date(), 'dd/MM/yyyy HH:mm')}</div>
-              <div style="font-size: 8px; opacity: 0.6; margin-top: 4px;">CONTROL FISCAL AURORA V4.0</div>
-            </div>
-            <div class="details">
-              <strong>CLIENTE:</strong> ${order.customerName.toUpperCase()}<br>
-              <strong>TELÉFONO:</strong> ${order.phone}<br>
-              <strong>DIRECCIÓN:</strong> ${order.address.toUpperCase()}<br>
-              ${order.notes ? `<strong>NOTAS:</strong> ${order.notes.toUpperCase()}` : ''}
-            </div>
-            <div style="border-bottom: 1px dashed #000; margin-bottom: 5px; font-weight: bold; font-size: 11px;">DETALLE DE COMANDA</div>
-            <table class="items">
-              ${order.items.map((i: any) => `
-                <tr>
-                  <td>${i.quantity}x ${i.name.toUpperCase()}</td>
-                  <td align="right">$${(i.price * i.quantity).toLocaleString()}</td>
-                </tr>
-              `).join('')}
-            </table>
-            <div class="total">
-              TOTAL A COBRAR: $${order.total.toLocaleString()}
-            </div>
-            <div class="footer">
-              AURORA OS — PROTOCOLO DE DESPACHO<br>
-              Soberanía Tecnológica por Umbral Cero
-            </div>
+            ${ticketContent("COPIA DOMICILIARIO")}
+            <div class="divider"></div>
+            ${ticketContent("COPIA RECEPCIÓN / CONTROL")}
           </body>
         </html>
       `);
@@ -308,7 +309,6 @@ export default function DeliveriesPage() {
     setIsFinishing(true)
     const orderNumber = todayCount + 1;
     
-    // Generación de ID manual para permitir impresión offline inmediata
     const deliveryRef = doc(collection(db, "deliveries"));
     const orderData = {
       ...deliveryData,
@@ -323,7 +323,6 @@ export default function DeliveriesPage() {
       registeredBy: user?.email || "System"
     };
 
-    // Escritura no bloqueante (Optimistic UI)
     setDoc(deliveryRef, orderData)
       .catch(async (err) => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
@@ -354,9 +353,8 @@ export default function DeliveriesPage() {
         }))
       });
 
-    toast({ title: "Despacho Iniciado", description: `Comanda #${orderNumber} enviada localmente. CRM actualizado.` })
+    toast({ title: "Despacho Iniciado", description: `Comanda #${orderNumber} enviada localmente (DUPLICADA).` })
     
-    // Impresión inmediata (funciona offline)
     handlePrint(orderData);
 
     setIsRegisterOpen(false)
@@ -430,7 +428,7 @@ export default function DeliveriesPage() {
             <Truck className="h-8 w-8 text-primary" />
             {t.deliveries.title} • {effectiveVenueName}
           </h1>
-          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Gestión de Domicilios y CRM Invisible de Alta Escala.</p>
+          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Gestión de Domicilios y Duplicidad de Control (Rec/Mot).</p>
         </div>
         <div className="flex gap-3 w-full md:w-auto">
           <Button 
@@ -591,7 +589,7 @@ export default function DeliveriesPage() {
                       <span className="text-xl font-black text-primary tracking-tighter">{formatCurrencyDetailed(total)}</span>
                     </div>
                     <Button className="w-full bg-primary hover:bg-primary/90 h-14 rounded-xl font-black text-[10px] uppercase tracking-widest shadow-lg shadow-primary/20 flex gap-2 active:scale-95" onClick={handleRegister} disabled={isFinishing}>
-                      {isFinishing ? <Loader2 className="animate-spin h-4 w-4" /> : <><Printer className="h-4 w-4" /> Despachar e Imprimir</>}
+                      {isFinishing ? <Loader2 className="animate-spin h-4 w-4" /> : <><Printer className="h-4 w-4" /> Despachar e Imprimir (x2)</>}
                     </Button>
                   </div>
                 </div>
