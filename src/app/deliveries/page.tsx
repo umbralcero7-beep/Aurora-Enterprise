@@ -63,6 +63,8 @@ import { useToast } from "@/hooks/use-toast"
 import { cn, formatCurrencyDetailed } from "@/lib/utils"
 import { formatDistanceToNow, format } from "date-fns"
 import { es, enUS } from "date-fns/locale"
+import { errorEmitter } from "@/firebase/error-emitter"
+import { FirestorePermissionError } from "@/firebase/errors"
 
 // Carta Aurora Precargada para Respaldo Demo
 const DEFAULT_MENU = [
@@ -292,7 +294,7 @@ export default function DeliveriesPage() {
     }
   }
 
-  const handleRegister = async () => {
+  const handleRegister = () => {
     if (!db || !deliveryData.customerName || !deliveryData.phone || !deliveryData.address || !effectiveBusinessId) {
       toast({ variant: "destructive", title: "Campos Incompletos", description: "Verifica los datos del cliente." })
       return
@@ -303,62 +305,84 @@ export default function DeliveriesPage() {
       return
     }
     
-    setLoading(true)
-    try {
-      const orderNumber = todayCount + 1;
-      const orderData = {
-        ...deliveryData,
-        orderNumber: orderNumber,
-        items: selectedItems,
-        total: total,
-        status: "Pendiente",
-        venueId: effectiveBusinessId,
-        assignedVenue: effectiveVenueName,
-        createdAt: new Date().toISOString(),
-        registeredBy: user?.email || "System"
-      };
+    setIsFinishing(true)
+    const orderNumber = todayCount + 1;
+    
+    // Generación de ID manual para permitir impresión offline inmediata
+    const deliveryRef = doc(collection(db, "deliveries"));
+    const orderData = {
+      ...deliveryData,
+      id: deliveryRef.id,
+      orderNumber: orderNumber,
+      items: selectedItems,
+      total: total,
+      status: "Pendiente",
+      venueId: effectiveBusinessId,
+      assignedVenue: effectiveVenueName,
+      createdAt: new Date().toISOString(),
+      registeredBy: user?.email || "System"
+    };
 
-      const docRef = await addDoc(collection(db, "deliveries"), orderData)
-      
-      const customerId = deliveryData.phone.replace(/\s+/g, '');
-      const customerRef = doc(db, "customers", `${effectiveBusinessId}_${customerId}`);
-      await setDoc(customerRef, {
-        name: deliveryData.customerName,
-        phone: deliveryData.phone,
-        address: deliveryData.address,
-        businessId: effectiveBusinessId,
-        assignedVenue: effectiveVenueName,
-        lastVisit: new Date().toISOString(),
-        updatedAt: serverTimestamp()
-      }, { merge: true });
+    // Escritura no bloqueante (Optimistic UI)
+    setDoc(deliveryRef, orderData)
+      .catch(async (err) => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: deliveryRef.path,
+          operation: 'create',
+          requestResourceData: orderData
+        }))
+      })
+    
+    const customerId = deliveryData.phone.replace(/\s+/g, '');
+    const customerRef = doc(db, "customers", `${effectiveBusinessId}_${customerId}`);
+    const customerUpdate = {
+      name: deliveryData.customerName,
+      phone: deliveryData.phone,
+      address: deliveryData.address,
+      businessId: effectiveBusinessId,
+      assignedVenue: effectiveVenueName,
+      lastVisit: new Date().toISOString(),
+      updatedAt: serverTimestamp()
+    };
 
-      toast({ title: "Despacho Iniciado", description: `Comanda #${orderNumber} enviada. CRM actualizado.` })
-      
-      handlePrint({ id: docRef.id, ...orderData });
+    setDoc(customerRef, customerUpdate, { merge: true })
+      .catch(async (err) => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: customerRef.path,
+          operation: 'write',
+          requestResourceData: customerUpdate
+        }))
+      });
 
-      setIsRegisterOpen(false)
-      setDeliveryData({ customerName: "", phone: "", address: "", notes: "" })
-      setSelectedItems([])
-      setCustomerRecognized(false)
-    } catch (error) {
-      console.error(error)
-    } finally {
-      setLoading(false)
-    }
+    toast({ title: "Despacho Iniciado", description: `Comanda #${orderNumber} enviada localmente. CRM actualizado.` })
+    
+    // Impresión inmediata (funciona offline)
+    handlePrint(orderData);
+
+    setIsRegisterOpen(false)
+    setDeliveryData({ customerName: "", phone: "", address: "", notes: "" })
+    setSelectedItems([])
+    setCustomerRecognized(false)
+    setIsFinishing(false)
   }
 
-  const updateStatus = async (deliveryId: string, newStatus: string, extraData: any = {}) => {
+  const updateStatus = (deliveryId: string, newStatus: string, extraData: any = {}) => {
     if (!db) return
-    try {
-      await updateDoc(doc(db, "deliveries", deliveryId), { 
-        status: newStatus,
-        ...extraData,
-        updatedAt: new Date().toISOString()
-      })
-      toast({ title: "Estado Actualizado", description: `Pedido marcado como ${newStatus}.` })
-    } catch (error) {
-      console.error(error)
+    const updatePayload = { 
+      status: newStatus,
+      ...extraData,
+      updatedAt: new Date().toISOString()
     }
+
+    updateDoc(doc(db, "deliveries", deliveryId), updatePayload)
+      .catch(async (err) => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: `deliveries/${deliveryId}`,
+          operation: 'update',
+          requestResourceData: updatePayload
+        }))
+      })
+    toast({ title: "Estado Actualizado", description: `Pedido marcado como ${newStatus}.` })
   }
 
   const handleOpenCancelDialog = (delivery: any) => {
@@ -368,26 +392,19 @@ export default function DeliveriesPage() {
     setIsCancelDialogOpen(true)
   }
 
-  const confirmCancellation = async () => {
+  const confirmCancellation = () => {
     if (!cancellingDelivery || !cancelReason.trim() || confirmOrderNum !== cancellingDelivery.orderNumber.toString()) {
       toast({ variant: "destructive", title: "Error de Validación", description: "Verifica el número de domicilio y el motivo." })
       return
     }
 
-    setLoading(true)
-    try {
-      await updateStatus(cancellingDelivery.id, "Anulado", {
-        cancellationReason: cancelReason.trim(),
-        cancelledAt: new Date().toISOString(),
-        cancelledBy: user?.email || "System"
-      })
-      setIsCancelDialogOpen(false)
-      setCancellingDelivery(null)
-    } catch (error) {
-      console.error(error)
-    } finally {
-      setLoading(false)
-    }
+    updateStatus(cancellingDelivery.id, "Anulado", {
+      cancellationReason: cancelReason.trim(),
+      cancelledAt: new Date().toISOString(),
+      cancelledBy: user?.email || "System"
+    })
+    setIsCancelDialogOpen(false)
+    setCancellingDelivery(null)
   }
 
   const filteredDeliveries = useMemo(() => {
@@ -573,8 +590,8 @@ export default function DeliveriesPage() {
                       <span className="text-[9px] font-black uppercase text-slate-400">Total Pedido</span>
                       <span className="text-xl font-black text-primary tracking-tighter">{formatCurrencyDetailed(total)}</span>
                     </div>
-                    <Button className="w-full bg-primary hover:bg-primary/90 h-14 rounded-xl font-black text-[10px] uppercase tracking-widest shadow-lg shadow-primary/20 flex gap-2 active:scale-95" onClick={handleRegister} disabled={loading}>
-                      {loading ? <Loader2 className="animate-spin h-4 w-4" /> : <><Printer className="h-4 w-4" /> Despachar e Imprimir</>}
+                    <Button className="w-full bg-primary hover:bg-primary/90 h-14 rounded-xl font-black text-[10px] uppercase tracking-widest shadow-lg shadow-primary/20 flex gap-2 active:scale-95" onClick={handleRegister} disabled={isFinishing}>
+                      {isFinishing ? <Loader2 className="animate-spin h-4 w-4" /> : <><Printer className="h-4 w-4" /> Despachar e Imprimir</>}
                     </Button>
                   </div>
                 </div>

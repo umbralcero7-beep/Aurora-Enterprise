@@ -35,6 +35,8 @@ import { formatDistanceToNow } from "date-fns"
 import { es, enUS } from "date-fns/locale"
 import { cn } from "@/lib/utils"
 import { useToast } from "@/hooks/use-toast"
+import { errorEmitter } from "@/firebase/error-emitter"
+import { FirestorePermissionError } from "@/firebase/errors"
 
 export default function OrdersPage() {
   const { t, language } = useLanguage()
@@ -61,7 +63,6 @@ export default function OrdersPage() {
     if (!db) return null
     const baseQuery = collection(db, "orders");
     
-    // Consulta simplificada: quitamos el orderBy de Firestore para evitar requisito de índices compuestos
     if (isSupport) {
       return query(baseQuery, where("status", "in", ["Open", "Preparing"]))
     }
@@ -76,7 +77,6 @@ export default function OrdersPage() {
 
   const { data: orders, isLoading } = useCollection(ordersRef)
 
-  // Ordenamos en memoria para asegurar que las más recientes aparezcan primero sin fallos de índice
   const sortedOrders = useMemo(() => {
     if (!orders) return []
     return [...orders].sort((a, b) => {
@@ -93,32 +93,46 @@ export default function OrdersPage() {
     order.orderNumber?.toString().includes(searchTerm)
   )
 
-  const updateOrderStatus = async (order: any) => {
+  const updateOrderStatus = (order: any) => {
     if (!db) return
     
     let newStatus = "Preparing"
     if (order.status === "Preparing") newStatus = "Ready"
     if (order.status === "Ready" || order.status === "Closed") return
 
-    try {
-      await updateDoc(doc(db, "orders", order.id), { status: newStatus })
-      
-      if (newStatus === "Ready") {
-        await addDoc(collection(db, "notifications"), {
-          businessId: order.businessId || 'global',
-          type: 'ORDER_READY',
-          message: `¡Mesa #${order.tableNumber} está lista!`,
-          tableNumber: order.tableNumber,
-          status: 'unread',
-          createdAt: new Date().toISOString(),
-          assignedVenue: order.assignedVenue || 'Sede Aurora'
-        })
-        toast({ title: "Notificación Enviada", description: `Mesa ${order.tableNumber} lista para servir.` })
-      } else {
-        toast({ title: "Comanda en Marcha", description: `Preparando Mesa ${order.tableNumber}.` })
+    // Actualización no bloqueante para soporte de persistencia local
+    updateDoc(doc(db, "orders", order.id), { status: newStatus })
+      .catch(async (err) => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: `orders/${order.id}`,
+          operation: 'update',
+          requestResourceData: { status: newStatus }
+        }))
+      })
+    
+    if (newStatus === "Ready") {
+      const notificationData = {
+        businessId: order.businessId || 'global',
+        type: 'ORDER_READY',
+        message: `¡Mesa #${order.tableNumber} está lista!`,
+        tableNumber: order.tableNumber,
+        status: 'unread',
+        createdAt: new Date().toISOString(),
+        assignedVenue: order.assignedVenue || 'Sede Aurora'
       }
-    } catch (error) {
-      console.error(error)
+      
+      addDoc(collection(db, "notifications"), notificationData)
+        .catch(async (err) => {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: 'notifications',
+            operation: 'create',
+            requestResourceData: notificationData
+          }))
+        })
+      
+      toast({ title: "Notificación Enviada", description: `Mesa ${order.tableNumber} lista para servir.` })
+    } else {
+      toast({ title: "Comanda en Marcha", description: `Preparando Mesa ${order.tableNumber}.` })
     }
   }
 

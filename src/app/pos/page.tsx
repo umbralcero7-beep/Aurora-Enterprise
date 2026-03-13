@@ -53,6 +53,8 @@ import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
 import { processElectronicInvoice } from "@/ai/flows/electronic-invoice-flow"
 import { useRouter } from "next/navigation"
+import { errorEmitter } from "@/firebase/error-emitter"
+import { FirestorePermissionError } from "@/firebase/errors"
 
 // Carta Aurora Precargada para Respaldo Demo
 const DEFAULT_MENU = [
@@ -184,65 +186,76 @@ export default function POSPage() {
     }
 
     setIsFinishing(true)
-    try {
-      const invoiceNum = `INV-${Date.now().toString().slice(-6)}`;
-      
-      const invoiceData = {
-        orderId: isDirect ? "direct-sale" : selectedOrder.id,
-        orderNumber: isDirect ? `DIR-${Date.now().toString().slice(-4)}` : (selectedOrder.orderNumber || 'S/N'),
-        invoiceNumber: invoiceNum,
-        tableNumber: isDirect ? "PARA LLEVAR" : selectedOrder.tableNumber,
-        customerName: isElectronic ? customerData.name : "Consumidor Final",
-        customerTaxId: isElectronic ? customerData.taxId : "S/N",
-        customerEmail: isElectronic ? customerData.email : "",
-        customerAddress: isElectronic ? customerData.address : "",
-        isElectronic: isElectronic,
-        items: cartToProcess,
-        subtotal: totalToProcess / 1.15,
-        tax: totalToProcess - (totalToProcess / 1.15),
-        total: totalToProcess,
-        paymentMethod: paymentMethod,
-        timestamp: new Date().toISOString(),
-        businessId: effectiveBusinessId,
-        venueId: effectiveBusinessId,
-        assignedVenue: effectiveVenueName,
-        cashierName: (profile?.displayName || user?.email?.split('@')[0] || 'CAJERO').toUpperCase()
-      }
-
-      await addDoc(collection(db, "invoices"), invoiceData)
-      
-      if (!isDirect && selectedOrder) {
-        await updateDoc(doc(db, "orders", selectedOrder.id), { status: "Closed" })
-      }
-
-      // Despachar con IA si es electrónica
-      if (isElectronic) {
-        const aiResult = await processElectronicInvoice({
-          customerName: customerData.name,
-          taxId: customerData.taxId,
-          email: customerData.email,
-          address: customerData.address,
-          items: cartToProcess,
-          total: totalToProcess,
-          invoiceNumber: invoiceNum
-        });
-        toast({ title: "Cero: Factura Enviada", description: aiResult.message });
-      }
-
-      toast({ title: "¡Venta Exitosa!", description: "Transacción auditada y registrada." })
-      
-      // Reset
-      setSelectedOrder(null)
-      setDirectCart([])
-      setShowCheckoutMobile(false)
-      setCashAmount(0)
-      setIsElectronic(false)
-      setCustomerData({ name: "", taxId: "", email: "", address: "" })
-    } catch (error) {
-      console.error(error)
-    } finally {
-      setIsFinishing(false)
+    
+    const invoiceNum = `INV-${Date.now().toString().slice(-6)}`;
+    const invoiceData = {
+      orderId: isDirect ? "direct-sale" : selectedOrder.id,
+      orderNumber: isDirect ? `DIR-${Date.now().toString().slice(-4)}` : (selectedOrder.orderNumber || 'S/N'),
+      invoiceNumber: invoiceNum,
+      tableNumber: isDirect ? "PARA LLEVAR" : selectedOrder.tableNumber,
+      customerName: isElectronic ? customerData.name : "Consumidor Final",
+      customerTaxId: isElectronic ? customerData.taxId : "S/N",
+      customerEmail: isElectronic ? customerData.email : "",
+      customerAddress: isElectronic ? customerData.address : "",
+      isElectronic: isElectronic,
+      items: cartToProcess,
+      subtotal: totalToProcess / 1.15,
+      tax: totalToProcess - (totalToProcess / 1.15),
+      total: totalToProcess,
+      paymentMethod: paymentMethod,
+      timestamp: new Date().toISOString(),
+      businessId: effectiveBusinessId,
+      venueId: effectiveBusinessId,
+      assignedVenue: effectiveVenueName,
+      cashierName: (profile?.displayName || user?.email?.split('@')[0] || 'CAJERO').toUpperCase()
     }
+
+    // Escrituras no bloqueantes para soporte Offline
+    addDoc(collection(db, "invoices"), invoiceData)
+      .catch(async (err) => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: 'invoices',
+          operation: 'create',
+          requestResourceData: invoiceData
+        }))
+      })
+    
+    if (!isDirect && selectedOrder) {
+      updateDoc(doc(db, "orders", selectedOrder.id), { status: "Closed" })
+        .catch(async (err) => {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: `orders/${selectedOrder.id}`,
+            operation: 'update',
+            requestResourceData: { status: 'Closed' }
+          }))
+        })
+    }
+
+    // Despachar con IA si es electrónica (Aislado para no romper IndexedDB flow)
+    if (isElectronic && navigator.onLine) {
+      processElectronicInvoice({
+        customerName: customerData.name,
+        taxId: customerData.taxId,
+        email: customerData.email,
+        address: customerData.address,
+        items: cartToProcess,
+        total: totalToProcess,
+        invoiceNumber: invoiceNum
+      }).then(aiResult => {
+        toast({ title: "Cero: Factura Enviada", description: aiResult.message });
+      }).catch(err => console.warn("AI Invoice dispatch deferred (Offline)."));
+    }
+
+    toast({ title: "¡Venta Exitosa!", description: "Transacción auditada y registrada localmente." })
+    
+    // Reset
+    setSelectedOrder(null)
+    setDirectCart([])
+    setShowCheckoutMobile(false)
+    setCashAmount(0)
+    setIsElectronic(false)
+    setCustomerData({ name: "", taxId: "", email: "", address: "" })
+    setIsFinishing(false)
   }
 
   const currentTotal = directCart.length > 0 

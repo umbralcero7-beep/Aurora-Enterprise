@@ -35,9 +35,11 @@ import {
   SheetTrigger 
 } from "@/components/ui/sheet"
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from "@/firebase"
-import { collection, query, where, addDoc, doc, orderBy } from "firebase/firestore"
+import { collection, query, where, addDoc, doc } from "firebase/firestore"
 import { useToast } from "@/hooks/use-toast"
 import { cn, formatCurrencyDetailed } from "@/lib/utils"
+import { errorEmitter } from "@/firebase/error-emitter"
+import { FirestorePermissionError } from "@/firebase/errors"
 
 // Carta Aurora Precargada para Respaldo Demo
 const DEFAULT_MENU = [
@@ -84,7 +86,6 @@ export default function ComandasPage() {
   const effectiveBusinessId = profile?.businessId || (isSuperUser ? 'matu' : null);
   const effectiveVenueName = isSupport ? 'GLOBAL HQ' : (profile?.assignedVenue || 'Sede Central');
 
-  // Consulta simplificada para evitar errores de índice compuesto
   const ordersQuery = useMemoFirebase(() => {
     if (!db || !effectiveBusinessId) return null
     return query(
@@ -137,41 +138,58 @@ export default function ComandasPage() {
     toast({ title: "Agregado", description: `${item.name}`, duration: 500 })
   }
 
-  const handleSendToKitchen = async () => {
+  const handleSendToKitchen = () => {
     if (!db || cart.length === 0 || !selectedTable || !effectiveBusinessId) {
       toast({ variant: "destructive", title: "Atención", description: "Selecciona mesa y platos." })
       return
     }
     setIsFinishing(true)
-    try {
-      const orderNumber = (todayOrders?.length || 0) + 1
-      await addDoc(collection(db, "orders"), {
-        orderNumber: orderNumber,
-        tableNumber: selectedTable,
-        guestCount: guestCount,
-        items: cart,
-        total: cart.reduce((acc, i) => acc + (i.price * i.quantity), 0) * 1.15,
-        status: "Open",
-        createdAt: new Date().toISOString(),
-        businessId: effectiveBusinessId,
-        venueId: effectiveBusinessId,
-        assignedVenue: effectiveVenueName,
-        waiterName: (profile?.displayName || user?.email?.split('@')[0] || 'Mesero').toUpperCase()
-      })
-      toast({ title: "¡Éxito!", description: `Comanda #${orderNumber} enviada.` })
-      setCart([])
-      setSelectedTable(null)
-      setGuestCount(1)
-      setIsCartOpen(false)
-    } catch (error) {
-      console.error(error)
-    } finally {
-      setIsFinishing(false)
+    
+    const orderNumber = (todayOrders?.length || 0) + 1
+    const orderData = {
+      orderNumber: orderNumber,
+      tableNumber: selectedTable,
+      guestCount: guestCount,
+      items: cart,
+      total: cart.reduce((acc, i) => acc + (i.price * i.quantity), 0) * 1.15,
+      status: "Open",
+      createdAt: new Date().toISOString(),
+      businessId: effectiveBusinessId,
+      venueId: effectiveBusinessId,
+      assignedVenue: effectiveVenueName,
+      waiterName: (profile?.displayName || user?.email?.split('@')[0] || 'Mesero').toUpperCase()
     }
+
+    // Escritura no bloqueante para soporte de IndexedDB
+    addDoc(collection(db, "orders"), orderData)
+      .catch(async (err) => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: 'orders',
+          operation: 'create',
+          requestResourceData: orderData
+        }))
+      })
+
+    toast({ title: "¡Éxito!", description: `Comanda #${orderNumber} enviada.` })
+    setCart([])
+    setSelectedTable(null)
+    setGuestCount(1)
+    setIsCartOpen(false)
+    setIsFinishing(false)
   }
 
   const subtotal = cart.reduce((acc, i) => acc + (i.price * i.quantity), 0)
   const total = subtotal * 1.15
+
+  function updateQuantity(id: string, delta: number) {
+    setCart(prev => prev.map(i => 
+      i.id === id ? { ...i, quantity: Math.max(1, i.quantity + delta) } : i
+    ))
+  }
+
+  function removeFromCart(id: string) {
+    setCart(prev => prev.filter(i => i.id !== id))
+  }
 
   return (
     <div className="flex flex-col h-svh bg-white font-body overflow-hidden safe-area-bottom">
@@ -388,14 +406,4 @@ export default function ComandasPage() {
       </div>
     </div>
   )
-
-  function updateQuantity(id: string, delta: number) {
-    setCart(prev => prev.map(i => 
-      i.id === id ? { ...i, quantity: Math.max(1, i.quantity + delta) } : i
-    ))
-  }
-
-  function removeFromCart(id: string) {
-    setCart(prev => prev.filter(i => i.id !== id))
-  }
 }

@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useMemo } from "react"
@@ -59,6 +60,8 @@ import {
 import { useToast } from "@/hooks/use-toast"
 import { cn, formatCurrencyDetailed } from "@/lib/utils"
 import { useRouter } from "next/navigation"
+import { errorEmitter } from "@/firebase/error-emitter"
+import { FirestorePermissionError } from "@/firebase/errors"
 
 export default function FiscalControlPage() {
   const { t, language } = useLanguage()
@@ -96,8 +99,7 @@ export default function FiscalControlPage() {
     return query(
       collection(db, "invoices"),
       where("businessId", "==", effectiveBusinessId),
-      where("timestamp", ">=", today.toISOString()),
-      orderBy("timestamp", "desc")
+      where("timestamp", ">=", today.toISOString())
     )
   }, [db, effectiveBusinessId])
 
@@ -150,60 +152,49 @@ export default function FiscalControlPage() {
     }
   }, [todayInvoices, todayDeliveries])
 
-  const generateReport = async (type: 'X' | 'Z') => {
+  const generateReport = (type: 'X' | 'Z') => {
     if (!db || !user || !effectiveBusinessId) return
     
     setGenerating(type)
-    try {
-      const totalGross = stats.totalCombined
-      const totalTax = totalGross * 0.15
-      const totalNet = totalGross - totalTax
+    const totalGross = stats.totalCombined
+    const totalTax = totalGross * 0.15
+    const totalNet = totalGross - totalTax
 
-      const reportData = {
-        type,
-        timestamp: new Date().toISOString(),
-        totalGross,
-        totalTax,
-        totalNet,
-        invoiceCount: stats.count,
-        posCount: stats.posCount,
-        posTotal: stats.posTotal,
-        deliveryCount: stats.deliveryCount,
-        deliveryTotal: stats.deliveryTotal,
-        breakdown: {
-          cash: stats.cash,
-          card: stats.card,
-          digital: stats.digital
-        },
-        generatedBy: user.email || 'System',
-        businessId: effectiveBusinessId,
-        venueId: effectiveBusinessId,
-        assignedVenue: effectiveVenueName
-      }
-
-      setReportPreview(reportData)
-      
-      if (type === 'Z') {
-        setShowCashCount(true)
-      } else {
-        setIsPreviewOpen(true)
-      }
-      
-      toast({
-        title: `Auditoría ${type} Iniciada`,
-        description: "Ventas de POS y Domicilios consolidadas.",
-      })
-
-    } catch (error) {
-      console.error(error)
-      toast({
-        variant: "destructive",
-        title: "Error Fiscal",
-        description: "No se pudieron consolidar los datos de la jornada.",
-      })
-    } finally {
-      setGenerating(null)
+    const reportData = {
+      type,
+      timestamp: new Date().toISOString(),
+      totalGross,
+      totalTax,
+      totalNet,
+      invoiceCount: stats.count,
+      posCount: stats.posCount,
+      posTotal: stats.posTotal,
+      deliveryCount: stats.deliveryCount,
+      deliveryTotal: stats.deliveryTotal,
+      breakdown: {
+        cash: stats.cash,
+        card: stats.card,
+        digital: stats.digital
+      },
+      generatedBy: user.email || 'System',
+      businessId: effectiveBusinessId,
+      venueId: effectiveBusinessId,
+      assignedVenue: effectiveVenueName
     }
+
+    setReportPreview(reportData)
+    
+    if (type === 'Z') {
+      setShowCashCount(true)
+    } else {
+      setIsPreviewOpen(true)
+    }
+    
+    toast({
+      title: `Auditoría ${type} Iniciada`,
+      description: "Ventas de POS y Domicilios consolidadas.",
+    })
+    setGenerating(null)
   }
 
   const handleConfirmCashCount = () => {
@@ -221,21 +212,26 @@ export default function FiscalControlPage() {
     setIsPreviewOpen(true)
   }
 
-  const finalizeReport = async () => {
+  const finalizeReport = () => {
     if (!db || !reportPreview) return
     
-    try {
-      await addDoc(collection(db, "fiscal_reports"), reportPreview)
-      toast({
-        title: "Reporte Guardado",
-        description: `El Cierre ${reportPreview.type} ha sido registrado con éxito.`,
+    // Escritura no bloqueante para soporte offline
+    addDoc(collection(db, "fiscal_reports"), reportPreview)
+      .catch(async (err) => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: 'fiscal_reports',
+          operation: 'create',
+          requestResourceData: reportPreview
+        }))
       })
-      setIsPreviewOpen(false)
-      if (reportPreview.type === 'Z') {
-        setIsClosureSuccessOpen(true)
-      }
-    } catch (error) {
-      console.error(error)
+
+    toast({
+      title: "Reporte Guardado",
+      description: `El Cierre ${reportPreview.type} ha sido registrado con éxito.`,
+    })
+    setIsPreviewOpen(false)
+    if (reportPreview.type === 'Z') {
+      setIsClosureSuccessOpen(true)
     }
   }
 
