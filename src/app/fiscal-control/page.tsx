@@ -169,10 +169,13 @@ export default function FiscalControlPage() {
   const printFiscalReport = (report: any) => {
     const windowPrint = window.open('', '', 'width=600,height=800');
     if (windowPrint) {
+      const formattedDate = format(new Date(report.timestamp), 'dd-MM-yyyy');
+      const docTitle = `Reporte_${report.type}_Serial_${report.reportNumber}_${formattedDate}`;
+      
       windowPrint.document.write(`
         <html>
           <head>
-            <title>Cierre Fiscal - Aurora OS</title>
+            <title>${docTitle}</title>
             <style>
               body { font-family: 'Courier New', Courier, monospace; padding: 20px; font-size: 12px; line-height: 1.4; color: #000; width: 300px; margin: 0 auto; }
               .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 15px; }
@@ -251,10 +254,13 @@ export default function FiscalControlPage() {
   const printInventoryChecklist = () => {
     const windowPrint = window.open('', '', 'width=600,height=600');
     if (windowPrint) {
+      const formattedDate = format(new Date(), 'yyyy-MM-dd');
+      const docTitle = `Checklist_Inventario_${formattedDate}`;
+      
       windowPrint.document.write(`
         <html>
           <head>
-            <title>Checklist de Inventario - Aurora OS</title>
+            <title>${docTitle}</title>
             <style>
               body { font-family: 'Courier New', Courier, monospace; padding: 20px; font-size: 12px; color: #000; width: 300px; margin: 0 auto; }
               .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 20px; }
@@ -442,10 +448,13 @@ export default function FiscalControlPage() {
 
     const windowPrint = window.open('', '', 'width=600,height=800');
     if (windowPrint) {
+      const formattedDate = format(new Date(), 'yyyy-MM-dd');
+      const docTitle = `Venta_Detallada_${formattedDate}`;
+      
       windowPrint.document.write(`
         <html>
           <head>
-            <title>Venta Detallada - Aurora OS</title>
+            <title>${docTitle}</title>
             <style>
               body { font-family: 'Courier New', Courier, monospace; padding: 20px; font-size: 12px; line-height: 1.4; color: #000; width: 300px; margin: 0 auto; }
               .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 15px; }

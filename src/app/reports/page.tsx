@@ -150,10 +150,13 @@ export default function ReportsPage() {
   const printInventoryChecklist = () => {
     const windowPrint = window.open('', '', 'width=600,height=600');
     if (windowPrint) {
+      const formattedDate = format(new Date(), 'yyyy-MM-dd');
+      const docTitle = `Checklist_Inventario_${formattedDate}`;
+      
       windowPrint.document.write(`
         <html>
           <head>
-            <title>Checklist de Inventario - Aurora OS</title>
+            <title>${docTitle}</title>
             <style>
               body { font-family: 'Courier New', Courier, monospace; padding: 20px; font-size: 12px; color: #000; width: 300px; margin: 0 auto; }
               .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 20px; }
@@ -170,7 +173,7 @@ export default function ReportsPage() {
             <div class="header">
               <h1 style="margin:0; font-size: 16px;">CHECKLIST AUDITORÍA</h1>
               <div style="font-size: 10px; text-transform: uppercase;">${effectiveVenueName}</div>
-              <div style="font-size: 9px;">FECHA: ${format(new Date(), 'dd/MM/yyyy HH:mm')}</div>
+              <div style="font-size: 11px; font-weight: bold; margin-top: 5px;">FECHA: ${format(new Date(), 'dd/MM/yyyy HH:mm')}</div>
             </div>
 
             <div class="section">
