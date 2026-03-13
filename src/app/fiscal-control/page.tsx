@@ -123,7 +123,7 @@ export default function FiscalControlPage() {
       collection(db, "fiscal_reports"), 
       where("businessId", "==", effectiveBusinessId),
       orderBy("timestamp", "desc"),
-      limit(100)
+      limit(50)
     )
   }, [db, effectiveBusinessId])
 
@@ -133,11 +133,12 @@ export default function FiscalControlPage() {
   const { data: reports, isLoading: reportsLoading } = useCollection(fiscalReportsRef)
 
   const sessionStartIso = useMemo(() => {
+    if (reportsLoading) return new Date().toISOString();
     const lastZ = (reports || []).find(r => r.type === 'Z');
     if (lastZ) return lastZ.timestamp;
     const d = new Date(); d.setHours(0, 0, 0, 0);
     return d.toISOString();
-  }, [reports])
+  }, [reports, reportsLoading])
 
   const sessionInvoices = useMemo(() => (allInvoices || []).filter(inv => (inv.timestamp || "") > sessionStartIso), [allInvoices, sessionStartIso])
   const sessionDeliveries = useMemo(() => (allDeliveries || []).filter(d => (d.createdAt || "") > sessionStartIso && d.status !== 'Anulado'), [allDeliveries, sessionStartIso])
@@ -294,12 +295,12 @@ export default function FiscalControlPage() {
         printFiscalReport(finalReport);
         setShowZDialog(false); 
         setIsClosureSuccessOpen(true);
-        // Reinicio de estados locales para nueva sesión
+        // Reinicio agresivo de estados locales
         setCashBase("0"); 
         setCashPhysical(""); 
         setZStep(1);
         setReportPreview(null);
-        toast({ title: "Cierre Z Exitoso", description: `Nueva jornada fiscal #${finalReport.reportNumber + 1} iniciada.` });
+        toast({ title: "Cierre Z Exitoso", description: `Sesión finalizada. Nueva jornada fiscal #${finalReport.reportNumber + 1} lista.` });
       })
       .catch(err => errorEmitter.emit('permission-error', new FirestorePermissionError({ 
         path: 'fiscal_reports', 
@@ -337,9 +338,11 @@ export default function FiscalControlPage() {
             <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Revenue Sesión Abierta</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-5xl font-black text-primary tracking-tighter">{formatCurrencyDetailed(stats.totalCombined)}</div>
+            <div className="text-5xl font-black text-primary tracking-tighter">
+              {reportsLoading ? "---" : formatCurrencyDetailed(stats.totalCombined)}
+            </div>
             <p className="text-[9px] mt-4 font-black uppercase text-emerald-400 tracking-widest">
-              {stats.totalCombined > 0 ? "Sincronización en Tiempo Real" : "Sesión Iniciada (Sin Ventas)"}
+              {stats.totalCombined > 0 ? "VENTAS ACTIVAS EN CURSO" : "SESIÓN LIMPIA / LISTO"}
             </p>
           </CardContent>
         </Card>

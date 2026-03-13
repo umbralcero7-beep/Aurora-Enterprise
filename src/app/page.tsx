@@ -88,16 +88,17 @@ export default function Dashboard() {
     )
   }, [db, businessId])
 
-  const { data: reports } = useCollection(fiscalReportsRef)
+  const { data: reports, isLoading: reportsLoading } = useCollection(fiscalReportsRef)
 
   const sessionStartIso = useMemo(() => {
-    const lastZ = reports?.find(r => r.type === 'Z');
+    if (reportsLoading) return new Date().toISOString(); // Evitar flash de datos viejos
+    const lastZ = (reports || []).find(r => r.type === 'Z');
     if (lastZ) return lastZ.timestamp;
     
     const d = new Date()
     d.setHours(0, 0, 0, 0)
     return d.toISOString()
-  }, [reports])
+  }, [reports, reportsLoading])
 
   const invoicesQuery = useMemoFirebase(() => {
     if (!db || !businessId) return null
@@ -235,7 +236,9 @@ export default function Dashboard() {
                 <CardTitle className="text-[8px] font-black text-white/60 uppercase tracking-widest">Recaudo Sesión</CardTitle>
               </CardHeader>
               <CardContent className="p-0">
-                <div className="text-xl md:text-2xl font-black tracking-tighter">{formatCurrencyDetailed(totalSales)}</div>
+                <div className="text-xl md:text-2xl font-black tracking-tighter">
+                  {reportsLoading ? "---" : formatCurrencyDetailed(totalSales)}
+                </div>
                 <p className="text-[7px] mt-2 font-bold uppercase tracking-widest opacity-80">
                   {totalSales > 0 ? "Flujo Activo" : "Sesión Iniciada"}
                 </p>
@@ -252,7 +255,7 @@ export default function Dashboard() {
                 <div className={cn("text-xl md:text-2xl font-black tracking-tighter", 
                   totalSales > 0 ? "text-orange-600" : "text-emerald-600"
                 )}>
-                  {totalSales > 0 ? "VENTAS ACTIVAS" : "SESIÓN LIMPIA"}
+                  {reportsLoading ? "SINCRONIZANDO..." : totalSales > 0 ? "VENTAS ACTIVAS" : "SESIÓN LIMPIA"}
                 </div>
                 <p className="text-[7px] text-muted-foreground mt-2 font-bold uppercase tracking-widest">
                   {totalSales > 0 ? "Cierre Z pendiente" : "Listo para operar"}
