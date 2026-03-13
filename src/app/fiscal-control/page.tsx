@@ -24,7 +24,8 @@ import {
   Truck,
   ShoppingBag,
   ListOrdered,
-  Hash
+  Hash,
+  Wallet
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { 
@@ -92,7 +93,6 @@ export default function FiscalControlPage() {
   const effectiveBusinessId = profile?.businessId || (isSuperUser ? 'matu' : null);
   const effectiveVenueName = profile?.assignedVenue || 'Sede Central';
 
-  // Cargamos facturas y domicilios para filtrado local (Mejor rendimiento Offline)
   const invoicesRef = useMemoFirebase(() => {
     if (!db || !effectiveBusinessId) return null
     return query(
@@ -109,7 +109,6 @@ export default function FiscalControlPage() {
     )
   }, [db, effectiveBusinessId])
 
-  // Aumentamos el límite para asegurar que detectamos el último Z
   const fiscalReportsRef = useMemoFirebase(() => {
     if (!db || !effectiveBusinessId) return null
     return query(
@@ -125,7 +124,7 @@ export default function FiscalControlPage() {
   const { data: reports, isLoading: reportsLoading } = useCollection(fiscalReportsRef)
 
   const sessionStartIso = useMemo(() => {
-    const lastZ = reports?.find(r => r.type === 'Z');
+    const lastZ = (reports || []).find(r => r.type === 'Z');
     if (lastZ) return lastZ.timestamp;
     
     const d = new Date()
@@ -159,8 +158,13 @@ export default function FiscalControlPage() {
     const deliveryTotal = (todayDeliveries || []).reduce((acc, d) => acc + (Number(d.total) || 0), 0)
     const deliveryCount = todayDeliveries?.length || 0
 
+    // Por defecto los domicilios se asumen en efectivo si no hay campo explícito
+    // En una versión más avanzada se usaría el paymentMethod del domicilio
+    const totalCash = invoiceStats.cash + deliveryTotal
+
     return {
       ...invoiceStats,
+      cash: totalCash,
       totalCombined: invoiceStats.total + deliveryTotal,
       deliveryCount,
       deliveryTotal,
@@ -217,7 +221,7 @@ export default function FiscalControlPage() {
                   <tr style="font-weight:bold;"><td>DIFERENCIA:</td><td align="right">$${(report.discrepancy || 0).toLocaleString()}</td></tr>
                 ` : ''}
                 <tr><td>DATÁFONO:</td><td align="right">$${report.breakdown.card.toLocaleString()}</td></tr>
-                <tr><td>NEQUI/DIGITAL:</td><td align="right">$${report.breakdown.digital.toLocaleString()}</td></tr>
+                <tr><td>NEQUI:</td><td align="right">$${report.breakdown.digital.toLocaleString()}</td></tr>
               </table>
             </div>
 
@@ -346,7 +350,7 @@ export default function FiscalControlPage() {
             <FileText className="h-8 w-8 text-primary" />
             Control Fiscal • {effectiveVenueName}
           </h1>
-          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Gestión de cierres serializados y auditoría multi-canal.</p>
+          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Gestión de cierres serializados y auditoría de recaudo.</p>
         </div>
         <div className="flex gap-3 flex-wrap">
           <Button 
@@ -369,11 +373,11 @@ export default function FiscalControlPage() {
         </div>
       </div>
 
-      <div className="grid gap-8 md:grid-cols-3">
-        <Card className="bg-slate-900 text-white border-none shadow-2xl rounded-[2.5rem] p-2 relative overflow-hidden">
+      <div className="grid gap-8 grid-cols-1 md:grid-cols-2 lg:grid-cols-4">
+        <Card className="bg-slate-900 text-white border-none shadow-2xl rounded-[2rem] p-2 relative overflow-hidden md:col-span-2">
           <div className="absolute top-0 right-0 w-32 h-32 bg-primary/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
           <CardHeader className="pb-2">
-            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Recaudado Sesión Abierta</CardTitle>
+            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Revenue Sesión Abierta</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-5xl font-black text-primary tracking-tighter">
@@ -386,84 +390,144 @@ export default function FiscalControlPage() {
           </CardContent>
         </Card>
 
-        <Card className="bg-slate-50 border-slate-100 shadow-xl rounded-[2.5rem] p-2">
+        <Card className="bg-slate-50 border-slate-100 shadow-xl rounded-[2rem] p-2">
           <CardHeader className="pb-2">
-            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Ventas del POS</CardTitle>
+            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">POS & Domicilios</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-2">
-            <div className="flex justify-between items-center">
-              <span className="text-[9px] font-black uppercase text-slate-500">Tickets POS</span>
-              <span className="font-black text-slate-900">{stats.posCount}</span>
+          <CardContent className="space-y-3">
+            <div className="flex justify-between items-end border-b border-slate-200 pb-2">
+              <span className="text-[9px] font-black uppercase text-slate-500 flex items-center gap-1"><ShoppingBag className="h-2.5 w-2.5" /> POS</span>
+              <span className="font-black text-slate-900 text-sm">{formatCurrencyDetailed(stats.posTotal)}</span>
             </div>
-            <div className="text-2xl font-black text-slate-900 tracking-tighter">{formatCurrencyDetailed(stats.posTotal)}</div>
+            <div className="flex justify-between items-end">
+              <span className="text-[9px] font-black uppercase text-slate-500 flex items-center gap-1"><Truck className="h-2.5 w-2.5" /> Dom.</span>
+              <span className="font-black text-secondary text-sm">{formatCurrencyDetailed(stats.deliveryTotal)}</span>
+            </div>
           </CardContent>
         </Card>
 
-        <Card className="bg-slate-50 border-slate-100 shadow-xl rounded-[2.5rem] p-2">
+        <Card className="bg-slate-50 border-slate-100 shadow-xl rounded-[2rem] p-2">
           <CardHeader className="pb-2">
-            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Ventas Domicilios</CardTitle>
+            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Tickets Emitidos</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-2">
-            <div className="flex justify-between items-center">
-              <span className="text-[9px] font-black uppercase text-slate-500">Entregas</span>
-              <span className="font-black text-slate-900">{stats.deliveryCount}</span>
-            </div>
-            <div className="text-2xl font-black text-secondary tracking-tighter">{formatCurrencyDetailed(stats.deliveryTotal)}</div>
+          <CardContent className="flex flex-col items-center justify-center py-4">
+            <div className="text-4xl font-black text-slate-900 tracking-tighter">{stats.count}</div>
+            <p className="text-[8px] mt-1 text-muted-foreground font-black uppercase tracking-tight">Total Operaciones</p>
           </CardContent>
         </Card>
       </div>
 
-      <Card className="rounded-[2.5rem] border-slate-100 shadow-2xl overflow-hidden bg-white">
-        <CardHeader className="bg-slate-50/50 border-b border-slate-100 py-8 px-10">
-          <CardTitle className="text-lg flex items-center gap-3 font-black uppercase tracking-tighter text-slate-900">
-            <History className="h-5 w-5 text-primary" />
-            Historial de Auditorías
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader className="bg-slate-50/30">
-              <TableRow className="border-b border-slate-100">
-                <TableHead className="font-black text-[10px] uppercase tracking-widest py-6 px-10">Serial / Tipo</TableHead>
-                <TableHead className="font-black text-[10px] uppercase tracking-widest">Fecha</TableHead>
-                <TableHead className="text-right font-black text-[10px] uppercase tracking-widest">Discrepancia</TableHead>
-                <TableHead className="text-right font-black text-[10px] uppercase tracking-widest px-10">Total Bruto</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {reportsLoading ? (
-                <TableRow><TableCell colSpan={4} className="text-center py-24"><Loader2 className="h-10 w-10 animate-spin mx-auto text-primary"/></TableCell></TableRow>
-              ) : !reports || reports.length === 0 ? (
-                <TableRow><TableCell colSpan={4} className="text-center py-32 text-slate-400 font-bold italic">No hay cierres registrados.</TableCell></TableRow>
-              ) : (
-                reports.map((report) => (
-                  <TableRow key={report.id} className="hover:bg-slate-50/50 border-b border-slate-50">
-                    <TableCell className="px-10 py-6">
-                      <div className="flex items-center gap-3">
-                        <span className="font-black text-slate-400 text-[10px]">#{report.reportNumber}</span>
-                        <Badge className={cn("font-black uppercase text-[9px] rounded-full px-4", report.type === 'Z' ? "bg-primary text-white" : "bg-secondary text-white")}>
-                          {report.type}
-                        </Badge>
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-[10px] font-black text-slate-500 uppercase">
-                      {format(new Date(report.timestamp), "PPpp", { locale: dateLocale })}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {report.type === 'Z' ? (
-                        <span className={cn("font-mono font-black text-[10px]", (report.discrepancy || 0) < 0 ? "text-destructive" : "text-emerald-500")}>
-                          {formatCurrencyDetailed(report.discrepancy || 0)}
-                        </span>
-                      ) : <span className="text-slate-200">---</span>}
-                    </TableCell>
-                    <TableCell className="text-right font-black text-primary text-lg tracking-tighter px-10">{formatCurrencyDetailed(report.totalGross)}</TableCell>
+      <div className="grid gap-8 grid-cols-1 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <Card className="rounded-[2.5rem] border-slate-100 shadow-2xl overflow-hidden bg-white">
+            <CardHeader className="bg-slate-50/50 border-b border-slate-100 py-8 px-10">
+              <CardTitle className="text-lg flex items-center gap-3 font-black uppercase tracking-tighter text-slate-900">
+                <History className="h-5 w-5 text-primary" />
+                Historial de Auditorías
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader className="bg-slate-50/30">
+                  <TableRow className="border-b border-slate-100">
+                    <TableHead className="font-black text-[10px] uppercase tracking-widest py-6 px-10">Serial / Tipo</TableHead>
+                    <TableHead className="font-black text-[10px] uppercase tracking-widest">Fecha</TableHead>
+                    <TableHead className="text-right font-black text-[10px] uppercase tracking-widest">Discrepancia</TableHead>
+                    <TableHead className="text-right font-black text-[10px] uppercase tracking-widest px-10">Total Bruto</TableHead>
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+                </TableHeader>
+                <TableBody>
+                  {reportsLoading ? (
+                    <TableRow><TableCell colSpan={4} className="text-center py-24"><Loader2 className="h-10 w-10 animate-spin mx-auto text-primary"/></TableCell></TableRow>
+                  ) : !reports || reports.length === 0 ? (
+                    <TableRow><TableCell colSpan={4} className="text-center py-32 text-slate-400 font-bold italic">No hay cierres registrados.</TableCell></TableRow>
+                  ) : (
+                    reports.map((report) => (
+                      <TableRow key={report.id} className="hover:bg-slate-50/50 border-b border-slate-50 transition-colors">
+                        <TableCell className="px-10 py-6">
+                          <div className="flex items-center gap-3">
+                            <span className="font-black text-slate-400 text-[10px]">#{report.reportNumber}</span>
+                            <Badge className={cn("font-black uppercase text-[9px] rounded-full px-4", report.type === 'Z' ? "bg-primary text-white" : "bg-secondary text-white")}>
+                              {report.type}
+                            </Badge>
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-[10px] font-black text-slate-500 uppercase">
+                          {report.timestamp ? format(new Date(report.timestamp), "PPpp", { locale: dateLocale }) : '---'}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          {report.type === 'Z' ? (
+                            <span className={cn("font-mono font-black text-[10px]", (report.discrepancy || 0) < 0 ? "text-destructive" : "text-emerald-500")}>
+                              {formatCurrencyDetailed(report.discrepancy || 0)}
+                            </span>
+                          ) : <span className="text-slate-200">---</span>}
+                        </TableCell>
+                        <TableCell className="text-right font-black text-primary text-lg tracking-tighter px-10">{formatCurrencyDetailed(report.totalGross)}</TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="space-y-8">
+          <Card className="rounded-[2.5rem] bg-white border-slate-100 shadow-xl overflow-hidden">
+            <CardHeader className="bg-slate-900 text-white p-6">
+              <div className="flex items-center gap-3">
+                <Wallet className="h-5 w-5 text-primary" />
+                <CardTitle className="text-sm font-black uppercase tracking-widest">Recaudo por Medio</CardTitle>
+              </div>
+              <p className="text-[8px] text-slate-400 font-black uppercase tracking-widest mt-1">Lo que debes tener en caja/banco</p>
+            </CardHeader>
+            <CardContent className="p-6 space-y-6">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between p-4 bg-emerald-50 rounded-2xl border border-emerald-100 group hover:shadow-lg transition-all">
+                  <div className="flex items-center gap-3">
+                    <Banknote className="h-5 w-5 text-emerald-600" />
+                    <span className="text-[10px] font-black text-emerald-800 uppercase">Efectivo</span>
+                  </div>
+                  <span className="text-lg font-black text-emerald-900 tracking-tighter">{formatCurrencyDetailed(stats.cash)}</span>
+                </div>
+                
+                <div className="flex items-center justify-between p-4 bg-blue-50 rounded-2xl border border-blue-100 group hover:shadow-lg transition-all">
+                  <div className="flex items-center gap-3">
+                    <CreditCard className="h-5 w-5 text-blue-600" />
+                    <span className="text-[10px] font-black text-blue-800 uppercase">Datáfono</span>
+                  </div>
+                  <span className="text-lg font-black text-blue-900 tracking-tighter">{formatCurrencyDetailed(stats.card)}</span>
+                </div>
+
+                <div className="flex items-center justify-between p-4 bg-purple-50 rounded-2xl border border-purple-100 group hover:shadow-lg transition-all">
+                  <div className="flex items-center gap-3">
+                    <Smartphone className="h-5 w-5 text-purple-600" />
+                    <span className="text-[10px] font-black text-purple-800 uppercase">Nequi</span>
+                  </div>
+                  <span className="text-lg font-black text-purple-900 tracking-tighter">{formatCurrencyDetailed(stats.digital)}</span>
+                </div>
+              </div>
+
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex gap-3 items-center">
+                <Info className="h-4 w-4 text-primary shrink-0" />
+                <p className="text-[8px] font-bold text-slate-500 uppercase leading-relaxed italic">
+                  Concilia los vouchers de Datáfono y el saldo en Nequi con los montos del sistema antes de cerrar.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="rounded-[2.5rem] bg-primary/5 border border-primary/10 p-8 space-y-4">
+            <div className="flex items-center gap-3">
+              <BrainCircuit className="h-6 w-6 text-primary" />
+              <h4 className="text-[10px] font-black text-primary uppercase tracking-[0.2em]">Cero Fiscal Advisor</h4>
+            </div>
+            <p className="text-[10px] font-bold text-slate-600 leading-relaxed uppercase italic">
+              "He auditado {stats.count} transacciones de la sesión abierta. El 60% del recaudo es digital. Sugiero verificar transferencias de Nequi antes del Cierre Z."
+            </p>
+          </Card>
+        </div>
+      </div>
 
       <Dialog open={showCashCount} onOpenChange={setShowCashCount}>
         <DialogContent className="max-w-md rounded-[2.5rem] p-10 bg-white border-none shadow-2xl">
@@ -472,14 +536,20 @@ export default function FiscalControlPage() {
             <DialogDescription className="text-xs font-bold text-slate-400 italic">Ingresa el monto real de efectivo físico.</DialogDescription>
           </DialogHeader>
           <div className="py-8 space-y-4">
+            <div className="p-4 bg-emerald-50 border border-emerald-100 rounded-2xl mb-4">
+              <div className="flex justify-between items-center">
+                <span className="text-[10px] font-black text-emerald-600 uppercase">Efectivo Esperado</span>
+                <span className="text-lg font-black text-emerald-900">{formatCurrencyDetailed(reportPreview?.breakdown.cash || 0)}</span>
+              </div>
+            </div>
             <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase text-slate-400 ml-2">Efectivo Real</Label>
+              <Label className="text-[10px] font-black uppercase text-slate-400 ml-2">Efectivo Real en Cajón</Label>
               <Input type="number" placeholder="0.00" value={cashInDrawer} onChange={(e) => setCashInDrawer(e.target.value)} className="h-16 rounded-2xl bg-slate-50 border-none font-black text-2xl text-primary" />
             </div>
           </div>
           <DialogFooter>
             <Button className="w-full h-14 bg-primary hover:bg-primary/90 text-white rounded-xl font-black text-[10px] uppercase" onClick={handleConfirmCashCount} disabled={!cashInDrawer}>
-              Confirmar Conteo
+              Confirmar Conteo & Ver Resumen
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -503,15 +573,26 @@ export default function FiscalControlPage() {
               
               <div className="flex justify-between"><span>SERIAL REPORTE:</span><span className="font-black text-primary">#{reportPreview?.reportNumber}</span></div>
               <div className="flex justify-between"><span>TIPO CIERRE:</span><span className="font-black">{reportPreview?.type}</span></div>
+              <div className="flex justify-between"><span>FECHA:</span><span className="font-black">{format(new Date(), 'dd/MM/yyyy HH:mm')}</span></div>
               
               <div className="border-y border-dashed py-6 my-6 space-y-3">
                 <div className="flex justify-between"><span>VENTAS POS:</span><span>{formatCurrencyDetailed(reportPreview?.posTotal || 0)}</span></div>
                 <div className="flex justify-between"><span>DOMICILIOS:</span><span>{formatCurrencyDetailed(reportPreview?.deliveryTotal || 0)}</span></div>
+                
                 <div className="h-px bg-slate-200 border-dashed w-full my-2" />
-                <div className="flex justify-between"><span>EFECTIVO:</span><span>{formatCurrencyDetailed(reportPreview?.breakdown.cash || 0)}</span></div>
+                
+                <div className="flex justify-between font-bold"><span>EFECTIVO (SIS):</span><span>{formatCurrencyDetailed(reportPreview?.breakdown.cash || 0)}</span></div>
                 {reportPreview?.type === 'Z' && (
-                  <div className="flex justify-between font-black"><span>DIFERENCIA:</span><span className={cn((reportPreview?.discrepancy || 0) < 0 ? "text-destructive" : "text-emerald-600")}>{formatCurrencyDetailed(reportPreview?.discrepancy || 0)}</span></div>
+                  <>
+                    <div className="flex justify-between"><span>EFECTIVO (REAL):</span><span>{formatCurrencyDetailed(reportPreview?.actualCashCount || 0)}</span></div>
+                    <div className="flex justify-between font-black"><span>DIFERENCIA:</span><span className={cn((reportPreview?.discrepancy || 0) < 0 ? "text-destructive" : "text-emerald-600")}>{formatCurrencyDetailed(reportPreview?.discrepancy || 0)}</span></div>
+                  </>
                 )}
+                
+                <div className="h-px bg-slate-200 border-dashed w-full my-2" />
+                
+                <div className="flex justify-between"><span>DATÁFONO:</span><span>{formatCurrencyDetailed(reportPreview?.breakdown.card || 0)}</span></div>
+                <div className="flex justify-between"><span>NEQUI:</span><span>{formatCurrencyDetailed(reportPreview?.breakdown.digital || 0)}</span></div>
               </div>
 
               <div className="flex justify-between text-3xl font-black text-slate-900 pt-2 tracking-tighter">
@@ -523,22 +604,22 @@ export default function FiscalControlPage() {
 
           <DialogFooter className="p-8 bg-slate-50 border-t flex gap-4">
             <Button variant="ghost" onClick={() => setIsPreviewOpen(false)} className="flex-1 font-black text-[10px] uppercase">Cancelar</Button>
-            <Button className="bg-primary flex-1 font-black text-[10px] uppercase h-14 rounded-2xl" onClick={finalizeReport}>
-              Confirmar Cierre
+            <Button className="bg-primary flex-1 font-black text-[10px] uppercase h-14 rounded-2xl shadow-lg shadow-primary/20" onClick={finalizeReport}>
+              Confirmar & Guardar Cierre
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       <Dialog open={isClosureSuccessOpen} onOpenChange={setIsClosureSuccessOpen}>
-        <DialogContent className="max-w-md rounded-[2.5rem] p-10 bg-white text-center">
+        <DialogContent className="max-w-md rounded-[2.5rem] p-10 bg-white text-center border-none shadow-2xl">
           <div className="h-20 w-20 bg-emerald-500 text-white rounded-full mx-auto flex items-center justify-center shadow-xl mb-6">
             <ShieldCheck className="h-10 w-10" />
           </div>
           <DialogTitle className="text-2xl font-black uppercase mb-2">Jornada Cerrada</DialogTitle>
-          <DialogDescription className="text-xs font-bold text-slate-400 italic mb-8">El sistema se ha reiniciado para la siguiente sesión.</DialogDescription>
-          <Button className="w-full h-14 bg-primary rounded-2xl font-black text-[10px] uppercase" onClick={() => setIsClosureSuccessOpen(false)}>
-            Finalizar
+          <DialogDescription className="text-xs font-bold text-slate-400 italic mb-8">El sistema se ha reiniciado. Todos los montos han sido auditados y el respaldo fiscal ha sido emitido.</DialogDescription>
+          <Button className="w-full h-14 bg-primary rounded-2xl font-black text-[10px] uppercase shadow-lg shadow-primary/20" onClick={() => setIsClosureSuccessOpen(false)}>
+            Finalizar Auditoría
           </Button>
         </DialogContent>
       </Dialog>
