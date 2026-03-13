@@ -1,4 +1,5 @@
 
+
 # 🌅 Aurora OS — Manual Maestro de Operaciones (V10.5)
 ## El Standard Global para Gastronomía de Alto Rendimiento
 
@@ -28,12 +29,13 @@ El proceso de cierre es el pilar de la auditoría financiera diaria.
 ### 3.1 Auditoría Parcial (Reporte X)
 Permite visualizar las ventas acumuladas del turno sin cerrar la jornada. Ideal para cambios de cajero o arqueos intermedios.
 
-### 3.2 Cierre Definitivo (Reporte Z)
+### 3.2 Cierre Definitivo (Reporte Z) - Conciliación Multi-Canal
 Protocolo obligatorio para finalizar la operación:
 1. **Conteo de Caja**: El sistema exige ingresar el monto real en efectivo.
-2. **Conciliación**: Aurora calcula discrepancias (sobrantes/faltantes) comparando el conteo con el sistema.
-3. **Sello de Jornada**: Emisión de reporte legal y bloqueo de nuevas ventas para ese ciclo.
-4. **Trigger de Inventario**: Tras el cierre Z, el sistema activa automáticamente la checklist para la auditoría física de insumos.
+2. **Consolidación de Canales**: El Reporte Z ahora segrega automáticamente las **Ventas POS (Salón)** de las **Ventas de Domicilios**, permitiendo auditar la eficiencia de la logística externa.
+3. **Conciliación**: Aurora calcula discrepancias (sobrantes/faltantes) comparando el conteo con el sistema.
+4. **Sello de Jornada**: Emisión de reporte legal y bloqueo de nuevas ventas para ese ciclo.
+5. **Trigger de Inventario**: Tras el cierre Z, el sistema genera la **Checklist de Auditoría Física**, detallando la salida de insumos diferenciada por POS y Domicilios para el control de empaques y mermas de transporte.
 
 ---
 

@@ -20,7 +20,10 @@ import {
   Globe,
   Activity,
   Layers,
-  BarChart3
+  BarChart3,
+  Truck,
+  ShoppingBag,
+  History
 } from "lucide-react"
 import { 
   Card, 
@@ -56,19 +59,16 @@ export default function ReportsPage() {
   const { toast } = useToast()
   
   const [mounted, setMounted] = useState(false)
-  const [isOnline, setIsOnline] = useState<boolean | null>(null)
   const [isAuditOpen, setIsAuditOpen] = useState(false)
   
   useEffect(() => {
     setMounted(true)
-    setIsOnline(typeof navigator !== 'undefined' ? navigator.onLine : true)
   }, [])
 
-  const [dispatching, setDispatching] = useState(false)
   const [chatInput, setChatInput] = useState("")
   const [chatLoading, setChatLoading] = useState(false)
   const [messages, setMessages] = useState<any[]>([
-    { role: 'assistant', content: "Soy Cero. He activado el panel de consolidación global inspirado en NetSuite OneWorld. ¿Deseas auditar el ROI consolidado de todas tus sedes?" }
+    { role: 'assistant', content: "Soy Cero. He activado el panel de consolidación global. ¿Deseas auditar el ROI consolidado o generar la checklist de inventario?" }
   ])
 
   const emailLower = user?.email?.toLowerCase();
@@ -85,15 +85,118 @@ export default function ReportsPage() {
   const effectiveBusinessId = profile?.businessId || (isSuperUser ? 'matu' : null);
   const effectiveVenueName = isSupport ? 'GLOBAL HQ' : (profile?.assignedVenue || 'Sede Central');
 
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+
   const invoicesRef = useMemoFirebase(() => {
-    if (!db) return null
-    if (isSupport) return collection(db, "invoices")
-    return query(collection(db, "invoices"), where("businessId", "==", effectiveBusinessId))
-  }, [db, effectiveBusinessId, isSupport])
+    if (!db || !effectiveBusinessId) return null
+    return query(
+      collection(db, "invoices"), 
+      where("businessId", "==", effectiveBusinessId),
+      where("timestamp", ">=", today.toISOString())
+    )
+  }, [db, effectiveBusinessId])
 
-  const { data: allInvoices, isLoading: invoicesLoading } = useCollection(invoicesRef)
+  const deliveriesRef = useMemoFirebase(() => {
+    if (!db || !effectiveBusinessId) return null
+    return query(
+      collection(db, "deliveries"), 
+      where("venueId", "==", effectiveBusinessId),
+      where("createdAt", ">=", today.toISOString()),
+      where("status", "!=", "Anulado")
+    )
+  }, [db, effectiveBusinessId])
 
-  const globalTotal = useMemo(() => allInvoices?.reduce((acc, inv) => acc + (Number(inv.total) || 0), 0) || 0, [allInvoices])
+  const { data: todayInvoices } = useCollection(invoicesRef)
+  const { data: todayDeliveries } = useCollection(deliveriesRef)
+
+  const stats = useMemo(() => {
+    const posTotal = todayInvoices?.reduce((acc, inv) => acc + (Number(inv.total) || 0), 0) || 0
+    const deliveryTotal = todayDeliveries?.reduce((acc, d) => acc + (Number(d.total) || 0), 0) || 0
+    return {
+      posTotal,
+      posCount: todayInvoices?.length || 0,
+      deliveryTotal,
+      deliveryCount: todayDeliveries?.length || 0,
+      grandTotal: posTotal + deliveryTotal
+    }
+  }, [todayInvoices, todayDeliveries])
+
+  const printInventoryChecklist = () => {
+    const windowPrint = window.open('', '', 'width=600,height=600');
+    if (windowPrint) {
+      windowPrint.document.write(`
+        <html>
+          <head>
+            <title>Checklist de Inventario - Aurora OS</title>
+            <style>
+              body { font-family: 'Courier New', Courier, monospace; padding: 20px; font-size: 12px; }
+              .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 20px; }
+              .section { margin-bottom: 20px; }
+              .section-title { font-weight: bold; text-decoration: underline; margin-bottom: 10px; display: block; }
+              table { width: 100%; border-collapse: collapse; }
+              table td { padding: 5px 0; }
+              .total-box { border: 1px solid #000; padding: 10px; margin-top: 10px; }
+              .footer { text-align: center; margin-top: 40px; font-size: 10px; border-top: 1px dashed #000; padding-top: 10px; }
+            </style>
+          </head>
+          <body>
+            <div class="header">
+              <h1 style="margin:0">CHECKLIST AUDITORÍA FÍSICA</h1>
+              <div style="font-size: 10px;">${effectiveVenueName.toUpperCase()}</div>
+              <div style="font-size: 10px;">FECHA: ${format(new Date(), 'dd/MM/yyyy HH:mm')}</div>
+            </div>
+
+            <div class="section">
+              <span class="section-title">CONSOLIDADO DE VENTAS DIARIAS</span>
+              <table>
+                <tr><td>VENTAS POS (SALA/MOSTRADOR):</td><td align="right">${stats.posCount} TICKETS</td></tr>
+                <tr><td>MONTO POS BRUTO:</td><td align="right">$${stats.posTotal.toLocaleString()}</td></tr>
+                <tr><td colspan="2" style="border-top: 1px dashed #ccc"></td></tr>
+                <tr><td>VENTAS DOMICILIOS:</td><td align="right">${stats.deliveryCount} ENTREGAS</td></tr>
+                <tr><td>MONTO DOMICILIOS BRUTO:</td><td align="right">$${stats.deliveryTotal.toLocaleString()}</td></tr>
+              </table>
+              <div class="total-box">
+                <strong>RECAUDO TOTAL DEL DÍA: $${stats.grandTotal.toLocaleString()}</strong>
+              </div>
+            </div>
+
+            <div class="section">
+              <span class="section-title">CONTROL DE INSUMOS CRÍTICOS</span>
+              <p>Por favor, verifique físicamente el stock de los siguientes ítems:</p>
+              <table>
+                <tr><td>[ ] PROTEÍNAS (KG): _________</td></tr>
+                <tr><td>[ ] VEGETALES (UNID): _________</td></tr>
+                <tr><td>[ ] BEBIDAS (UNID): _________</td></tr>
+                <tr><td>[ ] DESECHABLES: _________</td></tr>
+              </table>
+            </div>
+
+            <div class="section">
+              <span class="section-title">FIRMAS DE AUDITORÍA</span>
+              <br><br>
+              __________________________<br>
+              RESPONSABLE DE TURNO
+              <br><br><br>
+              __________________________<br>
+              ADMINISTRADOR / DUEÑO
+            </div>
+
+            <div class="footer">
+              AURORA OS V4.0 - PROTOCOLO CERO SHIELD<br>
+              Soberanía Tecnológica por Umbral Cero
+            </div>
+          </body>
+        </html>
+      `);
+      windowPrint.document.close();
+      windowPrint.focus();
+      setTimeout(() => {
+        windowPrint.print();
+        windowPrint.close();
+      }, 500);
+    }
+  }
 
   const handleChatSend = async (e?: React.FormEvent) => {
     e?.preventDefault()
@@ -120,11 +223,11 @@ export default function ReportsPage() {
             <Globe className="h-8 w-8 text-secondary" />
             Consolidación Global OneWorld
           </h1>
-          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic italic">Inteligencia de Negocios Multi-Subsidiaria • {effectiveVenueName}</p>
+          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic italic">Inteligencia de Negocios Multi-Canal • {effectiveVenueName}</p>
         </div>
         <div className="flex gap-3">
-          <Button variant="outline" className="rounded-xl h-12 border-slate-200 font-black text-[9px] uppercase tracking-widest">
-            <Layers className="mr-2 h-4 w-4 text-primary" /> Ver Mapa de Sedes
+          <Button variant="outline" className="rounded-xl h-12 border-slate-200 font-black text-[9px] uppercase tracking-widest" onClick={printInventoryChecklist}>
+            <Printer className="mr-2 h-4 w-4 text-primary" /> Imprimir Checklist Hoy
           </Button>
           <Button className="bg-secondary hover:bg-secondary/90 rounded-xl h-12 px-8 font-black text-[9px] uppercase tracking-widest shadow-xl shadow-secondary/20">
             <Activity className="mr-2 h-4 w-4" /> Ejecutar Cierre Global
@@ -136,29 +239,39 @@ export default function ReportsPage() {
         <Card className="bg-slate-900 text-white border-none shadow-2xl rounded-[2.5rem] p-2 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-32 h-32 bg-secondary/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
           <CardHeader className="pb-2">
-            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Revenue Neto (Grupo)</CardTitle>
+            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Revenue Consolidado Hoy</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-4xl font-black text-secondary tracking-tighter">{formatCurrencyDetailed(globalTotal)}</div>
+            <div className="text-4xl font-black text-secondary tracking-tighter">{formatCurrencyDetailed(stats.grandTotal)}</div>
             <p className="text-[9px] mt-4 font-black uppercase text-emerald-400 tracking-widest flex items-center gap-2">
-              <TrendingUp className="h-3 w-3" /> +12.5% vs Mes Anterior
+              <TrendingUp className="h-3 w-3" /> POS + Domicilios Sincronizados
             </p>
           </CardContent>
         </Card>
 
         <Card className="bg-slate-50 border-slate-100 shadow-xl rounded-[2.5rem] p-2">
-          <CardHeader className="pb-2"><CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Eficiencia Operativa</CardTitle></CardHeader>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Canal POS (Salón)</CardTitle>
+          </CardHeader>
           <CardContent>
-            <div className="text-4xl font-black text-slate-900 tracking-tighter">92.4%</div>
-            <p className="text-[9px] mt-4 text-muted-foreground font-black uppercase tracking-tight">Promedio de cumplimiento en sedes.</p>
+            <div className="flex items-center gap-3 mb-2">
+              <ShoppingBag className="h-4 w-4 text-primary" />
+              <span className="font-black text-slate-900">{stats.posCount} Ventas</span>
+            </div>
+            <div className="text-3xl font-black text-slate-900 tracking-tighter">{formatCurrencyDetailed(stats.posTotal)}</div>
           </CardContent>
         </Card>
 
         <Card className="bg-slate-50 border-slate-100 shadow-xl rounded-[2.5rem] p-2">
-          <CardHeader className="pb-2"><CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Activos Inmovilizados</CardTitle></CardHeader>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Canal Domicilios</CardTitle>
+          </CardHeader>
           <CardContent>
-            <div className="text-4xl font-black text-primary tracking-tighter">$ 0.00</div>
-            <p className="text-[9px] mt-4 text-muted-foreground font-black uppercase tracking-tight">Valor de stock en toda la red.</p>
+            <div className="flex items-center gap-3 mb-2">
+              <Truck className="h-4 w-4 text-secondary" />
+              <span className="font-black text-slate-900">{stats.deliveryCount} Entregas</span>
+            </div>
+            <div className="text-3xl font-black text-secondary tracking-tighter">{formatCurrencyDetailed(stats.deliveryTotal)}</div>
           </CardContent>
         </Card>
       </div>
@@ -168,14 +281,38 @@ export default function ReportsPage() {
           <Card className="rounded-[2.5rem] border-slate-100 shadow-2xl p-10 bg-white">
             <CardHeader className="p-0 pb-10 flex flex-row justify-between items-center">
               <div>
-                <CardTitle className="text-xl font-black text-slate-900 uppercase">Performance por Sede</CardTitle>
-                <CardDescription className="text-[10px] font-black text-slate-400 uppercase mt-1">Comparativa de ingresos y mermas (UDM Model).</CardDescription>
+                <CardTitle className="text-xl font-black text-slate-900 uppercase">Auditoría de Insumos (Post-Cierre)</CardTitle>
+                <CardDescription className="text-[10px] font-black text-slate-400 uppercase mt-1">Checklist térmico para control de mermas por canal.</CardDescription>
               </div>
-              <BarChart3 className="h-8 w-8 text-slate-100" />
+              <ClipboardCheck className="h-8 w-8 text-primary" />
             </CardHeader>
-            <CardContent className="p-0 h-[400px] flex flex-col items-center justify-center border-2 border-dashed rounded-3xl bg-slate-50/50">
-              <Activity className="h-12 w-12 text-slate-200 mb-4 animate-pulse" />
-              <p className="text-xs font-black text-slate-300 uppercase tracking-widest">Procesando cubos de datos UDM...</p>
+            <CardContent className="p-0 space-y-8">
+              <div className="p-8 border-2 border-dashed rounded-3xl bg-slate-50/50 space-y-6">
+                <div className="flex justify-between items-center">
+                  <div className="flex items-center gap-4">
+                    <div className="h-10 w-10 bg-white rounded-xl flex items-center justify-center shadow-sm">
+                      <Printer className="h-5 w-5 text-slate-400" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-black text-slate-900 uppercase">Checklist de Auditoría Física</p>
+                      <p className="text-[9px] text-slate-400 font-bold uppercase">Consolidado Hoy: {format(new Date(), 'dd/MM/yyyy')}</p>
+                    </div>
+                  </div>
+                  <Button className="bg-primary hover:bg-primary/90 h-10 rounded-xl font-black text-[9px] uppercase tracking-widest px-6" onClick={printInventoryChecklist}>
+                    Generar Ticket Auditor
+                  </Button>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="p-4 bg-white rounded-2xl border border-slate-100 space-y-1">
+                    <p className="text-[8px] font-black text-slate-400 uppercase">Impacto Insumos POS</p>
+                    <p className="text-sm font-black text-slate-900 uppercase">Alto (Mesa)</p>
+                  </div>
+                  <div className="p-4 bg-white rounded-2xl border border-slate-100 space-y-1">
+                    <p className="text-[8px] font-black text-slate-400 uppercase">Impacto Insumos Domicilios</p>
+                    <p className="text-sm font-black text-secondary uppercase">Medio (Empaque)</p>
+                  </div>
+                </div>
+              </div>
             </CardContent>
           </Card>
         </div>
@@ -201,8 +338,8 @@ export default function ReportsPage() {
             </CardContent>
             <CardFooter className="p-8 border-t border-white/5">
               <form onSubmit={handleChatSend} className="flex gap-2 w-full">
-                <Input placeholder="Pregunta sobre el ROI global..." value={chatInput} onChange={e => setChatInput(e.target.value)} className="bg-white/5 border-white/10 h-12 text-white" />
-                <Button type="submit" className="h-12 w-12 bg-primary"><Send className="h-4 w-4" /></Button>
+                <Input placeholder="Consultar métricas..." value={chatInput} onChange={e => setChatInput(e.target.value)} className="bg-white/5 border-white/10 h-12 text-white text-[10px]" />
+                <Button type="submit" className="h-12 w-12 bg-primary shrink-0"><Send className="h-4 w-4" /></Button>
               </form>
             </CardFooter>
           </Card>
