@@ -71,6 +71,7 @@ export default function ComandasPage() {
   const [isCartOpen, setIsCartOpen] = useState(false)
 
   const categories = ["Todos", "Entradas", "Platos Fuertes", "Bebidas", "Postres"]
+  const tables = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
 
   const userProfileRef = useMemoFirebase(() => {
     if (!db || !user?.email) return null;
