@@ -121,21 +121,28 @@ export default function FiscalControlPage() {
   const { data: allDeliveries, isLoading: deliveriesLoading } = useCollection(deliveriesRef)
   const { data: reports, isLoading: reportsLoading } = useCollection(fiscalReportsRef)
 
-  const todayIso = useMemo(() => {
+  // LÓGICA DE SESIÓN FISCAL: Determina el inicio de la jornada basado en el último Cierre Z
+  const sessionStartIso = useMemo(() => {
+    const lastZ = reports?.find(r => r.type === 'Z');
+    if (lastZ) return lastZ.timestamp;
+    
+    // Fallback: Inicio del día calendario si no hay cierres previos
     const d = new Date()
     d.setHours(0, 0, 0, 0)
     return d.toISOString()
-  }, [])
+  }, [reports])
 
   const todayInvoices = useMemo(() => {
     if (!allInvoices) return []
-    return allInvoices.filter(inv => (inv.timestamp || "") >= todayIso)
-  }, [allInvoices, todayIso])
+    // Filtramos facturas creadas DESPUÉS del último Cierre Z
+    return allInvoices.filter(inv => (inv.timestamp || "") > sessionStartIso)
+  }, [allInvoices, sessionStartIso])
 
   const todayDeliveries = useMemo(() => {
     if (!allDeliveries) return []
-    return allDeliveries.filter(d => (d.createdAt || "") >= todayIso && d.status !== 'Anulado')
-  }, [allDeliveries, todayIso])
+    // Filtramos domicilios creados DESPUÉS del último Cierre Z
+    return allDeliveries.filter(d => (d.createdAt || "") > sessionStartIso && d.status !== 'Anulado')
+  }, [allDeliveries, sessionStartIso])
 
   const dateLocale = language === 'es' ? es : enUS
 
@@ -552,7 +559,7 @@ export default function FiscalControlPage() {
         <Card className="bg-slate-900 text-white border-none shadow-2xl rounded-[2.5rem] p-2 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-32 h-32 bg-primary/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
           <CardHeader className="pb-2">
-            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Recaudado Consolidado</CardTitle>
+            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Recaudado Sesión Abierta</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-5xl font-black text-primary tracking-tighter">
@@ -560,7 +567,7 @@ export default function FiscalControlPage() {
             </div>
             <div className="flex items-center gap-2 mt-4 text-[9px] font-black uppercase text-emerald-400 tracking-widest">
               <TrendingUp className="h-3 w-3" /> 
-              Ventas POS + Domicilios
+              Desde último Cierre Z
             </div>
           </CardContent>
         </Card>

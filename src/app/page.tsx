@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect, useMemo } from "react"
@@ -47,7 +48,7 @@ import {
   DialogFooter
 } from "@/components/ui/dialog"
 import { useUser, useDoc, useFirestore, useMemoFirebase, useCollection } from "@/firebase"
-import { doc, collection, query, where, limit } from "firebase/firestore"
+import { doc, collection, query, where, limit, orderBy } from "firebase/firestore"
 import { cn, formatCurrencyDetailed } from "@/lib/utils"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
@@ -74,6 +75,28 @@ export default function Dashboard() {
   const { data: profile } = useDoc(userProfileRef);
   const businessId = profile?.businessId || (user?.email?.toLowerCase() === 'umbralcero7@gmail.com' ? 'matu' : null);
 
+  // Consultamos el historial de reportes para detectar la sesión fiscal abierta
+  const fiscalReportsRef = useMemoFirebase(() => {
+    if (!db || !businessId) return null
+    return query(
+      collection(db, "fiscal_reports"), 
+      where("businessId", "==", businessId),
+      orderBy("timestamp", "desc"),
+      limit(5)
+    )
+  }, [db, businessId])
+
+  const { data: reports } = useCollection(fiscalReportsRef)
+
+  const sessionStartIso = useMemo(() => {
+    const lastZ = reports?.find(r => r.type === 'Z');
+    if (lastZ) return lastZ.timestamp;
+    
+    const d = new Date()
+    d.setHours(0, 0, 0, 0)
+    return d.toISOString()
+  }, [reports])
+
   const invoicesQuery = useMemoFirebase(() => {
     if (!db || !businessId) return null
     return query(collection(db, "invoices"), where("businessId", "==", businessId))
@@ -87,8 +110,12 @@ export default function Dashboard() {
   const { data: invoices } = useCollection(invoicesQuery)
   const { data: expenses } = useCollection(expensesQuery)
 
-  const totalSales = useMemo(() => invoices?.reduce((acc, inv) => acc + (Number(inv.total) || 0), 0) || 0, [invoices])
-  const totalExpenses = useMemo(() => expenses?.reduce((acc, exp) => acc + (Number(exp.amount) || 0), 0) || 0, [expenses])
+  // Filtramos datos para mostrar solo lo acumulado en la Sesión Abierta actual
+  const currentSessionInvoices = useMemo(() => invoices?.filter(inv => (inv.timestamp || "") > sessionStartIso) || [], [invoices, sessionStartIso])
+  const currentSessionExpenses = useMemo(() => expenses?.filter(exp => (exp.timestamp || "") > sessionStartIso) || [], [expenses, sessionStartIso])
+
+  const totalSales = useMemo(() => currentSessionInvoices.reduce((acc, inv) => acc + (Number(inv.total) || 0), 0), [currentSessionInvoices])
+  const totalExpenses = useMemo(() => currentSessionExpenses.reduce((acc, exp) => acc + (Number(exp.amount) || 0), 0), [currentSessionExpenses])
 
   const notificationsQuery = useMemoFirebase(() => {
     if (!db || !businessId) return null
@@ -197,19 +224,19 @@ export default function Dashboard() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
             <Card className="shadow-lg border-slate-100 rounded-2xl p-4 bg-primary text-white relative overflow-hidden transition-all hover:shadow-xl">
               <CardHeader className="p-0 pb-1">
-                <CardTitle className="text-[8px] font-black text-white/60 uppercase tracking-widest">Ventas</CardTitle>
+                <CardTitle className="text-[8px] font-black text-white/60 uppercase tracking-widest">Ventas Sesión</CardTitle>
               </CardHeader>
               <CardContent className="p-0">
                 <div className="text-xl md:text-2xl font-black tracking-tighter">{formatCurrencyDetailed(totalSales)}</div>
                 <p className="text-[7px] mt-2 font-bold uppercase tracking-widest opacity-80 flex items-center gap-1">
-                  <TrendingUp className="h-2.5 w-2.5" /> Auditado
+                  <TrendingUp className="h-2.5 w-2.5" /> Sesión Abierta
                 </p>
               </CardContent>
             </Card>
 
             <Card className="shadow-lg border-slate-100 rounded-2xl p-4 bg-white transition-all hover:shadow-xl">
               <CardHeader className="p-0 pb-1">
-                <CardTitle className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Gastos</CardTitle>
+                <CardTitle className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Gastos Sesión</CardTitle>
               </CardHeader>
               <CardContent className="p-0">
                 <div className="text-xl md:text-2xl font-black text-destructive tracking-tighter">-{formatCurrencyDetailed(totalExpenses)}</div>
@@ -221,14 +248,14 @@ export default function Dashboard() {
 
             <Card className="shadow-lg border-slate-100 rounded-2xl p-4 bg-white transition-all hover:shadow-xl">
               <CardHeader className="p-0 pb-1">
-                <CardTitle className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Balance</CardTitle>
+                <CardTitle className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Balance Neto</CardTitle>
               </CardHeader>
               <CardContent className="p-0">
                 <div className={cn("text-xl md:text-2xl font-black tracking-tighter", totalSales - totalExpenses >= 0 ? "text-emerald-600" : "text-destructive")}>
                   {formatCurrencyDetailed(totalSales - totalExpenses)}
                 </div>
                 <p className="text-[7px] text-muted-foreground mt-2 font-bold uppercase tracking-widest flex items-center gap-1">
-                  <Target className="h-2.5 w-2.5 text-emerald-500" /> Neto Sede
+                  <Target className="h-2.5 w-2.5 text-emerald-500" /> Saldo Actual
                 </p>
               </CardContent>
             </Card>
@@ -245,7 +272,7 @@ export default function Dashboard() {
             </CardHeader>
             <CardContent className="h-[140px] md:h-[200px] w-full p-0 flex flex-col items-center justify-center border-2 border-dashed rounded-2xl bg-slate-50/50">
                <Activity className="h-6 w-6 text-slate-200 mb-3" />
-               <p className="text-[8px] font-black uppercase text-slate-300">Sin movimientos nuevos</p>
+               <p className="text-[8px] font-black uppercase text-slate-300">Esperando transacciones en nueva sesión</p>
             </CardContent>
           </Card>
         </div>

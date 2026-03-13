@@ -46,7 +46,7 @@ import {
   DialogFooter
 } from "@/components/ui/dialog"
 import { useFirestore, useMemoFirebase, useUser, useDoc, useCollection } from "@/firebase"
-import { collection, query, where, orderBy, doc } from "firebase/firestore"
+import { collection, query, where, orderBy, doc, limit } from "firebase/firestore"
 import { analyzeInventory } from "@/ai/flows/inventory-analyst-flow"
 import { cn, formatCurrencyDetailed } from "@/lib/utils"
 import * as XLSX from 'xlsx'
@@ -84,6 +84,28 @@ export default function ReportsPage() {
   const effectiveBusinessId = profile?.businessId || (isSuperUser ? 'matu' : null);
   const effectiveVenueName = isSupport ? 'GLOBAL HQ' : (profile?.assignedVenue || 'Sede Central');
 
+  // LÓGICA DE SESIÓN ABIERTA: Detectar el último Cierre Z para filtrar reportes
+  const fiscalReportsRef = useMemoFirebase(() => {
+    if (!db || !effectiveBusinessId) return null
+    return query(
+      collection(db, "fiscal_reports"), 
+      where("businessId", "==", effectiveBusinessId),
+      orderBy("timestamp", "desc"),
+      limit(5)
+    )
+  }, [db, effectiveBusinessId])
+
+  const { data: reports } = useCollection(fiscalReportsRef)
+
+  const sessionStartIso = useMemo(() => {
+    const lastZ = reports?.find(r => r.type === 'Z');
+    if (lastZ) return lastZ.timestamp;
+    
+    const d = new Date()
+    d.setHours(0, 0, 0, 0)
+    return d.toISOString()
+  }, [reports])
+
   const invoicesRef = useMemoFirebase(() => {
     if (!db || !effectiveBusinessId) return null
     return query(
@@ -103,33 +125,27 @@ export default function ReportsPage() {
   const { data: allInvoices } = useCollection(invoicesRef)
   const { data: allDeliveries } = useCollection(deliveriesRef)
 
-  const todayIso = useMemo(() => {
-    const d = new Date()
-    d.setHours(0, 0, 0, 0)
-    return d.toISOString()
-  }, [])
-
-  const todayInvoices = useMemo(() => {
+  const currentSessionInvoices = useMemo(() => {
     if (!allInvoices) return []
-    return allInvoices.filter(inv => (inv.timestamp || "") >= todayIso)
-  }, [allInvoices, todayIso])
+    return allInvoices.filter(inv => (inv.timestamp || "") > sessionStartIso)
+  }, [allInvoices, sessionStartIso])
 
-  const todayDeliveries = useMemo(() => {
+  const currentSessionDeliveries = useMemo(() => {
     if (!allDeliveries) return []
-    return allDeliveries.filter(d => (d.createdAt || "") >= todayIso && d.status !== 'Anulado')
-  }, [allDeliveries, todayIso])
+    return allDeliveries.filter(d => (d.createdAt || "") > sessionStartIso && d.status !== 'Anulado')
+  }, [allDeliveries, sessionStartIso])
 
   const stats = useMemo(() => {
-    const posTotal = todayInvoices.reduce((acc, inv) => acc + (Number(inv.total) || 0), 0)
-    const deliveryTotal = todayDeliveries.reduce((acc, d) => acc + (Number(d.total) || 0), 0)
+    const posTotal = currentSessionInvoices.reduce((acc, inv) => acc + (Number(inv.total) || 0), 0)
+    const deliveryTotal = currentSessionDeliveries.reduce((acc, d) => acc + (Number(d.total) || 0), 0)
     return {
       posTotal,
-      posCount: todayInvoices.length,
+      posCount: currentSessionInvoices.length,
       deliveryTotal,
-      deliveryCount: todayDeliveries.length,
+      deliveryCount: currentSessionDeliveries.length,
       grandTotal: posTotal + deliveryTotal
     }
-  }, [todayInvoices, todayDeliveries])
+  }, [currentSessionInvoices, currentSessionDeliveries])
 
   const printInventoryChecklist = () => {
     const windowPrint = window.open('', '', 'width=600,height=600');
@@ -248,12 +264,12 @@ export default function ReportsPage() {
         <Card className="bg-slate-900 text-white border-none shadow-2xl rounded-[2.5rem] p-2 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-32 h-32 bg-secondary/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2" />
           <CardHeader className="pb-2">
-            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Revenue Consolidado Hoy</CardTitle>
+            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Revenue Sesión Abierta</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-4xl font-black text-secondary tracking-tighter">{formatCurrencyDetailed(stats.grandTotal)}</div>
             <p className="text-[9px] mt-4 font-black uppercase text-emerald-400 tracking-widest flex items-center gap-2">
-              <TrendingUp className="h-3 w-3" /> POS + Domicilios Sincronizados
+              <TrendingUp className="h-3 w-3" /> Desde último Cierre Z
             </p>
           </CardContent>
         </Card>
@@ -304,7 +320,7 @@ export default function ReportsPage() {
                     </div>
                     <div>
                       <p className="text-xs font-black text-slate-900 uppercase">Checklist de Auditoría Física</p>
-                      <p className="text-[9px] text-slate-400 font-bold uppercase">Consolidado Hoy: {format(new Date(), 'dd/MM/yyyy')}</p>
+                      <p className="text-[9px] text-slate-400 font-bold uppercase">Consolidado Sesión: {format(new Date(), 'dd/MM/yyyy')}</p>
                     </div>
                   </div>
                   <Button className="bg-primary hover:bg-primary/90 h-10 rounded-xl font-black text-[9px] uppercase tracking-widest px-6" onClick={printInventoryChecklist}>
