@@ -25,7 +25,8 @@ import {
   ShoppingBag,
   ListOrdered,
   Hash,
-  Wallet
+  Wallet,
+  Info
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { 
