@@ -23,7 +23,8 @@ import {
   AlertTriangle,
   Truck,
   ShoppingBag,
-  ListOrdered
+  ListOrdered,
+  Hash
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { 
@@ -185,7 +186,7 @@ export default function FiscalControlPage() {
           <body>
             <div class="header">
               <div style="font-weight: black; font-size: 16px;">AURORA OS</div>
-              <div style="font-size: 11px; margin-top: 2px; font-weight: bold;">REPORTE DE CIERRE ${report.type}</div>
+              <div style="font-size: 11px; margin-top: 2px; font-weight: bold;">REPORTE ${report.type} SERIAL: ${report.reportNumber}</div>
               <div style="font-size: 9px; text-transform: uppercase;">${effectiveVenueName}</div>
               <div style="font-size: 9px;">FECHA: ${format(new Date(report.timestamp), 'dd/MM/yyyy HH:mm')}</div>
             </div>
@@ -219,7 +220,7 @@ export default function FiscalControlPage() {
             </div>
 
             <div class="grand-total">
-              <div style="font-size: 10px; font-weight: bold;">TOTAL BRUTO CONSOLIDADO</div>
+              <div style="font-size: 10px; font-weight: bold;">TOTAL BRUTO HOY</div>
               <div style="font-size: 22px; font-weight: black;">$${report.totalGross.toLocaleString()}</div>
             </div>
 
@@ -227,7 +228,7 @@ export default function FiscalControlPage() {
             <div class="signature">FIRMA ADMINISTRACIÓN / AUDITOR</div>
 
             <div class="footer">
-              PROTOCOLO CERO SHIELD V4.5<br>
+              REPORTE SERIALIZADO V4.5<br>
               Umbral Cero - Soberanía Tecnológica
             </div>
           </body>
@@ -325,9 +326,11 @@ export default function FiscalControlPage() {
     const totalGross = stats.totalCombined
     const totalTax = totalGross * 0.15
     const totalNet = totalGross - totalTax
+    const nextSerial = (reports?.length || 0) + 1
 
     const reportData = {
       type,
+      reportNumber: nextSerial,
       timestamp: new Date().toISOString(),
       totalGross,
       totalTax,
@@ -357,7 +360,7 @@ export default function FiscalControlPage() {
     }
     
     toast({
-      title: `Auditoría ${type} Iniciada`,
+      title: `Auditoría ${type} #${nextSerial} Iniciada`,
       description: "Ventas de POS y Domicilios consolidadas.",
     })
     setGenerating(null)
@@ -400,7 +403,7 @@ export default function FiscalControlPage() {
 
     toast({
       title: "Reporte Guardado",
-      description: `El Cierre ${reportPreview.type} ha sido registrado e impreso.`,
+      description: `El Cierre ${reportPreview.type} #${reportPreview.reportNumber} ha sido registrado e impreso.`,
     })
     setIsPreviewOpen(false)
     if (reportPreview.type === 'Z') {
@@ -515,7 +518,7 @@ export default function FiscalControlPage() {
             <FileText className="h-8 w-8 text-primary" />
             Control Fiscal • {effectiveVenueName}
           </h1>
-          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Gestión de cierres diarios y auditoría multi-canal (POS + Domicilios).</p>
+          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Gestión de cierres serializados y auditoría multi-canal.</p>
         </div>
         <div className="flex gap-3 flex-wrap">
           <Button 
@@ -597,16 +600,16 @@ export default function FiscalControlPage() {
         <CardHeader className="bg-slate-50/50 border-b border-slate-100 py-8 px-10">
           <CardTitle className="text-lg flex items-center gap-3 font-black uppercase tracking-tighter text-slate-900">
             <History className="h-5 w-5 text-primary" />
-            Historial de Auditorías (X/Z)
+            Historial de Auditorías Serializadas
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           <Table>
             <TableHeader className="bg-slate-50/30">
               <TableRow className="border-b border-slate-100">
-                <TableHead className="font-black text-[10px] uppercase tracking-widest py-6 px-10">Tipo</TableHead>
+                <TableHead className="font-black text-[10px] uppercase tracking-widest py-6 px-10">Serial / Tipo</TableHead>
                 <TableHead className="font-black text-[10px] uppercase tracking-widest">Fecha y Hora</TableHead>
-                <TableHead className="text-right font-black text-[10px] uppercase tracking-widest">POS / Dom.</TableHead>
+                <TableHead className="text-right font-black text-[10px] uppercase tracking-widest">Canales</TableHead>
                 <TableHead className="text-right font-black text-[10px] uppercase tracking-widest">Discrepancia</TableHead>
                 <TableHead className="text-right font-black text-[10px] uppercase tracking-widest px-10">Total Bruto</TableHead>
               </TableRow>
@@ -620,17 +623,23 @@ export default function FiscalControlPage() {
                 reports.map((report) => (
                   <TableRow key={report.id} className="hover:bg-slate-50/50 border-b border-slate-50">
                     <TableCell className="px-10 py-6">
-                      <Badge className={cn("font-black uppercase text-[9px] rounded-full px-4 border-none", 
-                        report.type === 'Z' ? "bg-primary text-white" : "bg-secondary text-white"
-                      )}>
-                        REPORTE {report.type}
-                      </Badge>
+                      <div className="flex items-center gap-3">
+                        <span className="font-black text-slate-400 text-[10px]">#{report.reportNumber || '---'}</span>
+                        <Badge className={cn("font-black uppercase text-[9px] rounded-full px-4 border-none", 
+                          report.type === 'Z' ? "bg-primary text-white" : "bg-secondary text-white"
+                        )}>
+                          {report.type}
+                        </Badge>
+                      </div>
                     </TableCell>
                     <TableCell className="text-[10px] font-black text-slate-500 uppercase">
                       {format(new Date(report.timestamp), "PPpp", { locale: dateLocale })}
                     </TableCell>
-                    <TableCell className="text-right font-mono font-black text-slate-700">
-                      {report.posCount || 0} / {report.deliveryCount || 0}
+                    <TableCell className="text-right">
+                      <div className="flex flex-col items-end gap-0.5">
+                        <span className="text-[9px] font-black text-slate-400">POS: {report.posCount || 0}</span>
+                        <span className="text-[9px] font-black text-slate-400">DOM: {report.deliveryCount || 0}</span>
+                      </div>
                     </TableCell>
                     <TableCell className="text-right">
                       {report.type === 'Z' ? (
@@ -656,7 +665,7 @@ export default function FiscalControlPage() {
             </div>
             <DialogTitle className="text-2xl font-black uppercase tracking-tighter">Conteo de Caja (Z)</DialogTitle>
             <DialogDescription className="text-xs font-bold text-slate-400 italic">
-              Ingresa el monto real de efectivo físico que hay en el cajón para detectar descuadres.
+              Ingresa el monto real de efectivo físico. Reporte Serial: #{reportPreview?.reportNumber}.
             </DialogDescription>
           </DialogHeader>
           <div className="py-8 space-y-4">
@@ -695,10 +704,10 @@ export default function FiscalControlPage() {
           <DialogHeader className="p-8 bg-slate-900 text-white border-b border-white/5">
             <DialogTitle className="flex items-center gap-3 text-2xl font-black uppercase tracking-tighter">
               <Printer className="h-6 w-6 text-primary" />
-              Recibo de Auditoría
+              Recibo de Auditoría #{reportPreview?.reportNumber}
             </DialogTitle>
             <DialogDescription className="text-slate-400 font-bold italic">
-              Consolidación de montos para el cierre {reportPreview?.type}.
+              Consolidación serializada para el cierre {reportPreview?.type}.
             </DialogDescription>
           </DialogHeader>
           
@@ -707,9 +716,13 @@ export default function FiscalControlPage() {
               <div className="bg-slate-50 p-8 rounded-3xl border border-slate-100 font-mono text-[11px] space-y-4 shadow-inner">
                 <div className="text-center border-b border-slate-200 border-dashed pb-6 mb-6">
                   <p className="font-black uppercase tracking-[0.3em] text-slate-900">AURORA OPERATING SYSTEM</p>
-                  <p className="text-[9px] opacity-60 uppercase mt-1">{effectiveVenueName} • Cierre V4.0</p>
+                  <p className="text-[9px] opacity-60 uppercase mt-1">{effectiveVenueName} • Cierre V4.5</p>
                 </div>
                 
+                <div className="flex justify-between font-black">
+                  <span>SERIAL DEL REPORTE:</span>
+                  <span className="text-primary">[{reportPreview?.reportNumber}]</span>
+                </div>
                 <div className="flex justify-between font-black">
                   <span>TIPO DE CIERRE:</span>
                   <span className="text-primary">[{reportPreview?.type}]</span>
@@ -779,7 +792,7 @@ export default function FiscalControlPage() {
                 </div>
 
                 <div className="text-center pt-8 opacity-30 text-[9px] font-black uppercase tracking-widest">
-                  <p>--- FIN DE AUDITORÍA ---</p>
+                  <p>--- FIN DE AUDITORÍA SERIALIZADA ---</p>
                 </div>
               </div>
 
@@ -787,7 +800,7 @@ export default function FiscalControlPage() {
                 <div className="p-5 bg-destructive/5 border border-destructive/10 rounded-2xl flex items-start gap-4">
                   <AlertTriangle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
                   <p className="text-[10px] text-destructive font-black leading-relaxed uppercase">
-                    Alerta: Se ha detectado un descuadre de {formatCurrencyDetailed(reportPreview?.discrepancy)}. Cero AI registrará este incidente para auditoría administrativa.
+                    Alerta Serial #{reportPreview?.reportNumber}: Se ha detectado un descuadre de {formatCurrencyDetailed(reportPreview?.discrepancy)}. Cero AI registrará este incidente para auditoría administrativa.
                   </p>
                 </div>
               )}
@@ -797,7 +810,7 @@ export default function FiscalControlPage() {
           <DialogFooter className="p-8 bg-slate-50 border-t flex gap-4">
             <Button variant="ghost" onClick={() => setIsPreviewOpen(false)} className="font-black text-[10px] uppercase tracking-widest flex-1 h-14">Cancelar</Button>
             <Button className="bg-primary hover:bg-primary/90 font-black text-[10px] uppercase tracking-widest flex-1 h-14 rounded-2xl shadow-xl shadow-primary/20" onClick={finalizeReport}>
-              <CheckCircle2 className="mr-3 h-5 w-5" /> Confirmar Cierre
+              <CheckCircle2 className="mr-3 h-5 w-5" /> Confirmar Cierre #{reportPreview?.reportNumber}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -811,14 +824,14 @@ export default function FiscalControlPage() {
             </div>
             <div className="space-y-2">
               <DialogTitle className="text-2xl font-black uppercase tracking-tighter text-slate-900">Jornada Cerrada</DialogTitle>
-              <DialogDescription className="text-xs font-bold text-slate-400 italic">Cero AI ha consolidado las ventas del POS y Domicilios.</DialogDescription>
+              <DialogDescription className="text-xs font-bold text-slate-400 italic">Reporte Z #{reportPreview?.reportNumber} consolidado e impreso.</DialogDescription>
             </div>
             
             <div className="bg-slate-900 p-6 rounded-3xl text-white space-y-4 shadow-2xl relative overflow-hidden">
               <div className="absolute top-0 right-0 w-24 h-24 bg-primary/10 rounded-full blur-2xl" />
               <div className="flex items-center gap-3"><BrainCircuit className="h-5 w-5 text-primary" /><span className="text-[9px] font-black uppercase tracking-widest text-primary">Protocolo de Salida</span></div>
               <p className="text-[11px] font-black italic text-slate-300 text-left leading-relaxed">
-                "He organizado el reporte de consumos diarios separando ventas de Salón y Domicilios. Por favor, imprime la checklist para la auditoría física del almacén."
+                "He organizado el reporte #{reportPreview?.reportNumber} separando ventas de Salón y Domicilios. Por favor, imprime la checklist para la auditoría física del almacén."
               </p>
             </div>
 
