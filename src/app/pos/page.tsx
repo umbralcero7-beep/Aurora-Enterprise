@@ -107,7 +107,7 @@ export default function POSPage() {
   const { data: profile } = useDoc(userProfileRef);
   
   const emailLower = user?.email?.toLowerCase();
-  const isSuperUser = emailLower === 'umbralcero7@gmail.com';
+  const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
   
   const effectiveBusinessId = profile?.businessId || (isSuperUser ? 'matu' : null);
   const effectiveVenueName = profile?.assignedVenue || 'Sede Central';
@@ -169,7 +169,10 @@ export default function POSPage() {
   }
 
   const handleFinalizeInvoice = async () => {
-    if (!db || !effectiveBusinessId) return
+    if (!db || !effectiveBusinessId) {
+      toast({ variant: "destructive", title: "Error de Configuración", description: "No se detectó el ID de negocio. Verifica tu perfil." })
+      return
+    }
     
     const isDirect = directCart.length > 0
     const cartToProcess = isDirect ? directCart : (selectedOrder?.items || [])

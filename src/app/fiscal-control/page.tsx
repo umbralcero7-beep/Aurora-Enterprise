@@ -91,25 +91,20 @@ export default function FiscalControlPage() {
   const effectiveBusinessId = profile?.businessId || (isSuperUser ? 'matu' : null);
   const effectiveVenueName = profile?.assignedVenue || 'Sede Central';
 
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  
-  const todayInvoicesRef = useMemoFirebase(() => {
+  // Usamos un filtro de cliente para la fecha para evitar errores de índice compuesto y latencia offline
+  const invoicesRef = useMemoFirebase(() => {
     if (!db || !effectiveBusinessId) return null
     return query(
       collection(db, "invoices"),
-      where("businessId", "==", effectiveBusinessId),
-      where("timestamp", ">=", today.toISOString())
+      where("businessId", "==", effectiveBusinessId)
     )
   }, [db, effectiveBusinessId])
 
-  const todayDeliveriesRef = useMemoFirebase(() => {
+  const deliveriesRef = useMemoFirebase(() => {
     if (!db || !effectiveBusinessId) return null
     return query(
       collection(db, "deliveries"),
-      where("venueId", "==", effectiveBusinessId),
-      where("createdAt", ">=", today.toISOString()),
-      where("status", "!=", "Anulado")
+      where("venueId", "==", effectiveBusinessId)
     )
   }, [db, effectiveBusinessId])
 
@@ -122,9 +117,25 @@ export default function FiscalControlPage() {
     )
   }, [db, effectiveBusinessId])
 
-  const { data: todayInvoices, isLoading: invoicesLoading } = useCollection(todayInvoicesRef)
-  const { data: todayDeliveries, isLoading: deliveriesLoading } = useCollection(todayDeliveriesRef)
+  const { data: allInvoices, isLoading: invoicesLoading } = useCollection(invoicesRef)
+  const { data: allDeliveries, isLoading: deliveriesLoading } = useCollection(deliveriesRef)
   const { data: reports, isLoading: reportsLoading } = useCollection(fiscalReportsRef)
+
+  const todayIso = useMemo(() => {
+    const d = new Date()
+    d.setHours(0, 0, 0, 0)
+    return d.toISOString()
+  }, [])
+
+  const todayInvoices = useMemo(() => {
+    if (!allInvoices) return []
+    return allInvoices.filter(inv => (inv.timestamp || "") >= todayIso)
+  }, [allInvoices, todayIso])
+
+  const todayDeliveries = useMemo(() => {
+    if (!allDeliveries) return []
+    return allDeliveries.filter(d => (d.createdAt || "") >= todayIso && d.status !== 'Anulado')
+  }, [allDeliveries, todayIso])
 
   const dateLocale = language === 'es' ? es : enUS
 
@@ -198,7 +209,6 @@ export default function FiscalControlPage() {
   }
 
   const printDetailedSales = () => {
-    // Agregación de ítems por canal
     const posItems: Record<string, { qty: number, price: number }> = {}
     const deliveryItems: Record<string, { qty: number, price: number }> = {}
 
@@ -318,7 +328,6 @@ export default function FiscalControlPage() {
     const reportRef = doc(collection(db, "fiscal_reports"))
     const finalData = { ...reportPreview, id: reportRef.id }
 
-    // Escritura proactiva para IndexedDB
     setDoc(reportRef, finalData)
       .catch(async (err) => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({

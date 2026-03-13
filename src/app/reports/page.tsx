@@ -59,7 +59,6 @@ export default function ReportsPage() {
   const { toast } = useToast()
   
   const [mounted, setMounted] = useState(false)
-  const [isAuditOpen, setIsAuditOpen] = useState(false)
   
   useEffect(() => {
     setMounted(true)
@@ -85,15 +84,11 @@ export default function ReportsPage() {
   const effectiveBusinessId = profile?.businessId || (isSuperUser ? 'matu' : null);
   const effectiveVenueName = isSupport ? 'GLOBAL HQ' : (profile?.assignedVenue || 'Sede Central');
 
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-
   const invoicesRef = useMemoFirebase(() => {
     if (!db || !effectiveBusinessId) return null
     return query(
       collection(db, "invoices"), 
-      where("businessId", "==", effectiveBusinessId),
-      where("timestamp", ">=", today.toISOString())
+      where("businessId", "==", effectiveBusinessId)
     )
   }, [db, effectiveBusinessId])
 
@@ -101,23 +96,37 @@ export default function ReportsPage() {
     if (!db || !effectiveBusinessId) return null
     return query(
       collection(db, "deliveries"), 
-      where("venueId", "==", effectiveBusinessId),
-      where("createdAt", ">=", today.toISOString()),
-      where("status", "!=", "Anulado")
+      where("venueId", "==", effectiveBusinessId)
     )
   }, [db, effectiveBusinessId])
 
-  const { data: todayInvoices } = useCollection(invoicesRef)
-  const { data: todayDeliveries } = useCollection(deliveriesRef)
+  const { data: allInvoices } = useCollection(invoicesRef)
+  const { data: allDeliveries } = useCollection(deliveriesRef)
+
+  const todayIso = useMemo(() => {
+    const d = new Date()
+    d.setHours(0, 0, 0, 0)
+    return d.toISOString()
+  }, [])
+
+  const todayInvoices = useMemo(() => {
+    if (!allInvoices) return []
+    return allInvoices.filter(inv => (inv.timestamp || "") >= todayIso)
+  }, [allInvoices, todayIso])
+
+  const todayDeliveries = useMemo(() => {
+    if (!allDeliveries) return []
+    return allDeliveries.filter(d => (d.createdAt || "") >= todayIso && d.status !== 'Anulado')
+  }, [allDeliveries, todayIso])
 
   const stats = useMemo(() => {
-    const posTotal = todayInvoices?.reduce((acc, inv) => acc + (Number(inv.total) || 0), 0) || 0
-    const deliveryTotal = todayDeliveries?.reduce((acc, d) => acc + (Number(d.total) || 0), 0) || 0
+    const posTotal = todayInvoices.reduce((acc, inv) => acc + (Number(inv.total) || 0), 0)
+    const deliveryTotal = todayDeliveries.reduce((acc, d) => acc + (Number(d.total) || 0), 0)
     return {
       posTotal,
-      posCount: todayInvoices?.length || 0,
+      posCount: todayInvoices.length,
       deliveryTotal,
-      deliveryCount: todayDeliveries?.length || 0,
+      deliveryCount: todayDeliveries.length,
       grandTotal: posTotal + deliveryTotal
     }
   }, [todayInvoices, todayDeliveries])
@@ -223,7 +232,7 @@ export default function ReportsPage() {
             <Globe className="h-8 w-8 text-secondary" />
             Consolidación Global OneWorld
           </h1>
-          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic italic">Inteligencia de Negocios Multi-Canal • {effectiveVenueName}</p>
+          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Inteligencia de Negocios Multi-Canal • {effectiveVenueName}</p>
         </div>
         <div className="flex gap-3">
           <Button variant="outline" className="rounded-xl h-12 border-slate-200 font-black text-[9px] uppercase tracking-widest" onClick={printInventoryChecklist}>
