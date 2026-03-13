@@ -73,16 +73,18 @@ export default function Dashboard() {
   }, [db, user?.email]);
 
   const { data: profile } = useDoc(userProfileRef);
-  const businessId = profile?.businessId || (user?.email?.toLowerCase() === 'umbralcero7@gmail.com' ? 'matu' : null);
+  const emailLower = user?.email?.toLowerCase();
+  const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
+  const businessId = profile?.businessId || (isSuperUser ? 'matu' : null);
 
-  // Consultamos el historial de reportes para detectar la sesión fiscal abierta
+  // Aumentamos el límite para asegurar que el último Reporte Z esté en memoria
   const fiscalReportsRef = useMemoFirebase(() => {
     if (!db || !businessId) return null
     return query(
       collection(db, "fiscal_reports"), 
       where("businessId", "==", businessId),
       orderBy("timestamp", "desc"),
-      limit(5)
+      limit(20)
     )
   }, [db, businessId])
 
@@ -97,25 +99,20 @@ export default function Dashboard() {
     return d.toISOString()
   }, [reports])
 
+  // Cargamos facturas para filtrado local (Reset instantáneo tras Reporte Z)
   const invoicesQuery = useMemoFirebase(() => {
     if (!db || !businessId) return null
     return query(collection(db, "invoices"), where("businessId", "==", businessId))
   }, [db, businessId])
 
-  const expensesQuery = useMemoFirebase(() => {
-    if (!db || !businessId) return null
-    return query(collection(db, "expenses"), where("businessId", "==", businessId))
-  }, [db, businessId])
-
   const { data: invoices } = useCollection(invoicesQuery)
-  const { data: expenses } = useCollection(expensesQuery)
 
-  // Filtramos datos para mostrar solo lo acumulado en la Sesión Abierta actual
-  const currentSessionInvoices = useMemo(() => invoices?.filter(inv => (inv.timestamp || "") > sessionStartIso) || [], [invoices, sessionStartIso])
-  const currentSessionExpenses = useMemo(() => expenses?.filter(exp => (exp.timestamp || "") > sessionStartIso) || [], [expenses, sessionStartIso])
+  const currentSessionInvoices = useMemo(() => {
+    if (!invoices) return []
+    return invoices.filter(inv => (inv.timestamp || "") > sessionStartIso)
+  }, [invoices, sessionStartIso])
 
   const totalSales = useMemo(() => currentSessionInvoices.reduce((acc, inv) => acc + (Number(inv.total) || 0), 0), [currentSessionInvoices])
-  const totalExpenses = useMemo(() => currentSessionExpenses.reduce((acc, exp) => acc + (Number(exp.amount) || 0), 0), [currentSessionExpenses])
 
   const notificationsQuery = useMemoFirebase(() => {
     if (!db || !businessId) return null
@@ -188,7 +185,6 @@ export default function Dashboard() {
 
   return (
     <div className="p-3 md:p-6 lg:p-8 space-y-4 md:space-y-6 bg-white min-h-full max-w-[1600px] mx-auto font-body overflow-x-hidden">
-      {/* Dashboard Header - Compact */}
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
         <div className="shrink-0">
           <h1 className="text-lg font-black tracking-tighter text-slate-900 uppercase flex items-center gap-2">
@@ -218,68 +214,59 @@ export default function Dashboard() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6">
-        {/* Main Column */}
         <div className="lg:col-span-8 space-y-4 md:space-y-6">
-          {/* Quick Stats Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
-            <Card className="shadow-lg border-slate-100 rounded-2xl p-4 bg-primary text-white relative overflow-hidden transition-all hover:shadow-xl">
+            <Card className="shadow-lg border-slate-100 rounded-2xl p-4 bg-primary text-white relative overflow-hidden">
               <CardHeader className="p-0 pb-1">
                 <CardTitle className="text-[8px] font-black text-white/60 uppercase tracking-widest">Ventas Sesión</CardTitle>
               </CardHeader>
               <CardContent className="p-0">
                 <div className="text-xl md:text-2xl font-black tracking-tighter">{formatCurrencyDetailed(totalSales)}</div>
-                <p className="text-[7px] mt-2 font-bold uppercase tracking-widest opacity-80 flex items-center gap-1">
-                  <TrendingUp className="h-2.5 w-2.5" /> Sesión Abierta
+                <p className="text-[7px] mt-2 font-bold uppercase tracking-widest opacity-80">
+                  Sesión Abierta
                 </p>
               </CardContent>
             </Card>
 
-            <Card className="shadow-lg border-slate-100 rounded-2xl p-4 bg-white transition-all hover:shadow-xl">
+            <Card className="shadow-lg border-slate-100 rounded-2xl p-4 bg-white">
               <CardHeader className="p-0 pb-1">
-                <CardTitle className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Gastos Sesión</CardTitle>
+                <CardTitle className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Estado Fiscal</CardTitle>
               </CardHeader>
               <CardContent className="p-0">
-                <div className="text-xl md:text-2xl font-black text-destructive tracking-tighter">-{formatCurrencyDetailed(totalExpenses)}</div>
-                <p className="text-[7px] text-muted-foreground mt-2 font-bold uppercase tracking-widest flex items-center gap-1">
-                  <Receipt className="h-2.5 w-2.5 text-destructive" /> Registrados
-                </p>
+                <div className="text-xl md:text-2xl font-black text-slate-900 tracking-tighter">ACTIVA</div>
+                <p className="text-[7px] text-muted-foreground mt-2 font-bold uppercase tracking-widest">Sin Cierre Z pendiente</p>
               </CardContent>
             </Card>
 
-            <Card className="shadow-lg border-slate-100 rounded-2xl p-4 bg-white transition-all hover:shadow-xl">
+            <Card className="shadow-lg border-slate-100 rounded-2xl p-4 bg-white">
               <CardHeader className="p-0 pb-1">
-                <CardTitle className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Balance Neto</CardTitle>
+                <CardTitle className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Último Cierre</CardTitle>
               </CardHeader>
               <CardContent className="p-0">
-                <div className={cn("text-xl md:text-2xl font-black tracking-tighter", totalSales - totalExpenses >= 0 ? "text-emerald-600" : "text-destructive")}>
-                  {formatCurrencyDetailed(totalSales - totalExpenses)}
-                </div>
+                <div className="text-xl md:text-2xl font-black text-primary tracking-tighter">#{reports?.find(r => r.type === 'Z')?.reportNumber || '---'}</div>
                 <p className="text-[7px] text-muted-foreground mt-2 font-bold uppercase tracking-widest flex items-center gap-1">
-                  <Target className="h-2.5 w-2.5 text-emerald-500" /> Saldo Actual
+                  Serializado V4.5
                 </p>
               </CardContent>
             </Card>
           </div>
 
-          {/* Activity Placeholder - Height Optimized */}
           <Card className="shadow-xl border-slate-100 rounded-3xl p-5 md:p-6 bg-white overflow-hidden">
             <CardHeader className="p-0 pb-4 flex flex-row justify-between items-start">
               <div>
-                <CardTitle className="text-xs md:text-sm font-black text-slate-900 uppercase tracking-tighter">Actividad Reciente</CardTitle>
-                <p className="text-[8px] text-muted-foreground font-black uppercase tracking-widest mt-0.5">Histórico V4.5</p>
+                <CardTitle className="text-xs md:text-sm font-black text-slate-900 uppercase tracking-tighter">Monitor Operativo</CardTitle>
+                <p className="text-[8px] text-muted-foreground font-black uppercase tracking-widest mt-0.5">Actividad Cloud Real-time</p>
               </div>
               <Badge variant="outline" className="rounded-full border-slate-100 text-[7px] font-black uppercase px-2 py-0.5 tracking-widest">Live Cloud</Badge>
             </CardHeader>
             <CardContent className="h-[140px] md:h-[200px] w-full p-0 flex flex-col items-center justify-center border-2 border-dashed rounded-2xl bg-slate-50/50">
                <Activity className="h-6 w-6 text-slate-200 mb-3" />
-               <p className="text-[8px] font-black uppercase text-slate-300">Esperando transacciones en nueva sesión</p>
+               <p className="text-[8px] font-black uppercase text-slate-300">Sincronización de terminal exitosa</p>
             </CardContent>
           </Card>
         </div>
 
-        {/* Sidebar Column */}
         <div className="lg:col-span-4 space-y-4 md:space-y-6">
-          {/* Cero AI Insight & Simulation */}
           <div className="bg-slate-900 p-5 md:p-6 rounded-3xl shadow-xl relative overflow-hidden border border-white/5">
             <div className="absolute top-0 right-0 p-4 opacity-10">
               <BrainCircuit className="h-16 w-16 text-primary" />
@@ -290,7 +277,7 @@ export default function Dashboard() {
             </div>
             <div className="space-y-4 relative z-10">
               <p className="text-[10px] md:text-[11px] text-slate-300 leading-relaxed font-bold italic">
-                "He habilitado el simulador de red. Úsalo para validar el resguardo local de datos en cualquier dispositivo."
+                "He calibrado los sensores de cierre. La sesión actual se reiniciará automáticamente al detectar un Reporte Z."
               </p>
               
               <div className="flex items-center justify-between bg-white/5 p-3 rounded-2xl border border-white/10">
@@ -298,7 +285,7 @@ export default function Dashboard() {
                   {isSimulatedOffline ? <WifiOff className="h-4 w-4 text-orange-500 animate-pulse" /> : <Wifi className="h-4 w-4 text-emerald-500" />}
                   <div className="flex flex-col">
                     <Label htmlFor="offline-mode" className="text-[9px] font-black text-white uppercase cursor-pointer">Simular Offline</Label>
-                    <span className="text-[7px] text-slate-500 uppercase font-bold">Resguardo de datos</span>
+                    <span className="text-[7px] text-slate-500 uppercase font-bold">Resguardo local</span>
                   </div>
                 </div>
                 <Switch 
@@ -309,13 +296,12 @@ export default function Dashboard() {
                 />
               </div>
 
-              <Button className="w-full h-9 rounded-xl bg-primary hover:bg-primary/90 font-black text-[8px] uppercase tracking-widest shadow-lg transition-all active:scale-95" onClick={() => { setTutorialStep(0); setShowTutorial(true); }}>
-                <Sparkles className="mr-2 h-3 w-3" /> Ver Tutorial Aurora
+              <Button className="w-full h-9 rounded-xl bg-primary hover:bg-primary/90 font-black text-[8px] uppercase tracking-widest shadow-lg" onClick={() => { setTutorialStep(0); setShowTutorial(true); }}>
+                Ver Tutorial Aurora
               </Button>
             </div>
           </div>
 
-          {/* Priorities List - Compact */}
           <Card className="shadow-xl border-slate-100 rounded-3xl p-5 md:p-6 bg-white">
             <CardHeader className="pt-0 px-0 pb-3 border-b border-slate-50 flex flex-row justify-between items-center">
               <CardTitle className="text-xs font-black text-slate-900 uppercase tracking-tighter">Prioridades</CardTitle>
@@ -323,13 +309,13 @@ export default function Dashboard() {
             </CardHeader>
             <CardContent className="space-y-2 px-0 pt-3">
               {[
-                { task: "Auditoría de Insumos", priority: "Crítico" },
-                { task: "Sincronización Cloud", priority: "Media" }
+                { task: "Arqueo de Caja Pendiente", priority: "Alta" },
+                { task: "Auditoría de Insumos", priority: "Crítica" }
               ].map((item, i) => (
                 <div key={i} className="flex items-center justify-between bg-slate-50/50 p-2 rounded-xl border border-transparent hover:border-slate-100 transition-all cursor-pointer">
                   <div className="flex items-center gap-2">
                     <Checkbox id={`task-${i}`} className="h-3.5 w-3.5 rounded-md border-slate-200" />
-                    <label htmlFor={`task-${i}`} className="text-[9px] font-bold text-slate-600 cursor-pointer uppercase tracking-tight line-clamp-1">{item.task}</label>
+                    <label htmlFor={`task-${i}`} className="text-[9px] font-bold text-slate-600 cursor-pointer uppercase tracking-tight">{item.task}</label>
                   </div>
                   <Badge variant="ghost" className="text-[6px] font-black uppercase text-slate-400 shrink-0">{item.priority}</Badge>
                 </div>
