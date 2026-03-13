@@ -22,7 +22,8 @@ import {
   X,
   AlertTriangle,
   Truck,
-  ShoppingBag
+  ShoppingBag,
+  ListOrdered
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { 
@@ -196,6 +197,106 @@ export default function FiscalControlPage() {
     setGenerating(null)
   }
 
+  const printDetailedSales = () => {
+    // Agregación de ítems por canal
+    const posItems: Record<string, { qty: number, price: number }> = {}
+    const deliveryItems: Record<string, { qty: number, price: number }> = {}
+
+    todayInvoices?.forEach(inv => {
+      inv.items?.forEach((item: any) => {
+        const key = item.name || "Sin nombre"
+        if (!posItems[key]) posItems[key] = { qty: 0, price: item.price || 0 }
+        posItems[key].qty += (item.quantity || 1)
+      })
+    })
+
+    todayDeliveries?.forEach(del => {
+      del.items?.forEach((item: any) => {
+        const key = item.name || "Sin nombre"
+        if (!deliveryItems[key]) deliveryItems[key] = { qty: 0, price: item.price || 0 }
+        deliveryItems[key].qty += (item.quantity || 1)
+      })
+    })
+
+    const windowPrint = window.open('', '', 'width=600,height=800');
+    if (windowPrint) {
+      windowPrint.document.write(`
+        <html>
+          <head>
+            <title>Venta Detallada - Aurora OS</title>
+            <style>
+              body { font-family: 'Courier New', Courier, monospace; padding: 20px; font-size: 12px; line-height: 1.4; color: #000; width: 300px; margin: 0 auto; }
+              .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 15px; }
+              .section { margin-bottom: 20px; }
+              .section-title { font-weight: bold; border-bottom: 1px dashed #000; display: block; margin-bottom: 8px; padding-bottom: 4px; text-transform: uppercase; }
+              table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+              table td { padding: 3px 0; font-size: 11px; }
+              .total-row { font-weight: bold; border-top: 1px solid #000; padding-top: 5px; margin-top: 5px; }
+              .footer { text-align: center; margin-top: 30px; font-size: 9px; opacity: 0.7; border-top: 1px solid #eee; padding-top: 10px; }
+              .qty { font-weight: bold; padding-right: 8px; }
+            </style>
+          </head>
+          <body>
+            <div class="header">
+              <div style="font-weight: black; font-size: 16px;">AURORA OS</div>
+              <div style="font-size: 10px; margin-top: 2px;">VENTA DETALLADA POR CANAL</div>
+              <div style="font-size: 9px; text-transform: uppercase;">${effectiveVenueName}</div>
+              <div style="font-size: 9px;">FECHA: ${format(new Date(), 'dd/MM/yyyy HH:mm')}</div>
+            </div>
+
+            <div class="section">
+              <span class="section-title">Canal Domicilios (${stats.deliveryCount} Ordenes)</span>
+              ${Object.keys(deliveryItems).length === 0 ? '<p style="font-style:italic; font-size:10px;">Sin ventas registradas.</p>' : `
+                <table>
+                  ${Object.entries(deliveryItems).map(([name, data]) => `
+                    <tr>
+                      <td class="qty">${data.qty}x</td>
+                      <td>${name.toUpperCase()}</td>
+                      <td align="right">$${(data.qty * data.price).toLocaleString()}</td>
+                    </tr>
+                  `).join('')}
+                </table>
+                <div class="total-row" align="right">SUBTOTAL DOM: $${stats.deliveryTotal.toLocaleString()}</div>
+              `}
+            </div>
+
+            <div class="section">
+              <span class="section-title">Canal POS (${stats.posCount} Tickets)</span>
+              ${Object.keys(posItems).length === 0 ? '<p style="font-style:italic; font-size:10px;">Sin ventas registradas.</p>' : `
+                <table>
+                  ${Object.entries(posItems).map(([name, data]) => `
+                    <tr>
+                      <td class="qty">${data.qty}x</td>
+                      <td>${name.toUpperCase()}</td>
+                      <td align="right">$${(data.qty * data.price).toLocaleString()}</td>
+                    </tr>
+                  `).join('')}
+                </table>
+                <div class="total-row" align="right">SUBTOTAL POS: $${stats.posTotal.toLocaleString()}</div>
+              `}
+            </div>
+
+            <div style="border: 2px solid #000; padding: 10px; text-align: center; margin-top: 20px;">
+              <div style="font-size: 10px; font-weight: bold;">TOTAL CONSOLIDADO BRUTO</div>
+              <div style="font-size: 20px; font-weight: black;">$${stats.totalCombined.toLocaleString()}</div>
+            </div>
+
+            <div class="footer">
+              SISTEMA AUDITADO POR CERO AI<br>
+              Umbral Cero - Soberanía Tecnológica
+            </div>
+          </body>
+        </html>
+      `);
+      windowPrint.document.close();
+      windowPrint.focus();
+      setTimeout(() => {
+        windowPrint.print();
+        windowPrint.close();
+      }, 500);
+    }
+  }
+
   const handleConfirmCashCount = () => {
     const actualCash = Number(cashInDrawer) || 0
     const expectedCash = reportPreview.breakdown.cash
@@ -247,10 +348,10 @@ export default function FiscalControlPage() {
           </h1>
           <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Gestión de cierres diarios y auditoría multi-canal (POS + Domicilios).</p>
         </div>
-        <div className="flex gap-3">
+        <div className="flex gap-3 flex-wrap">
           <Button 
             variant="outline" 
-            className="rounded-xl h-12 border-primary text-primary hover:bg-primary/5 font-black text-[10px] uppercase tracking-widest px-8"
+            className="rounded-xl h-12 border-primary text-primary hover:bg-primary/5 font-black text-[9px] uppercase tracking-widest px-6"
             disabled={!!generating}
             onClick={() => generateReport('X')}
           >
@@ -258,7 +359,14 @@ export default function FiscalControlPage() {
             Auditoría Parcial (X)
           </Button>
           <Button 
-            className="bg-primary hover:bg-primary/90 rounded-xl h-12 font-black text-[10px] uppercase tracking-widest px-8 shadow-xl shadow-primary/20"
+            variant="outline"
+            className="rounded-xl h-12 border-slate-900 text-slate-900 hover:bg-slate-50 font-black text-[9px] uppercase tracking-widest px-6"
+            onClick={printDetailedSales}
+          >
+            <ListOrdered className="mr-2 h-4 w-4" /> Venta Detallada
+          </Button>
+          <Button 
+            className="bg-primary hover:bg-primary/90 rounded-xl h-12 font-black text-[9px] uppercase tracking-widest px-8 shadow-xl shadow-primary/20"
             disabled={!!generating}
             onClick={() => generateReport('Z')}
           >
