@@ -77,14 +77,14 @@ export default function Dashboard() {
   const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
   const businessId = profile?.businessId || (isSuperUser ? 'matu' : null);
 
-  // Aumentamos el límite para asegurar que el último Reporte Z esté en memoria
+  // Consulta de reportes extendida para asegurar detección de sesión
   const fiscalReportsRef = useMemoFirebase(() => {
     if (!db || !businessId) return null
     return query(
       collection(db, "fiscal_reports"), 
       where("businessId", "==", businessId),
       orderBy("timestamp", "desc"),
-      limit(20)
+      limit(50)
     )
   }, [db, businessId])
 
@@ -99,20 +99,34 @@ export default function Dashboard() {
     return d.toISOString()
   }, [reports])
 
-  // Cargamos facturas para filtrado local (Reset instantáneo tras Reporte Z)
   const invoicesQuery = useMemoFirebase(() => {
     if (!db || !businessId) return null
     return query(collection(db, "invoices"), where("businessId", "==", businessId))
   }, [db, businessId])
 
+  const deliveriesQuery = useMemoFirebase(() => {
+    if (!db || !businessId) return null
+    return query(collection(db, "deliveries"), where("venueId", "==", businessId))
+  }, [db, businessId])
+
   const { data: invoices } = useCollection(invoicesQuery)
+  const { data: deliveries } = useCollection(deliveriesQuery)
 
   const currentSessionInvoices = useMemo(() => {
     if (!invoices) return []
     return invoices.filter(inv => (inv.timestamp || "") > sessionStartIso)
   }, [invoices, sessionStartIso])
 
-  const totalSales = useMemo(() => currentSessionInvoices.reduce((acc, inv) => acc + (Number(inv.total) || 0), 0), [currentSessionInvoices])
+  const currentSessionDeliveries = useMemo(() => {
+    if (!deliveries) return []
+    return deliveries.filter(d => (d.createdAt || "") > sessionStartIso && d.status !== 'Anulado')
+  }, [deliveries, sessionStartIso])
+
+  const totalSales = useMemo(() => {
+    const posTotal = currentSessionInvoices.reduce((acc, inv) => acc + (Number(inv.total) || 0), 0)
+    const delTotal = currentSessionDeliveries.reduce((acc, d) => acc + (Number(d.total) || 0), 0)
+    return posTotal + delTotal
+  }, [currentSessionInvoices, currentSessionDeliveries])
 
   const notificationsQuery = useMemoFirebase(() => {
     if (!db || !businessId) return null
@@ -218,29 +232,37 @@ export default function Dashboard() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
             <Card className="shadow-lg border-slate-100 rounded-2xl p-4 bg-primary text-white relative overflow-hidden">
               <CardHeader className="p-0 pb-1">
-                <CardTitle className="text-[8px] font-black text-white/60 uppercase tracking-widest">Ventas Sesión</CardTitle>
+                <CardTitle className="text-[8px] font-black text-white/60 uppercase tracking-widest">Recaudo Sesión</CardTitle>
               </CardHeader>
               <CardContent className="p-0">
                 <div className="text-xl md:text-2xl font-black tracking-tighter">{formatCurrencyDetailed(totalSales)}</div>
                 <p className="text-[7px] mt-2 font-bold uppercase tracking-widest opacity-80">
-                  Sesión Abierta
+                  {totalSales > 0 ? "Flujo Activo" : "Sesión Iniciada"}
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card className={cn("shadow-lg border-slate-100 rounded-2xl p-4 transition-all", 
+              totalSales > 0 ? "bg-orange-50" : "bg-white"
+            )}>
+              <CardHeader className="p-0 pb-1">
+                <CardTitle className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Estado Fiscal</CardTitle>
+              </CardHeader>
+              <CardContent className="p-0">
+                <div className={cn("text-xl md:text-2xl font-black tracking-tighter", 
+                  totalSales > 0 ? "text-orange-600" : "text-emerald-600"
+                )}>
+                  {totalSales > 0 ? "VENTAS ACTIVAS" : "SESIÓN LIMPIA"}
+                </div>
+                <p className="text-[7px] text-muted-foreground mt-2 font-bold uppercase tracking-widest">
+                  {totalSales > 0 ? "Cierre Z pendiente" : "Listo para operar"}
                 </p>
               </CardContent>
             </Card>
 
             <Card className="shadow-lg border-slate-100 rounded-2xl p-4 bg-white">
               <CardHeader className="p-0 pb-1">
-                <CardTitle className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Estado Fiscal</CardTitle>
-              </CardHeader>
-              <CardContent className="p-0">
-                <div className="text-xl md:text-2xl font-black text-slate-900 tracking-tighter">ACTIVA</div>
-                <p className="text-[7px] text-muted-foreground mt-2 font-bold uppercase tracking-widest">Sin Cierre Z pendiente</p>
-              </CardContent>
-            </Card>
-
-            <Card className="shadow-lg border-slate-100 rounded-2xl p-4 bg-white">
-              <CardHeader className="p-0 pb-1">
-                <CardTitle className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Último Cierre</CardTitle>
+                <CardTitle className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Último Cierre Z</CardTitle>
               </CardHeader>
               <CardContent className="p-0">
                 <div className="text-xl md:text-2xl font-black text-primary tracking-tighter">#{reports?.find(r => r.type === 'Z')?.reportNumber || '---'}</div>

@@ -123,7 +123,7 @@ export default function FiscalControlPage() {
       collection(db, "fiscal_reports"), 
       where("businessId", "==", effectiveBusinessId),
       orderBy("timestamp", "desc"),
-      limit(50)
+      limit(100)
     )
   }, [db, effectiveBusinessId])
 
@@ -173,10 +173,11 @@ export default function FiscalControlPage() {
     const windowPrint = window.open('', '', 'width=600,height=800');
     if (windowPrint) {
       const formattedDate = format(new Date(report.timestamp), 'dd-MM-yyyy');
+      const docTitle = `Cierre_Fiscal_${report.type}_#${report.reportNumber}_${formattedDate}`;
       windowPrint.document.write(`
         <html>
           <head>
-            <title>Reporte_${report.type}_${report.reportNumber}_${formattedDate}</title>
+            <title>${docTitle}</title>
             <style>
               body { font-family: 'Courier New', Courier, monospace; padding: 20px; font-size: 12px; line-height: 1.4; color: #000; width: 300px; margin: 0 auto; }
               .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 15px; }
@@ -238,12 +239,19 @@ export default function FiscalControlPage() {
   }
 
   const generateReport = (type: 'X' | 'Z') => {
-    if (!db || !user || !effectiveBusinessId) return;
+    if (!db || !user || !effectiveBusinessId) {
+      toast({ variant: "destructive", title: "Atención", description: "Sincronizando identidad de sede... reintenta en 2 segundos." });
+      return;
+    }
     setGenerating(type)
     
+    // Calcular el siguiente número de serie buscando el máximo en el historial actual
+    const lastReportNumber = (reports || []).reduce((max, r) => Math.max(max, Number(r.reportNumber) || 0), 0);
+    const nextReportNumber = lastReportNumber + 1;
+
     const reportData = {
       type,
-      reportNumber: (reports?.length || 0) + 1,
+      reportNumber: nextReportNumber,
       timestamp: new Date().toISOString(),
       totalGross: stats.totalCombined,
       posCount: stats.posCount,
@@ -267,6 +275,8 @@ export default function FiscalControlPage() {
   }
 
   const finalizeZReport = () => {
+    if (!db || !reportPreview) return;
+    
     const cashValue = Number(cashPhysical) || 0
     const expectedCash = stats.cash - stats.expensesTotal - (Number(cashBase) || 0)
     const discrepancy = cashValue - expectedCash
@@ -282,10 +292,20 @@ export default function FiscalControlPage() {
     setDoc(doc(db, "fiscal_reports", finalReport.id), finalReport)
       .then(() => {
         printFiscalReport(finalReport);
-        setShowZDialog(false); setIsClosureSuccessOpen(true);
-        setCashBase("0"); setCashPhysical(""); setZStep(1);
+        setShowZDialog(false); 
+        setIsClosureSuccessOpen(true);
+        // Reinicio de estados locales para nueva sesión
+        setCashBase("0"); 
+        setCashPhysical(""); 
+        setZStep(1);
+        setReportPreview(null);
+        toast({ title: "Cierre Z Exitoso", description: `Nueva jornada fiscal #${finalReport.reportNumber + 1} iniciada.` });
       })
-      .catch(err => errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'fiscal_reports', operation: 'create', requestResourceData: finalReport })))
+      .catch(err => errorEmitter.emit('permission-error', new FirestorePermissionError({ 
+        path: 'fiscal_reports', 
+        operation: 'create', 
+        requestResourceData: finalReport 
+      })))
   }
 
   const dateLocale = language === 'es' ? es : enUS
@@ -318,7 +338,9 @@ export default function FiscalControlPage() {
           </CardHeader>
           <CardContent>
             <div className="text-5xl font-black text-primary tracking-tighter">{formatCurrencyDetailed(stats.totalCombined)}</div>
-            <p className="text-[9px] mt-4 font-black uppercase text-emerald-400 tracking-widest">Sincronización en Tiempo Real</p>
+            <p className="text-[9px] mt-4 font-black uppercase text-emerald-400 tracking-widest">
+              {stats.totalCombined > 0 ? "Sincronización en Tiempo Real" : "Sesión Iniciada (Sin Ventas)"}
+            </p>
           </CardContent>
         </Card>
 
@@ -480,7 +502,7 @@ export default function FiscalControlPage() {
       <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
         <DialogContent className="max-w-md p-0 overflow-hidden bg-white rounded-[2.5rem] shadow-2xl border-none">
           <div className="p-8 bg-slate-900 text-white flex justify-between items-center"><DialogTitle className="text-xl font-black uppercase">Reporte Parcial X</DialogTitle><button onClick={() => setIsPreviewOpen(false)}><X className="h-6 w-6 opacity-50" /></button></div>
-          <ScrollArea className="max-h-[60vh] p-10"><div className="bg-slate-50 p-8 rounded-3xl font-mono text-[11px] space-y-4"><div className="text-center border-b border-dashed pb-6 mb-6 font-black">AURORA OS</div><div className="flex justify-between"><span>SERIAL:</span><span className="font-black text-primary">#{(reports?.length || 0) + 1}</span></div><div className="flex justify-between"><span>TIPO:</span><span className="font-black">X (PARCIAL)</span></div><div className="flex justify-between"><span>FECHA:</span><span className="font-black">{format(new Date(), 'dd/MM/yyyy HH:mm')}</span></div><div className="border-y border-dashed py-6 my-6 space-y-3"><div className="flex justify-between"><span>VENTAS POS:</span><span>{formatCurrencyDetailed(stats.posTotal)}</span></div><div className="flex justify-between"><span>DOMICILIOS:</span><span>{formatCurrencyDetailed(stats.deliveryTotal)}</span></div><div className="flex justify-between font-black text-lg pt-2 border-t"><span>TOTAL:</span><span>{formatCurrencyDetailed(stats.totalCombined)}</span></div></div></div></ScrollArea>
+          <ScrollArea className="max-h-[60vh] p-10"><div className="bg-slate-50 p-8 rounded-3xl font-mono text-[11px] space-y-4"><div className="text-center border-b border-dashed pb-6 mb-6 font-black">AURORA OS</div><div className="flex justify-between"><span>SERIAL:</span><span className="font-black text-primary">#{reportPreview?.reportNumber}</span></div><div className="flex justify-between"><span>TIPO:</span><span className="font-black">X (PARCIAL)</span></div><div className="flex justify-between"><span>FECHA:</span><span className="font-black">{format(new Date(), 'dd/MM/yyyy HH:mm')}</span></div><div className="border-y border-dashed py-6 my-6 space-y-3"><div className="flex justify-between"><span>VENTAS POS:</span><span>{formatCurrencyDetailed(stats.posTotal)}</span></div><div className="flex justify-between"><span>DOMICILIOS:</span><span>{formatCurrencyDetailed(stats.deliveryTotal)}</span></div><div className="flex justify-between font-black text-lg pt-2 border-t"><span>TOTAL:</span><span>{formatCurrencyDetailed(stats.totalCombined)}</span></div></div></div></ScrollArea>
           <div className="p-8 border-t bg-slate-50"><Button className="w-full h-14 bg-primary text-white rounded-xl font-black uppercase text-[9px]" onClick={() => { printFiscalReport(reportPreview); setIsPreviewOpen(false); }}>Imprimir Soporte X</Button></div>
         </DialogContent>
       </Dialog>
