@@ -97,6 +97,7 @@ export default function DeliveriesPage() {
   const [confirmOrderNum, setConfirmOrderNum] = useState("")
   
   const [loading, setLoading] = useState(false)
+  const [isFinishing, setIsFinishing] = useState(false)
   const [isSearchingCustomer, setIsSearchingCustomer] = useState(false)
   const [customerRecognized, setCustomerRecognized] = useState(false)
   const [viewMode, setViewMode] = useState<'active' | 'cancelled'>('active')
@@ -110,7 +111,7 @@ export default function DeliveriesPage() {
   const [selectedItems, setSelectedItems] = useState<DeliveryItem[]>([])
 
   const emailLower = user?.email?.toLowerCase();
-  const isSuperUser = emailLower === 'umbralcero7@gmail.com';
+  const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
 
   const userProfileRef = useMemoFirebase(() => {
     if (!db || !user?.email) return null;
@@ -457,7 +458,7 @@ export default function DeliveriesPage() {
                         Comanda #{todayCount + 1}
                       </DialogTitle>
                       {customerRecognized && (
-                        <Badge className="bg-emerald-500 text-white font-black text-[7px] uppercase tracking-widest animate-in fade-in zoom-in-95 duration-500">
+                        <Badge className="bg-emerald-50 text-white font-black text-[7px] uppercase tracking-widest animate-in fade-in zoom-in-95 duration-500">
                           <Bot className="h-2.5 w-2.5 mr-1" /> Cero: Conocido
                         </Badge>
                       )}
