@@ -35,7 +35,7 @@ import {
   SheetTrigger 
 } from "@/components/ui/sheet"
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from "@/firebase"
-import { collection, query, where, addDoc, doc } from "firebase/firestore"
+import { collection, query, where, doc, setDoc } from "firebase/firestore"
 import { useToast } from "@/hooks/use-toast"
 import { cn, formatCurrencyDetailed } from "@/lib/utils"
 import { errorEmitter } from "@/firebase/error-emitter"
@@ -72,9 +72,6 @@ export default function ComandasPage() {
 
   const categories = ["Todos", "Entradas", "Platos Fuertes", "Bebidas", "Postres"]
 
-  const emailLower = user?.email?.toLowerCase();
-  const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
-
   const userProfileRef = useMemoFirebase(() => {
     if (!db || !user?.email) return null;
     return doc(db, "users", user.email.toLowerCase());
@@ -82,6 +79,8 @@ export default function ComandasPage() {
 
   const { data: profile } = useDoc(userProfileRef);
   
+  const emailLower = user?.email?.toLowerCase();
+  const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
   const isSupport = profile?.role === 'SUPPORT' || isSuperUser;
   const effectiveBusinessId = profile?.businessId || (isSuperUser ? 'matu' : null);
   const effectiveVenueName = isSupport ? 'GLOBAL HQ' : (profile?.assignedVenue || 'Sede Central');
@@ -146,7 +145,9 @@ export default function ComandasPage() {
     setIsFinishing(true)
     
     const orderNumber = (todayOrders?.length || 0) + 1
+    const orderRef = doc(collection(db, "orders"))
     const orderData = {
+      id: orderRef.id,
       orderNumber: orderNumber,
       tableNumber: selectedTable,
       guestCount: guestCount,
@@ -160,11 +161,11 @@ export default function ComandasPage() {
       waiterName: (profile?.displayName || user?.email?.split('@')[0] || 'Mesero').toUpperCase()
     }
 
-    // Escritura no bloqueante para soporte de IndexedDB
-    addDoc(collection(db, "orders"), orderData)
+    // Escritura proactiva para soporte IndexedDB (Offline-First)
+    setDoc(orderRef, orderData)
       .catch(async (err) => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
-          path: 'orders',
+          path: orderRef.path,
           operation: 'create',
           requestResourceData: orderData
         }))
@@ -275,7 +276,7 @@ export default function ComandasPage() {
               <LayoutGrid className="h-2 w-2" /> Mesa
             </p>
             <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-              {["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"].map(table => (
+              {tables.map(table => (
                 <Button 
                   key={table} 
                   variant={selectedTable === table ? "default" : "outline"} 

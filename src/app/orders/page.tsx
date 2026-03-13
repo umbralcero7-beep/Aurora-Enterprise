@@ -29,7 +29,7 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from "@/firebase"
-import { collection, query, orderBy, updateDoc, doc, where, addDoc } from "firebase/firestore"
+import { collection, query, orderBy, updateDoc, doc, where, setDoc } from "firebase/firestore"
 import { useLanguage } from "@/context/language-context"
 import { formatDistanceToNow } from "date-fns"
 import { es, enUS } from "date-fns/locale"
@@ -45,9 +45,6 @@ export default function OrdersPage() {
   const { toast } = useToast()
   const [searchTerm, setSearchTerm] = useState("")
 
-  const emailLower = user?.email?.toLowerCase();
-  const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
-
   const userProfileRef = useMemoFirebase(() => {
     if (!db || !user?.email) return null;
     return doc(db, "users", user.email.toLowerCase());
@@ -55,6 +52,8 @@ export default function OrdersPage() {
 
   const { data: profile } = useDoc(userProfileRef);
 
+  const emailLower = user?.email?.toLowerCase();
+  const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
   const isSupport = profile?.role === 'SUPPORT' || isSuperUser;
   const effectiveBusinessId = profile?.businessId || (isSuperUser ? 'matu' : null);
   const effectiveVenueName = profile?.assignedVenue || 'Sede Central';
@@ -100,7 +99,7 @@ export default function OrdersPage() {
     if (order.status === "Preparing") newStatus = "Ready"
     if (order.status === "Ready" || order.status === "Closed") return
 
-    // Actualización no bloqueante para soporte de persistencia local
+    // Actualización proactiva para soporte IndexedDB
     updateDoc(doc(db, "orders", order.id), { status: newStatus })
       .catch(async (err) => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
@@ -111,7 +110,9 @@ export default function OrdersPage() {
       })
     
     if (newStatus === "Ready") {
+      const notifRef = doc(collection(db, "notifications"))
       const notificationData = {
+        id: notifRef.id,
         businessId: order.businessId || 'global',
         type: 'ORDER_READY',
         message: `¡Mesa #${order.tableNumber} está lista!`,
@@ -121,10 +122,10 @@ export default function OrdersPage() {
         assignedVenue: order.assignedVenue || 'Sede Aurora'
       }
       
-      addDoc(collection(db, "notifications"), notificationData)
+      setDoc(notifRef, notificationData)
         .catch(async (err) => {
           errorEmitter.emit('permission-error', new FirestorePermissionError({
-            path: 'notifications',
+            path: notifRef.path,
             operation: 'create',
             requestResourceData: notificationData
           }))

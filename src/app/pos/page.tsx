@@ -46,7 +46,7 @@ import { Badge } from "@/components/ui/badge"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from "@/firebase"
-import { collection, query, where, addDoc, doc, updateDoc, serverTimestamp } from "firebase/firestore"
+import { collection, query, where, doc, updateDoc, setDoc } from "firebase/firestore"
 import { useToast } from "@/hooks/use-toast"
 import { cn, formatCurrencyDetailed } from "@/lib/utils"
 import { Switch } from "@/components/ui/switch"
@@ -187,8 +187,10 @@ export default function POSPage() {
 
     setIsFinishing(true)
     
+    const invoiceRef = doc(collection(db, "invoices"))
     const invoiceNum = `INV-${Date.now().toString().slice(-6)}`;
     const invoiceData = {
+      id: invoiceRef.id,
       orderId: isDirect ? "direct-sale" : selectedOrder.id,
       orderNumber: isDirect ? `DIR-${Date.now().toString().slice(-4)}` : (selectedOrder.orderNumber || 'S/N'),
       invoiceNumber: invoiceNum,
@@ -210,11 +212,11 @@ export default function POSPage() {
       cashierName: (profile?.displayName || user?.email?.split('@')[0] || 'CAJERO').toUpperCase()
     }
 
-    // Escrituras no bloqueantes para soporte Offline
-    addDoc(collection(db, "invoices"), invoiceData)
+    // Escritura proactiva para IndexedDB
+    setDoc(invoiceRef, invoiceData)
       .catch(async (err) => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
-          path: 'invoices',
+          path: invoiceRef.path,
           operation: 'create',
           requestResourceData: invoiceData
         }))
@@ -231,7 +233,7 @@ export default function POSPage() {
         })
     }
 
-    // Despachar con IA si es electrónica (Aislado para no romper IndexedDB flow)
+    // Asíncrono: IA facturación electrónica (No bloquea la base de datos local)
     if (isElectronic && navigator.onLine) {
       processElectronicInvoice({
         customerName: customerData.name,
@@ -246,9 +248,8 @@ export default function POSPage() {
       }).catch(err => console.warn("AI Invoice dispatch deferred (Offline)."));
     }
 
-    toast({ title: "¡Venta Exitosa!", description: "Transacción auditada y registrada localmente." })
+    toast({ title: "¡Venta Exitosa!", description: "Transacción registrada en local." })
     
-    // Reset
     setSelectedOrder(null)
     setDirectCart([])
     setShowCheckoutMobile(false)

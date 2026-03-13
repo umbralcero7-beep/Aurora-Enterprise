@@ -46,7 +46,7 @@ import { Label } from "@/components/ui/label"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { useLanguage } from "@/context/language-context"
 import { useCollection, useFirestore, useUser, useMemoFirebase, useDoc } from "@/firebase"
-import { collection, query, orderBy, addDoc, getDocs, where, doc } from "firebase/firestore"
+import { collection, query, orderBy, getDocs, where, doc, setDoc } from "firebase/firestore"
 import { format } from "date-fns"
 import { es, enUS } from "date-fns/locale"
 import { 
@@ -78,9 +78,6 @@ export default function FiscalControlPage() {
   const [cashInDrawer, setCashInDrawer] = useState<string>("")
   const [showCashCount, setShowCashCount] = useState(false)
 
-  const emailLower = user?.email?.toLowerCase();
-  const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
-
   const userProfileRef = useMemoFirebase(() => {
     if (!db || !user?.email) return null;
     return doc(db, "users", user.email.toLowerCase());
@@ -88,6 +85,8 @@ export default function FiscalControlPage() {
 
   const { data: profile } = useDoc(userProfileRef);
 
+  const emailLower = user?.email?.toLowerCase();
+  const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
   const effectiveBusinessId = profile?.businessId || (isSuperUser ? 'matu' : null);
   const effectiveVenueName = profile?.assignedVenue || 'Sede Central';
 
@@ -215,19 +214,22 @@ export default function FiscalControlPage() {
   const finalizeReport = () => {
     if (!db || !reportPreview) return
     
-    // Escritura no bloqueante para soporte offline
-    addDoc(collection(db, "fiscal_reports"), reportPreview)
+    const reportRef = doc(collection(db, "fiscal_reports"))
+    const finalData = { ...reportPreview, id: reportRef.id }
+
+    // Escritura proactiva para IndexedDB
+    setDoc(reportRef, finalData)
       .catch(async (err) => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
-          path: 'fiscal_reports',
+          path: reportRef.path,
           operation: 'create',
-          requestResourceData: reportPreview
+          requestResourceData: finalData
         }))
       })
 
     toast({
       title: "Reporte Guardado",
-      description: `El Cierre ${reportPreview.type} ha sido registrado con éxito.`,
+      description: `El Cierre ${reportPreview.type} ha sido registrado en local.`,
     })
     setIsPreviewOpen(false)
     if (reportPreview.type === 'Z') {
