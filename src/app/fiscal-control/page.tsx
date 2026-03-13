@@ -121,12 +121,10 @@ export default function FiscalControlPage() {
   const { data: allDeliveries, isLoading: deliveriesLoading } = useCollection(deliveriesRef)
   const { data: reports, isLoading: reportsLoading } = useCollection(fiscalReportsRef)
 
-  // LÓGICA DE SESIÓN FISCAL: Determina el inicio de la jornada basado en el último Cierre Z
   const sessionStartIso = useMemo(() => {
     const lastZ = reports?.find(r => r.type === 'Z');
     if (lastZ) return lastZ.timestamp;
     
-    // Fallback: Inicio del día calendario si no hay cierres previos
     const d = new Date()
     d.setHours(0, 0, 0, 0)
     return d.toISOString()
@@ -134,13 +132,11 @@ export default function FiscalControlPage() {
 
   const todayInvoices = useMemo(() => {
     if (!allInvoices) return []
-    // Filtramos facturas creadas DESPUÉS del último Cierre Z
     return allInvoices.filter(inv => (inv.timestamp || "") > sessionStartIso)
   }, [allInvoices, sessionStartIso])
 
   const todayDeliveries = useMemo(() => {
     if (!allDeliveries) return []
-    // Filtramos domicilios creados DESPUÉS del último Cierre Z
     return allDeliveries.filter(d => (d.createdAt || "") > sessionStartIso && d.status !== 'Anulado')
   }, [allDeliveries, sessionStartIso])
 
@@ -188,14 +184,15 @@ export default function FiscalControlPage() {
               .grand-total { border: 2px solid #000; padding: 10px; text-align: center; margin-top: 15px; }
               .footer { text-align: center; margin-top: 30px; font-size: 9px; opacity: 0.7; }
               .signature { margin-top: 40px; border-top: 1px solid #000; text-align: center; padding-top: 5px; font-size: 10px; }
+              .serial-box { background: #000; color: #fff; padding: 5px; margin-bottom: 10px; font-weight: bold; font-size: 14px; }
             </style>
           </head>
           <body>
             <div class="header">
               <div style="font-weight: black; font-size: 16px;">AURORA OS</div>
-              <div style="font-size: 11px; margin-top: 2px; font-weight: bold;">REPORTE ${report.type} SERIAL: ${report.reportNumber}</div>
+              <div class="serial-box">REPORTE ${report.type} SERIAL: #${report.reportNumber}</div>
               <div style="font-size: 9px; text-transform: uppercase;">${effectiveVenueName}</div>
-              <div style="font-size: 9px;">FECHA: ${format(new Date(report.timestamp), 'dd/MM/yyyy HH:mm')}</div>
+              <div style="font-size: 11px; font-weight: bold; margin-top: 5px;">FECHA CIERRE: ${format(new Date(report.timestamp), 'dd/MM/yyyy HH:mm')}</div>
             </div>
 
             <div class="section">
@@ -227,7 +224,7 @@ export default function FiscalControlPage() {
             </div>
 
             <div class="grand-total">
-              <div style="font-size: 10px; font-weight: bold;">TOTAL BRUTO HOY</div>
+              <div style="font-size: 10px; font-weight: bold;">TOTAL BRUTO SESIÓN</div>
               <div style="font-size: 22px; font-weight: black;">$${report.totalGross.toLocaleString()}</div>
             </div>
 
@@ -236,7 +233,8 @@ export default function FiscalControlPage() {
 
             <div class="footer">
               REPORTE SERIALIZADO V4.5<br>
-              Umbral Cero - Soberanía Tecnológica
+              Umbral Cero - Soberanía Tecnológica<br>
+              ID DOCUMENTO: ${report.id}
             </div>
           </body>
         </html>
@@ -273,7 +271,7 @@ export default function FiscalControlPage() {
             <div class="header">
               <h1 style="margin:0; font-size: 16px;">CHECKLIST AUDITORÍA</h1>
               <div style="font-size: 10px; text-transform: uppercase;">${effectiveVenueName}</div>
-              <div style="font-size: 9px;">FECHA: ${format(new Date(), 'dd/MM/yyyy HH:mm')}</div>
+              <div style="font-size: 11px; font-weight: bold; margin-top: 5px;">FECHA: ${format(new Date(), 'dd/MM/yyyy HH:mm')}</div>
             </div>
 
             <div class="section">
@@ -392,7 +390,11 @@ export default function FiscalControlPage() {
     if (!db || !reportPreview) return
     
     const reportRef = doc(collection(db, "fiscal_reports"))
-    const finalData = { ...reportPreview, id: reportRef.id }
+    const finalData = { 
+      ...reportPreview, 
+      id: reportRef.id,
+      finalizedAt: new Date().toISOString()
+    }
 
     // Disparar impresión automática para el cierre Z
     if (reportPreview.type === 'Z') {
@@ -410,7 +412,7 @@ export default function FiscalControlPage() {
 
     toast({
       title: "Reporte Guardado",
-      description: `El Cierre ${reportPreview.type} #${reportPreview.reportNumber} ha sido registrado e impreso.`,
+      description: `El Cierre ${reportPreview.type} #${reportPreview.reportNumber} ha sido registrado e impreso con fecha ${format(new Date(), 'dd/MM/yy')}.`,
     })
     setIsPreviewOpen(false)
     if (reportPreview.type === 'Z') {
@@ -461,7 +463,7 @@ export default function FiscalControlPage() {
               <div style="font-weight: black; font-size: 16px;">AURORA OS</div>
               <div style="font-size: 10px; margin-top: 2px;">VENTA DETALLADA POR CANAL</div>
               <div style="font-size: 9px; text-transform: uppercase;">${effectiveVenueName}</div>
-              <div style="font-size: 9px;">FECHA: ${format(new Date(), 'dd/MM/yyyy HH:mm')}</div>
+              <div style="font-size: 11px; font-weight: bold; margin-top: 5px;">FECHA: ${format(new Date(), 'dd/MM/yyyy HH:mm')}</div>
             </div>
 
             <div class="section">
@@ -679,7 +681,7 @@ export default function FiscalControlPage() {
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Efectivo Real en Cajón</Label>
               <div className="relative">
-                <Banknote className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-300" />
+                < Banknote className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-300" />
                 <Input 
                   type="number" 
                   placeholder="0.00" 
