@@ -139,50 +139,50 @@ export default function ReportsPage() {
           <head>
             <title>Checklist de Inventario - Aurora OS</title>
             <style>
-              body { font-family: 'Courier New', Courier, monospace; padding: 20px; font-size: 12px; }
+              body { font-family: 'Courier New', Courier, monospace; padding: 20px; font-size: 12px; color: #000; width: 300px; margin: 0 auto; }
               .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 20px; }
               .section { margin-bottom: 20px; }
-              .section-title { font-weight: bold; text-decoration: underline; margin-bottom: 10px; display: block; }
+              .section-title { font-weight: bold; text-decoration: underline; margin-bottom: 10px; display: block; text-transform: uppercase; }
               table { width: 100%; border-collapse: collapse; }
               table td { padding: 5px 0; }
-              .total-box { border: 1px solid #000; padding: 10px; margin-top: 10px; }
-              .footer { text-align: center; margin-top: 40px; font-size: 10px; border-top: 1px dashed #000; padding-top: 10px; }
+              .total-box { border: 1px solid #000; padding: 10px; margin-top: 10px; text-align: center; }
+              .footer { text-align: center; margin-top: 40px; font-size: 9px; border-top: 1px dashed #000; padding-top: 10px; opacity: 0.7; }
+              .check-row { border-bottom: 1px dotted #ccc; padding: 8px 0; display: flex; justify-content: space-between; }
             </style>
           </head>
           <body>
             <div class="header">
-              <h1 style="margin:0">CHECKLIST AUDITORÍA FÍSICA</h1>
-              <div style="font-size: 10px;">${effectiveVenueName.toUpperCase()}</div>
-              <div style="font-size: 10px;">FECHA: ${format(new Date(), 'dd/MM/yyyy HH:mm')}</div>
+              <h1 style="margin:0; font-size: 16px;">CHECKLIST AUDITORÍA</h1>
+              <div style="font-size: 10px; text-transform: uppercase;">${effectiveVenueName}</div>
+              <div style="font-size: 9px;">FECHA: ${format(new Date(), 'dd/MM/yyyy HH:mm')}</div>
             </div>
 
             <div class="section">
-              <span class="section-title">CONSOLIDADO DE VENTAS DIARIAS</span>
+              <span class="section-title">VENTAS POR CANAL</span>
               <table>
-                <tr><td>VENTAS POS (SALA/MOSTRADOR):</td><td align="right">${stats.posCount} TICKETS</td></tr>
-                <tr><td>MONTO POS BRUTO:</td><td align="right">$${stats.posTotal.toLocaleString()}</td></tr>
-                <tr><td colspan="2" style="border-top: 1px dashed #ccc"></td></tr>
-                <tr><td>VENTAS DOMICILIOS:</td><td align="right">${stats.deliveryCount} ENTREGAS</td></tr>
-                <tr><td>MONTO DOMICILIOS BRUTO:</td><td align="right">$${stats.deliveryTotal.toLocaleString()}</td></tr>
+                <tr><td>VENTAS POS:</td><td align="right">${stats.posCount} TKTS</td></tr>
+                <tr><td>RECAUDO POS:</td><td align="right">$${stats.posTotal.toLocaleString()}</td></tr>
+                <tr><td colspan="2" style="border-top: 1px dashed #ccc; padding: 2px 0;"></td></tr>
+                <tr><td>DOMICILIOS:</td><td align="right">${stats.deliveryCount} ENTR</td></tr>
+                <tr><td>RECAUDO DOM:</td><td align="right">$${stats.deliveryTotal.toLocaleString()}</td></tr>
               </table>
               <div class="total-box">
-                <strong>RECAUDO TOTAL DEL DÍA: $${stats.grandTotal.toLocaleString()}</strong>
+                <strong>TOTAL BRUTO HOY: $${stats.grandTotal.toLocaleString()}</strong>
               </div>
             </div>
 
             <div class="section">
-              <span class="section-title">CONTROL DE INSUMOS CRÍTICOS</span>
-              <p>Por favor, verifique físicamente el stock de los siguientes ítems:</p>
-              <table>
-                <tr><td>[ ] PROTEÍNAS (KG): _________</td></tr>
-                <tr><td>[ ] VEGETALES (UNID): _________</td></tr>
-                <tr><td>[ ] BEBIDAS (UNID): _________</td></tr>
-                <tr><td>[ ] DESECHABLES: _________</td></tr>
-              </table>
+              <span class="section-title">CONTEO FÍSICO DE INSUMOS</span>
+              <p style="font-size: 10px; font-style: italic;">Verifique el stock real post-jornada:</p>
+              <div class="check-row"><span>[ ] PROTEÍNAS (KG)</span> <span>_______</span></div>
+              <div class="check-row"><span>[ ] VEGETALES (UNID)</span> <span>_______</span></div>
+              <div class="check-row"><span>[ ] BEBIDAS (UNID)</span> <span>_______</span></div>
+              <div class="check-row"><span>[ ] DESECHABLES</span> <span>_______</span></div>
+              <div class="check-row"><span>[ ] LICORES (BOTELLA)</span> <span>_______</span></div>
             </div>
 
-            <div class="section">
-              <span class="section-title">FIRMAS DE AUDITORÍA</span>
+            <div class="section" style="margin-top: 30px;">
+              <span class="section-title">FIRMAS AUTORIZADAS</span>
               <br><br>
               __________________________<br>
               RESPONSABLE DE TURNO
@@ -192,8 +192,8 @@ export default function ReportsPage() {
             </div>
 
             <div class="footer">
-              AURORA OS V4.0 - PROTOCOLO CERO SHIELD<br>
-              Soberanía Tecnológica por Umbral Cero
+              AURORA OS V4.5 - PROTOCOLO CERO SHIELD<br>
+              Umbral Cero - Soberanía Tecnológica
             </div>
           </body>
         </html>

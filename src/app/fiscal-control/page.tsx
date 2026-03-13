@@ -242,6 +242,82 @@ export default function FiscalControlPage() {
     }
   }
 
+  const printInventoryChecklist = () => {
+    const windowPrint = window.open('', '', 'width=600,height=600');
+    if (windowPrint) {
+      windowPrint.document.write(`
+        <html>
+          <head>
+            <title>Checklist de Inventario - Aurora OS</title>
+            <style>
+              body { font-family: 'Courier New', Courier, monospace; padding: 20px; font-size: 12px; color: #000; width: 300px; margin: 0 auto; }
+              .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 20px; }
+              .section { margin-bottom: 20px; }
+              .section-title { font-weight: bold; text-decoration: underline; margin-bottom: 10px; display: block; text-transform: uppercase; }
+              table { width: 100%; border-collapse: collapse; }
+              table td { padding: 5px 0; }
+              .total-box { border: 1px solid #000; padding: 10px; margin-top: 10px; text-align: center; }
+              .footer { text-align: center; margin-top: 40px; font-size: 9px; border-top: 1px dashed #000; padding-top: 10px; opacity: 0.7; }
+              .check-row { border-bottom: 1px dotted #ccc; padding: 8px 0; display: flex; justify-content: space-between; }
+            </style>
+          </head>
+          <body>
+            <div class="header">
+              <h1 style="margin:0; font-size: 16px;">CHECKLIST AUDITORÍA</h1>
+              <div style="font-size: 10px; text-transform: uppercase;">${effectiveVenueName}</div>
+              <div style="font-size: 9px;">FECHA: ${format(new Date(), 'dd/MM/yyyy HH:mm')}</div>
+            </div>
+
+            <div class="section">
+              <span class="section-title">VENTAS POR CANAL</span>
+              <table>
+                <tr><td>VENTAS POS:</td><td align="right">${stats.posCount} TKTS</td></tr>
+                <tr><td>RECAUDO POS:</td><td align="right">$${stats.posTotal.toLocaleString()}</td></tr>
+                <tr><td colspan="2" style="border-top: 1px dashed #ccc; padding: 2px 0;"></td></tr>
+                <tr><td>DOMICILIOS:</td><td align="right">${stats.deliveryCount} ENTR</td></tr>
+                <tr><td>RECAUDO DOM:</td><td align="right">$${stats.deliveryTotal.toLocaleString()}</td></tr>
+              </table>
+              <div class="total-box">
+                <strong>TOTAL BRUTO HOY: $${stats.totalCombined.toLocaleString()}</strong>
+              </div>
+            </div>
+
+            <div class="section">
+              <span class="section-title">CONTEO FÍSICO DE INSUMOS</span>
+              <p style="font-size: 10px; font-style: italic;">Verifique el stock real post-jornada:</p>
+              <div class="check-row"><span>[ ] PROTEÍNAS (KG)</span> <span>_______</span></div>
+              <div class="check-row"><span>[ ] VEGETALES (UNID)</span> <span>_______</span></div>
+              <div class="check-row"><span>[ ] BEBIDAS (UNID)</span> <span>_______</span></div>
+              <div class="check-row"><span>[ ] DESECHABLES</span> <span>_______</span></div>
+              <div class="check-row"><span>[ ] LICORES (BOTELLA)</span> <span>_______</span></div>
+            </div>
+
+            <div class="section" style="margin-top: 30px;">
+              <span class="section-title">FIRMAS AUTORIZADAS</span>
+              <br><br>
+              __________________________<br>
+              RESPONSABLE DE TURNO
+              <br><br><br>
+              __________________________<br>
+              ADMINISTRADOR / DUEÑO
+            </div>
+
+            <div class="footer">
+              AURORA OS V4.5 - PROTOCOLO CERO SHIELD<br>
+              Umbral Cero - Soberanía Tecnológica
+            </div>
+          </body>
+        </html>
+      `);
+      windowPrint.document.close();
+      windowPrint.focus();
+      setTimeout(() => {
+        windowPrint.print();
+        windowPrint.close();
+      }, 500);
+    }
+  }
+
   const generateReport = (type: 'X' | 'Z') => {
     if (!db || !user || !effectiveBusinessId) return
     
@@ -749,16 +825,16 @@ export default function FiscalControlPage() {
             <div className="grid gap-3 pt-4">
               <Button 
                 className="h-14 bg-primary hover:bg-primary/90 rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20 flex gap-3"
-                onClick={() => router.push('/reports')}
+                onClick={printInventoryChecklist}
               >
-                <ClipboardCheck className="h-5 w-5" /> Generar Checklist de Inventario
+                <ClipboardCheck className="h-5 w-5" /> Imprimir Checklist Auditor
               </Button>
               <Button 
                 variant="outline" 
                 className="h-14 rounded-2xl font-black text-[10px] uppercase tracking-widest"
-                onClick={() => setIsClosureSuccessOpen(false)}
+                onClick={() => { setIsClosureSuccessOpen(false); router.push('/reports'); }}
               >
-                Cerrar y Salir
+                Ir a Panel de Reportes
               </Button>
             </div>
           </div>
