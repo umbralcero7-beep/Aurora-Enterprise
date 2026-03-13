@@ -309,7 +309,7 @@ export default function FiscalControlPage() {
       ...reportPreview, 
       id: reportRef.id,
       finalizedAt: new Date().toISOString(),
-      businessId: effectiveBusinessId // Doble verificación para Reglas de Seguridad
+      businessId: effectiveBusinessId
     }
 
     if (reportPreview.type === 'Z') {
@@ -433,7 +433,7 @@ export default function FiscalControlPage() {
             <TableBody>
               {reportsLoading ? (
                 <TableRow><TableCell colSpan={4} className="text-center py-24"><Loader2 className="h-10 w-10 animate-spin mx-auto text-primary"/></TableCell></TableRow>
-              ) : reports?.length === 0 ? (
+              ) : !reports || reports.length === 0 ? (
                 <TableRow><TableCell colSpan={4} className="text-center py-32 text-slate-400 font-bold italic">No hay cierres registrados.</TableCell></TableRow>
               ) : (
                 reports.map((report) => (
