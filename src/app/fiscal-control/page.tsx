@@ -54,8 +54,9 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { useLanguage } from "@/context/language-context"
-import { useCollection, useFirestore, useUser, useMemoFirebase, useDoc } from "@/firebase"
+import { useCollection, useFirestore, useUser, useMemoFirebase, useDoc, useAuth } from "@/firebase"
 import { collection, query, orderBy, getDocs, where, doc, setDoc, limit } from "firebase/firestore"
+import { signOut } from "firebase/auth"
 import { format } from "date-fns"
 import { es, enUS } from "date-fns/locale"
 import { 
@@ -75,6 +76,7 @@ import { FirestorePermissionError } from "@/firebase/errors"
 export default function FiscalControlPage() {
   const { language } = useLanguage()
   const db = useFirestore()
+  const auth = useAuth()
   const { user } = useUser()
   const { toast } = useToast()
   const router = useRouter()
@@ -214,7 +216,7 @@ export default function FiscalControlPage() {
               table { width: 100%; border-collapse: collapse; }
               table td { padding: 2px 0; }
               .grand-total { border: 2px solid #000; padding: 10px; text-align: center; margin-top: 15px; }
-              .signature { margin-top: 40px; border-top: 1px solid #000; text-align: center; padding-top: 5px; font-size: 10px; }
+              .signature { margin-top: 40px; border-top: 1 solid #000; text-align: center; padding-top: 5px; font-size: 10px; }
               .serial-box { background: #000; color: #fff; padding: 5px; margin-bottom: 10px; font-weight: bold; font-size: 14px; text-align: center; }
               .item-row { font-size: 10px; }
             </style>
@@ -340,15 +342,26 @@ export default function FiscalControlPage() {
     }
 
     setDoc(doc(db, "fiscal_reports", finalReport.id), finalReport)
-      .then(() => {
+      .then(async () => {
         printFiscalReport(finalReport);
         setShowZDialog(false); 
-        setIsClosureSuccessOpen(true);
         setCashBase("0"); 
         setCashPhysical(""); 
         setZStep(1);
         setReportPreview(null);
-        toast({ title: "Cierre Z Exitoso", description: `Sesión finalizada. Jornada fiscal #${finalReport.reportNumber} cerrada correctamente.` });
+        toast({ 
+          title: "Cierre Z Exitoso", 
+          description: "Jornada cerrada correctamente. El sistema cerrará la sesión automáticamente en 3 segundos por seguridad de la sede." 
+        });
+        
+        // Protocolo de Cierre de Sesión Automático
+        if (auth) {
+          setTimeout(() => {
+            signOut(auth).then(() => {
+              router.push('/login');
+            });
+          }, 3000);
+        }
       })
       .catch(err => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({ 
