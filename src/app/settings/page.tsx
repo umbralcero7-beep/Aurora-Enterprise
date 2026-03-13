@@ -60,7 +60,8 @@ import {
   FileCheck,
   Printer,
   Trash2,
-  AlertTriangle
+  AlertTriangle,
+  RotateCcw
 } from 'lucide-react';
 import {
   Select,
@@ -186,36 +187,55 @@ export default function SettingsPage() {
     setProcessing(null);
   };
 
-  const runArchiving = async () => {
-    setProcessing('archive');
-    await new Promise(r => setTimeout(r, 3000));
-    toast({
-      title: "Archivado Completado",
-      description: "Datos históricos compactados para optimizar el rendimiento.",
-    });
-    setProcessing(null);
-  };
-
-  // RESET DE FÁBRICA - NIVEL CERO
-  const factoryReset = async () => {
-    if (!db || !isSupport) {
-      toast({ variant: "destructive", title: "Acceso Denegado", description: "Solo el personal de soporte de Umbral Cero puede ejecutar un Reset de Fábrica." });
-      return;
-    }
+  // LIMPIEZA DE VENTAS SOLAMENTE (Para Sedes de Prueba)
+  const purgeSalesHistory = async () => {
+    if (!db || !effectiveBusinessId) return;
     
-    const confirm1 = window.confirm("⚠️ ADVERTENCIA CRÍTICA: Estás a punto de borrar TODA la información operativa (Facturas, Ventas, Reportes, Personal, Insumos). Esta acción es irreversible. ¿Estás seguro?");
-    if (!confirm1) return;
-    
-    const confirm2 = window.confirm("⚠️ SEGUNDA VERIFICACIÓN DE SEGURIDAD: Esta purga afectará la contabilidad histórica de esta sede. ¿Deseas proceder con el borrado atómico?");
-    if (!confirm2) return;
+    const confirm = window.confirm("¿Deseas limpiar todo el historial de ventas? (Se borrarán Facturas, Domicilios, Órdenes y Cierres Z, pero se mantendrá tu Menú e Insumos)");
+    if (!confirm) return;
 
-    setProcessing('purge');
+    setProcessing('purge-sales');
     try {
-      const collectionsToPurge = ["invoices", "deliveries", "orders", "fiscal_reports", "notifications", "expenses", "supplies", "staff", "customers"];
+      const collectionsToPurge = ["invoices", "deliveries", "orders", "fiscal_reports", "notifications", "expenses"];
       
       for (const collName of collectionsToPurge) {
         const collRef = collection(db, collName);
-        // Si no somos superUser total, solo purgamos lo de nuestra sede actual
+        const q = query(collRef, where("businessId", "==", effectiveBusinessId));
+        const snap = await getDocs(q);
+        for (const docSnap of snap.docs) {
+          await deleteDoc(docSnap.ref);
+        }
+      }
+
+      toast({
+        title: "Historial Limpiado",
+        description: "La sede de pruebas ha vuelto a cero ventas.",
+      });
+      setTimeout(() => window.location.reload(), 1500);
+    } catch (e) {
+      console.error(e);
+      toast({ variant: "destructive", title: "Error", description: "Fallo al purgar historial." });
+    } finally {
+      setProcessing(null);
+    }
+  };
+
+  // RESET DE FÁBRICA - NIVEL CERO (Soporte)
+  const factoryReset = async () => {
+    if (!db || !isSupport) {
+      toast({ variant: "destructive", title: "Acceso Denegado", description: "Solo personal de soporte puede ejecutar Reset de Fábrica." });
+      return;
+    }
+    
+    const confirm1 = window.confirm("⚠️ ADVERTENCIA CRÍTICA: Estás a punto de borrar TODA la información operativa (Incluyendo Menú, Personal e Insumos). ¿Estás seguro?");
+    if (!confirm1) return;
+
+    setProcessing('purge-total');
+    try {
+      const collectionsToPurge = ["invoices", "deliveries", "orders", "fiscal_reports", "notifications", "expenses", "supplies", "staff", "customers", "menu"];
+      
+      for (const collName of collectionsToPurge) {
+        const collRef = collection(db, collName);
         const q = (effectiveBusinessId && !isSuperUser) 
           ? query(collRef, where("businessId", "==", effectiveBusinessId))
           : query(collRef);
@@ -226,24 +246,17 @@ export default function SettingsPage() {
         }
       }
 
-      toast({
-        title: "Ecosistema Aurora Purificado",
-        description: "Se ha completado el Reset de Fábrica. El sistema vuelve al estado cero.",
-      });
+      toast({ title: "Purga Atómica Completada", description: "El sistema vuelve al estado cero absoluto." });
       setTimeout(() => window.location.reload(), 2000);
     } catch (e) {
       console.error(e);
-      toast({ variant: "destructive", title: "Fallo en Purga", description: "Error técnico durante el borrado atómico." });
     } finally {
       setProcessing(null);
     }
   };
 
   const injectTrainingData = async () => {
-    if (!db || !effectiveBusinessId) {
-      toast({ variant: "destructive", title: "Error", description: "ID de Negocio no detectado." });
-      return;
-    }
+    if (!db || !effectiveBusinessId) return;
     setProcessing('training');
     
     const timestamp = new Date().toISOString();
@@ -266,24 +279,6 @@ export default function SettingsPage() {
         }
       },
       {
-        coll: "invoices",
-        data: {
-          invoiceNumber: `SIM-INV-002`,
-          customerName: "TECNOLOGÍA SAS",
-          customerTaxId: "900.888.777-1",
-          total: 28750,
-          items: [
-            { id: 'p2', name: 'Empanadas de Carne (3)', price: 15000, quantity: 1 },
-            { id: 'p4', name: 'Cerveza Club Colombia', price: 10000, quantity: 1 }
-          ],
-          paymentMethod: 'Datafono',
-          businessId: effectiveBusinessId,
-          assignedVenue: effectiveVenueName,
-          timestamp: timestamp,
-          isElectronic: true
-        }
-      },
-      {
         coll: "deliveries",
         data: {
           orderNumber: 101,
@@ -296,6 +291,7 @@ export default function SettingsPage() {
             { id: 'p1', name: 'Hamburguesa Aurora', price: 35000, quantity: 3 }
           ],
           venueId: effectiveBusinessId,
+          businessId: effectiveBusinessId,
           assignedVenue: effectiveVenueName,
           createdAt: timestamp
         }
@@ -307,10 +303,7 @@ export default function SettingsPage() {
         const ref = doc(collection(db, sim.coll));
         await setDoc(ref, { ...sim.data, id: ref.id });
       }
-      toast({
-        title: "Inyección Exitosa",
-        description: "Datos de prueba inyectados para auditoría.",
-      });
+      toast({ title: "Inyección Exitosa", description: "Datos de prueba inyectados." });
     } catch (e) {
       console.error(e);
     } finally {
@@ -397,37 +390,37 @@ export default function SettingsPage() {
 
   return (
     <div className="p-8 space-y-8 max-w-[1400px] mx-auto bg-white min-h-full font-body">
-      <div className="flex justify-between items-start">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-2xl font-black text-slate-900 uppercase tracking-tighter flex items-center gap-3">
             <Settings className="h-7 w-7 text-primary" />
-            Configuración • {effectiveVenueName}
+            Configuración de Sede
           </h1>
-          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Administración Global Aurora OS</p>
+          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Administración Global • {effectiveVenueName}</p>
         </div>
-        <div className="flex gap-3">
-          <Button variant="outline" onClick={downloadTemplates} className="border-primary text-primary font-black text-[10px] uppercase tracking-widest h-12 px-6 rounded-2xl">
+        <div className="flex gap-3 w-full md:w-auto">
+          <Button variant="outline" onClick={downloadTemplates} className="flex-1 md:flex-none border-primary text-primary font-black text-[10px] uppercase tracking-widest h-12 px-6 rounded-2xl shadow-sm">
             <FileDown className="mr-2 h-4 w-4" /> Bajar Plantillas
           </Button>
-          <Button onClick={handleSave} disabled={saving} className="bg-primary hover:bg-primary/90 font-black text-[10px] uppercase tracking-widest h-12 px-10 rounded-2xl shadow-xl shadow-primary/20">
+          <Button onClick={handleSave} disabled={saving} className="flex-1 md:flex-none bg-primary hover:bg-primary/90 font-black text-[10px] uppercase tracking-widest h-12 px-10 rounded-2xl shadow-xl shadow-primary/20">
             {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
-            Guardar Cambios
+            Guardar Ajustes
           </Button>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-10">
         <div className="lg:col-span-1 space-y-8">
-          <Card className="rounded-[2rem] border-slate-100 shadow-xl p-2">
+          <Card className="rounded-[2rem] border-slate-100 shadow-xl p-2 bg-white">
             <CardHeader className="pb-2">
               <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Accesos de Autoridad</CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
               <Button variant="ghost" className="w-full justify-start gap-4 h-12 rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-slate-50" asChild>
-                <Link href="/settings/users"><Users className="h-4 w-4 text-primary" /> Personal</Link>
+                <Link href="/settings/users"><Users className="h-4 w-4 text-primary" /> Gestionar Personal</Link>
               </Button>
               <Button variant="ghost" className="w-full justify-start gap-4 h-12 rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-slate-50" asChild>
-                <Link href="/settings/profile"><UserCircle className="h-4 w-4 text-primary" /> Mi Perfil</Link>
+                <Link href="/settings/profile"><UserCircle className="h-4 w-4 text-primary" /> Mi Perfil Aurora</Link>
               </Button>
             </CardContent>
           </Card>
@@ -437,10 +430,10 @@ export default function SettingsPage() {
             <div className="relative z-10 space-y-4">
               <div className="flex items-center gap-3">
                 <BrainCircuit className="h-5 w-5 text-primary" />
-                <h4 className="text-[9px] font-black uppercase tracking-widest">Cero AI Status</h4>
+                <h4 className="text-[9px] font-black uppercase tracking-widest text-primary">Cero AI Status</h4>
               </div>
-              <p className="text-[10px] font-bold text-slate-400 uppercase italic">
-                {aiStatus === 'active' ? '"Motor Gemini 2.0 vinculado. Pre-auditoría masiva activa."' : '"Modo local activo. Análisis basado en algoritmos de respaldo."'}
+              <p className="text-[10px] font-bold text-slate-400 uppercase italic leading-relaxed">
+                {aiStatus === 'active' ? '"Motor Gemini 2.0 vinculado. Escaneo de transacciones activo."' : '"Modo local activo. Análisis basado en algoritmos de respaldo."'}
               </p>
             </div>
           </Card>
@@ -448,47 +441,46 @@ export default function SettingsPage() {
 
         <div className="lg:col-span-3">
           <Tabs defaultValue="billing" className="w-full space-y-10">
-            <TabsList className="bg-slate-100 p-1.5 rounded-[1.5rem] h-14 w-full grid grid-cols-6 border border-slate-100">
-              <TabsTrigger value="business" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white">Negocio</TabsTrigger>
-              <TabsTrigger value="billing" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white">Impuestos</TabsTrigger>
-              <TabsTrigger value="dian" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white">DIAN</TabsTrigger>
-              <TabsTrigger value="import" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white">Inyectar</TabsTrigger>
-              <TabsTrigger value="domain" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-white">Dominio</TabsTrigger>
-              {isSupport && <TabsTrigger value="maintenance" className="rounded-xl font-black text-[10px] uppercase tracking-widest data-[state=active]:bg-primary data-[state=active]:text-white">Salud</TabsTrigger>}
+            <TabsList className="bg-slate-100 p-1.5 rounded-[1.5rem] h-14 w-full grid grid-cols-5 border border-slate-100 overflow-hidden">
+              <TabsTrigger value="business" className="rounded-xl font-black text-[9px] uppercase tracking-widest data-[state=active]:bg-white">Negocio</TabsTrigger>
+              <TabsTrigger value="billing" className="rounded-xl font-black text-[9px] uppercase tracking-widest data-[state=active]:bg-white">Impuestos</TabsTrigger>
+              <TabsTrigger value="dian" className="rounded-xl font-black text-[9px] uppercase tracking-widest data-[state=active]:bg-white">DIAN</TabsTrigger>
+              <TabsTrigger value="import" className="rounded-xl font-black text-[9px] uppercase tracking-widest data-[state=active]:bg-white">Inyectar</TabsTrigger>
+              <TabsTrigger value="maintenance" className="rounded-xl font-black text-[9px] uppercase tracking-widest data-[state=active]:bg-primary data-[state=active]:text-white">Salud</TabsTrigger>
             </TabsList>
 
             <TabsContent value="business">
-              <Card className="rounded-[2.5rem] border-slate-100 shadow-xl p-8">
+              <Card className="rounded-[2.5rem] border-slate-100 shadow-xl p-8 bg-white">
                 <CardHeader className="p-0 pb-8"><CardTitle className="text-lg font-black text-slate-900 uppercase">Datos Legales</CardTitle></CardHeader>
                 <CardContent className="p-0 space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-slate-400">Nombre del Local</Label><Input value={formData.businessName} onChange={(e) => setFormData({...formData, businessName: e.target.value})} className="h-12 rounded-xl bg-slate-50 border-none px-4" /></div>
-                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-slate-400">Dirección Física</Label><Input value={formData.address} onChange={(e) => setFormData({...formData, address: e.target.value})} className="h-12 rounded-xl bg-slate-50 border-none px-4" /></div>
+                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-slate-400">Nombre Comercial</Label><Input value={formData.businessName} onChange={(e) => setFormData({...formData, businessName: e.target.value})} className="h-12 rounded-xl bg-slate-50 border-none px-4 font-bold" /></div>
+                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-slate-400">Dirección Fiscal</Label><Input value={formData.address} onChange={(e) => setFormData({...formData, address: e.target.value})} className="h-12 rounded-xl bg-slate-50 border-none px-4 font-bold" /></div>
                   </div>
                 </CardContent>
               </Card>
             </TabsContent>
 
             <TabsContent value="billing">
-              <Card className="rounded-[2.5rem] border-slate-100 shadow-xl p-8">
+              <Card className="rounded-[2.5rem] border-slate-100 shadow-xl p-8 bg-white">
                 <CardHeader className="p-0 pb-8"><CardTitle className="text-lg font-black text-slate-900 uppercase">Impuestos y Facturación</CardTitle></CardHeader>
                 <CardContent className="p-0 space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-slate-400">Identificación Tributaria (NIT)</Label><Input value={formData.taxId} onChange={(e) => setFormData({...formData, taxId: e.target.value})} className="h-12 rounded-xl bg-slate-50 border-none px-4" /></div>
-                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-slate-400">Impuesto al Consumo (%)</Label><Input type="number" value={formData.taxRate} onChange={(e) => setFormData({...formData, taxRate: Number(e.target.value)})} className="h-12 rounded-xl bg-slate-50 border-none px-4" /></div>
+                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-slate-400">Identificación (NIT/RUT)</Label><Input value={formData.taxId} onChange={(e) => setFormData({...formData, taxId: e.target.value})} className="h-12 rounded-xl bg-slate-50 border-none px-4 font-bold" /></div>
+                    <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-slate-400">Impoconsumo (%)</Label><Input type="number" value={formData.taxRate} onChange={(e) => setFormData({...formData, taxRate: Number(e.target.value)})} className="h-12 rounded-xl bg-slate-50 border-none px-4 font-bold" /></div>
                   </div>
                 </CardContent>
               </Card>
             </TabsContent>
 
             <TabsContent value="dian">
-              <Card className="rounded-[2.5rem] border-slate-100 shadow-xl p-8">
+              <Card className="rounded-[2.5rem] border-slate-100 shadow-xl p-8 bg-white">
                 <CardHeader className="p-0 pb-8">
-                  <CardTitle className="text-lg font-black text-slate-900 uppercase">Enlace DIAN</CardTitle>
-                  <CardDescription className="text-[10px] font-black text-slate-400 uppercase">Habilitación de Facturación Electrónica.</CardDescription>
+                  <CardTitle className="text-lg font-black text-slate-900 uppercase">Enlace DIAN / DGI</CardTitle>
+                  <CardDescription className="text-[10px] font-black text-slate-400 uppercase">Configuración de Facturación Electrónica.</CardDescription>
                 </CardHeader>
                 <CardContent className="p-0 space-y-6">
-                  <div className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-slate-400">Software Provider</Label><Input value={formData.dianProvider} onChange={(e) => setFormData({...formData, dianProvider: e.target.value})} className="h-12 rounded-xl bg-slate-50 border-none px-4" /></div>
                     <div className="space-y-2"><Label className="text-[10px] font-black uppercase text-slate-400">Technical Key</Label><Input type="password" value={formData.dianTechKey} onChange={(e) => setFormData({...formData, dianTechKey: e.target.value})} className="h-12 rounded-xl bg-slate-50 border-none px-4" /></div>
                   </div>
@@ -505,10 +497,10 @@ export default function SettingsPage() {
                     </div>
                     <div>
                       <h4 className="text-sm font-black uppercase tracking-tight">Cargar La Carta</h4>
-                      <p className="text-[9px] font-black text-slate-400 uppercase">Excel de Menú y Precios.</p>
+                      <p className="text-[9px] font-black text-slate-400 uppercase">Menú y Precios.</p>
                     </div>
                   </div>
-                  <Button onClick={() => fileInputRef.current?.click()} className="w-full bg-primary h-14 rounded-xl font-black text-[9px] uppercase tracking-widest shadow-lg shadow-primary/20">
+                  <Button onClick={() => fileInputRef.current?.click()} className="w-full bg-primary h-14 rounded-xl font-black text-[9px] uppercase tracking-widest shadow-lg">
                     {analyzing && activeImportType === 'menu' ? <Loader2 className="animate-spin" /> : "Subir Excel de Carta"}
                   </Button>
                   <input type="file" className="hidden" ref={fileInputRef} accept=".xlsx, .xls" onChange={(e) => handleFileUpload(e, 'menu')} />
@@ -521,10 +513,10 @@ export default function SettingsPage() {
                     </div>
                     <div>
                       <h4 className="text-sm font-black uppercase tracking-tight">Cargar Insumos (ERP)</h4>
-                      <p className="text-[9px] font-black text-slate-400 uppercase">Stock inicial y Costos.</p>
+                      <p className="text-[9px] font-black text-slate-400 uppercase">Stock y Costos.</p>
                     </div>
                   </div>
-                  <Button onClick={() => supplyInputRef.current?.click()} className="w-full bg-secondary h-14 rounded-xl font-black text-[9px] uppercase tracking-widest shadow-lg shadow-secondary/20">
+                  <Button onClick={() => supplyInputRef.current?.click()} className="w-full bg-secondary h-14 rounded-xl font-black text-[9px] uppercase tracking-widest shadow-lg">
                     {analyzing && activeImportType === 'supplies' ? <Loader2 className="animate-spin" /> : "Subir Excel de Insumos"}
                   </Button>
                   <input type="file" className="hidden" ref={supplyInputRef} accept=".xlsx, .xls" onChange={(e) => handleFileUpload(e, 'supplies')} />
@@ -538,17 +530,17 @@ export default function SettingsPage() {
                   <CardHeader className="flex flex-row items-center gap-4 p-8 border-b border-white/5">
                     <BrainCircuit className={cn("h-8 w-8", analysisResult.status === 'clean' ? "text-emerald-500" : "text-amber-500")} />
                     <div>
-                      <CardTitle className="text-lg font-black uppercase">Pre-Auditoría AI</CardTitle>
+                      <CardTitle className="text-lg font-black uppercase">Auditoría Cero AI</CardTitle>
                       <CardDescription className="text-[10px] font-black uppercase">{analysisResult.summary}</CardDescription>
                     </div>
                   </CardHeader>
-                  <CardContent className="p-8 space-y-6">
+                  <CardContent className="p-8">
                     <Button 
                       className="w-full h-16 bg-slate-900 hover:bg-slate-800 text-white rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-2xl flex gap-3"
                       onClick={executeImport}
                       disabled={importing}
                     >
-                      {importing ? <Loader2 className="animate-spin h-5 w-5" /> : <><Zap className="h-5 w-5 text-primary" /> Ejecutar Inyección de Datos en {effectiveVenueName}</>}
+                      {importing ? <Loader2 className="animate-spin h-5 w-5" /> : <><Zap className="h-5 w-5 text-primary" /> Ejecutar Inyección de Datos</>}
                     </Button>
                   </CardContent>
                 </Card>
@@ -556,14 +548,14 @@ export default function SettingsPage() {
             </TabsContent>
 
             <TabsContent value="maintenance">
-              <Card className="rounded-[2.5rem] border-primary/10 bg-slate-50/50 shadow-xl p-8">
+              <Card className="rounded-[2.5rem] border-primary/10 bg-slate-50/50 shadow-xl p-8 bg-white">
                 <CardHeader className="p-0 pb-10 border-b border-slate-100 mb-10 flex flex-row items-center gap-6">
                   <div className="h-16 w-16 rounded-[1.5rem] bg-slate-900 flex items-center justify-center shadow-2xl">
                     <Activity className="h-8 w-8 text-primary animate-pulse" />
                   </div>
                   <div>
-                    <CardTitle className="text-xl font-black uppercase text-slate-900 tracking-tighter">Salud y Rendimiento</CardTitle>
-                    <CardDescription className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1 italic">Optimización experta del ecosistema Aurora OS.</CardDescription>
+                    <CardTitle className="text-xl font-black uppercase text-slate-900 tracking-tighter">Salud del Sistema</CardTitle>
+                    <CardDescription className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1 italic">Mantenimiento experto de la terminal.</CardDescription>
                   </div>
                 </CardHeader>
                 
@@ -573,12 +565,25 @@ export default function SettingsPage() {
                       <Dna className="h-20 w-20 text-primary" />
                     </div>
                     <h4 className="text-sm font-black uppercase text-slate-900 flex items-center gap-3 mb-3">
-                      <ShieldCheck className="h-5 w-5 text-emerald-500" /> Integridad de Datos
+                      <ShieldCheck className="h-5 w-5 text-emerald-500" /> Integridad Local
                     </h4>
-                    <p className="text-[10px] font-bold text-slate-400 uppercase italic mb-6">Escaneo de inconsistencias en registros de sede.</p>
+                    <p className="text-[10px] font-bold text-slate-400 uppercase italic mb-6">Escaneo de inconsistencias en registros.</p>
                     <Button variant="outline" className="w-full h-12 rounded-xl font-black text-[9px] uppercase tracking-widest border-slate-100" onClick={runIntegrityAudit} disabled={!!processing}>
                       {processing === 'audit' ? <Loader2 className="animate-spin h-4 w-4 mr-2" /> : <RefreshCw className="h-4 w-4 mr-2" />}
-                      Auditoría Local
+                      Auditoría Técnica
+                    </Button>
+                  </Card>
+
+                  <Card className="p-8 bg-white rounded-[2rem] border-none shadow-sm hover:shadow-xl transition-all group overflow-hidden relative">
+                    <div className="absolute top-0 right-0 p-4 opacity-5">
+                      <RotateCcw className="h-20 w-20 text-orange-500" />
+                    </div>
+                    <h4 className="text-sm font-black uppercase text-slate-900 flex items-center gap-3 mb-3">
+                      <Zap className="h-5 w-5 text-orange-500" /> Limpiar Ventas
+                    </h4>
+                    <p className="text-[10px] font-bold text-slate-400 uppercase italic mb-6">Borra el historial de ventas para empezar de cero (Sede Pruebas).</p>
+                    <Button variant="outline" className="w-full h-12 rounded-xl font-black text-[9px] uppercase tracking-widest border-slate-100 text-orange-600 hover:bg-orange-50" onClick={purgeSalesHistory} disabled={!!processing}>
+                      {processing === 'purge-sales' ? <Loader2 className="animate-spin h-4 w-4 mr-2" /> : "Limpiar Historial Ventas"}
                     </Button>
                   </Card>
 
@@ -587,9 +592,9 @@ export default function SettingsPage() {
                       <Sparkles className="h-20 w-20 text-secondary" />
                     </div>
                     <h4 className="text-sm font-black uppercase text-slate-900 flex items-center gap-3 mb-3">
-                      <BrainCircuit className="h-5 w-5 text-primary" /> Inyector de Ventas
+                      <BrainCircuit className="h-5 w-5 text-primary" /> Inyector de Pruebas
                     </h4>
-                    <p className="text-[10px] font-bold text-slate-400 uppercase italic mb-6">Simula una jornada completa para evaluar reportes.</p>
+                    <p className="text-[10px] font-bold text-slate-400 uppercase italic mb-6">Puebla el sistema con una jornada simulada.</p>
                     <Button variant="outline" className="w-full h-12 rounded-xl font-black text-[9px] uppercase tracking-widest border-slate-100" onClick={injectTrainingData} disabled={!!processing}>
                       {processing === 'training' ? <Loader2 className="animate-spin h-4 w-4 mr-2" /> : <DatabaseZap className="h-4 w-4 mr-2" />}
                       Inyectar Jornada
@@ -603,26 +608,13 @@ export default function SettingsPage() {
                     <h4 className="text-sm font-black uppercase text-destructive flex items-center gap-3 mb-3">
                       <AlertTriangle className="h-5 w-5" /> Reset de Fábrica
                     </h4>
-                    <p className="text-[10px] font-black text-destructive/60 uppercase italic mb-6">Borrado atómico de TODAS las ventas y activos.</p>
+                    <p className="text-[10px] font-black text-destructive/60 uppercase italic mb-6">Borrado total (Menú, Insumos, Personal y Ventas).</p>
                     <Button 
-                      className="w-full h-12 rounded-xl font-black text-[9px] uppercase tracking-widest bg-destructive hover:bg-destructive/90 text-white" 
+                      className="w-full h-12 rounded-xl font-black text-[9px] uppercase tracking-widest bg-destructive hover:bg-destructive/90 text-white shadow-lg" 
                       onClick={factoryReset} 
                       disabled={!!processing}
                     >
-                      {processing === 'purge' ? <Loader2 className="animate-spin h-4 w-4 mr-2" /> : "Purgar Ecosistema (Start 0)"}
-                    </Button>
-                  </Card>
-
-                  <Card className="p-8 bg-slate-900 text-white rounded-[2rem] border-none shadow-2xl group overflow-hidden relative">
-                    <div className="absolute top-0 right-0 p-4 opacity-10">
-                      <Zap className="h-20 w-20 text-primary" />
-                    </div>
-                    <h4 className="text-sm font-black uppercase text-white flex items-center gap-3 mb-3">
-                      <RefreshCw className="h-5 w-5 text-primary" /> Recalibración Local
-                    </h4>
-                    <p className="text-[10px] font-bold text-slate-400 uppercase italic mb-6">Limpia el caché del navegador.</p>
-                    <Button className="w-full h-12 rounded-xl font-black text-[9px] uppercase tracking-widest bg-primary hover:bg-primary/90 text-white border-none" onClick={() => { window.location.reload(); }}>
-                      Re-iniciar Terminal
+                      {processing === 'purge-total' ? <Loader2 className="animate-spin h-4 w-4 mr-2" /> : "Reset Fábrica Total"}
                     </Button>
                   </Card>
                 </CardContent>
