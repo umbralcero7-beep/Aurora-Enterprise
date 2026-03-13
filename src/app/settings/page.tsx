@@ -74,6 +74,8 @@ import * as XLSX from 'xlsx';
 import { analyzeExcelData } from "@/ai/flows/excel-analysis-flow";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 export default function SettingsPage() {
   const { t } = useLanguage();
@@ -193,13 +195,130 @@ export default function SettingsPage() {
   };
 
   const injectTrainingData = async () => {
+    if (!db || !effectiveBusinessId) {
+      toast({ variant: "destructive", title: "Error", description: "ID de Negocio no detectado." });
+      return;
+    }
     setProcessing('training');
-    await new Promise(r => setTimeout(r, 2000));
-    toast({
-      title: "Modo Entrenamiento Activo",
-      description: "Se han inyectado 5 comandas de prueba para capacitación.",
-    });
-    setProcessing(null);
+    
+    // Simulación de un día de ventas activa
+    const timestamp = new Date().toISOString();
+    
+    const simulations = [
+      // 1. Factura POS (Consumidor Final)
+      {
+        coll: "invoices",
+        data: {
+          invoiceNumber: `SIM-INV-001`,
+          customerName: "Consumidor Final",
+          total: 108100,
+          items: [
+            { id: 'p1', name: 'Hamburguesa Aurora', price: 35000, quantity: 2 },
+            { id: 'p3', name: 'Limonada de Coco', price: 12000, quantity: 2 }
+          ],
+          paymentMethod: 'Efectivo',
+          businessId: effectiveBusinessId,
+          assignedVenue: effectiveVenueName,
+          timestamp: timestamp
+        }
+      },
+      // 2. Factura POS (Empresa)
+      {
+        coll: "invoices",
+        data: {
+          invoiceNumber: `SIM-INV-002`,
+          customerName: "TECNOLOGÍA SAS",
+          customerTaxId: "900.888.777-1",
+          total: 28750,
+          items: [
+            { id: 'p2', name: 'Empanadas de Carne (3)', price: 15000, quantity: 1 },
+            { id: 'p4', name: 'Cerveza Club Colombia', price: 10000, quantity: 1 }
+          ],
+          paymentMethod: 'Datafono',
+          businessId: effectiveBusinessId,
+          assignedVenue: effectiveVenueName,
+          timestamp: timestamp,
+          isElectronic: true
+        }
+      },
+      // 3. Domicilio Entregado
+      {
+        coll: "deliveries",
+        data: {
+          orderNumber: 101,
+          customerName: "MARIO ROSSI",
+          phone: "3001234567",
+          address: "Carrera 10 # 45-20, Apt 501",
+          status: "Entregado",
+          total: 120750,
+          items: [
+            { id: 'p1', name: 'Hamburguesa Aurora', price: 35000, quantity: 3 }
+          ],
+          venueId: effectiveBusinessId,
+          assignedVenue: effectiveVenueName,
+          createdAt: timestamp
+        }
+      },
+      // 4. Domicilio Pendiente
+      {
+        coll: "deliveries",
+        data: {
+          orderNumber: 102,
+          customerName: "ELENA GÓMEZ",
+          phone: "3109876543",
+          address: "Calle 100 con 15",
+          status: "Pendiente",
+          total: 16100,
+          items: [
+            { id: 'p5', name: 'Torta de Chocolate', price: 14000, quantity: 1 }
+          ],
+          venueId: effectiveBusinessId,
+          assignedVenue: effectiveVenueName,
+          createdAt: timestamp
+        }
+      },
+      // 5. Orden de Cocina Abierta
+      {
+        coll: "orders",
+        data: {
+          orderNumber: 50,
+          tableNumber: "5",
+          guestCount: 2,
+          status: "Open",
+          waiterName: "CERO SIMULATOR",
+          total: 40250,
+          items: [
+            { id: 'p1', name: 'Hamburguesa Aurora', price: 35000, quantity: 1 }
+          ],
+          businessId: effectiveBusinessId,
+          assignedVenue: effectiveVenueName,
+          createdAt: timestamp
+        }
+      }
+    ];
+
+    try {
+      for (const sim of simulations) {
+        const ref = doc(collection(db, sim.coll));
+        setDoc(ref, { ...sim.data, id: ref.id }).catch(e => {
+          errorEmitter.emit('permission-error', new FirestorePermissionError({
+            path: ref.path,
+            operation: 'create',
+            requestResourceData: sim.data
+          }));
+        });
+      }
+      
+      await new Promise(r => setTimeout(r, 1500));
+      toast({
+        title: "Inyección Estratégica Exitosa",
+        description: "Se han simulado 2 facturas, 2 domicilios y 1 orden de cocina para auditoría.",
+      });
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setProcessing(null);
+    }
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>, type: 'menu' | 'supplies') => {
@@ -739,7 +858,7 @@ export default function SettingsPage() {
             <TabsContent value="maintenance" className="animate-in fade-in slide-in-from-bottom-2 duration-500">
               <div className="space-y-8">
                 <Card className="rounded-[2.5rem] border-primary/10 bg-slate-50/50 shadow-xl p-8">
-                  <CardHeader className="p-0 pb-10 border-b border-slate-100 mb-10 border-b border-slate-100 mb-10 flex flex-row items-center gap-6">
+                  <CardHeader className="p-0 pb-10 border-b border-slate-100 mb-10 flex flex-row items-center gap-6">
                     <div className="h-16 w-16 rounded-[1.5rem] bg-slate-900 flex items-center justify-center shadow-2xl">
                       <Activity className="h-8 w-8 text-primary animate-pulse" />
                     </div>
@@ -772,16 +891,16 @@ export default function SettingsPage() {
                       </Button>
                     </Card>
 
-                    {/* Acción 2: Entrenamiento */}
+                    {/* Acción 2: Entrenamiento / Simulación */}
                     <Card className="p-8 bg-white rounded-[2rem] border-none shadow-sm hover:shadow-xl transition-all group overflow-hidden relative">
                       <div className="absolute top-0 right-0 p-4 opacity-5 group-hover:scale-110 transition-transform duration-700">
                         <Sparkles className="h-20 w-20 text-secondary" />
                       </div>
                       <h4 className="text-sm font-black uppercase text-slate-900 flex items-center gap-3 mb-3">
-                        <BrainCircuit className="h-5 w-5 text-primary" /> Modo Capacitación
+                        <BrainCircuit className="h-5 w-5 text-primary" /> Inyector de Ventas
                       </h4>
                       <p className="text-[10px] font-bold text-slate-400 uppercase italic leading-relaxed mb-6">
-                        Inyecta 5 comandas de simulación para entrenar al nuevo personal.
+                        Simula una jornada completa de ventas (POS + Domicilios) para evaluar reportes.
                       </p>
                       <Button 
                         variant="outline" 
@@ -790,7 +909,7 @@ export default function SettingsPage() {
                         disabled={!!processing}
                       >
                         {processing === 'training' ? <Loader2 className="animate-spin h-4 w-4 mr-2" /> : <DatabaseZap className="h-4 w-4 mr-2" />}
-                        Inyectar Datos Simulados
+                        Inyectar Jornada de Prueba
                       </Button>
                     </Card>
 
