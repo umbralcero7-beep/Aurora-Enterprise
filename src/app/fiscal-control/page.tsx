@@ -91,7 +91,6 @@ export default function FiscalControlPage() {
   const effectiveBusinessId = profile?.businessId || (isSuperUser ? 'matu' : null);
   const effectiveVenueName = profile?.assignedVenue || 'Sede Central';
 
-  // Usamos un filtro de cliente para la fecha para evitar errores de índice compuesto y latencia offline
   const invoicesRef = useMemoFirebase(() => {
     if (!db || !effectiveBusinessId) return null
     return query(
@@ -163,6 +162,86 @@ export default function FiscalControlPage() {
     }
   }, [todayInvoices, todayDeliveries])
 
+  const printFiscalReport = (report: any) => {
+    const windowPrint = window.open('', '', 'width=600,height=800');
+    if (windowPrint) {
+      windowPrint.document.write(`
+        <html>
+          <head>
+            <title>Cierre Fiscal - Aurora OS</title>
+            <style>
+              body { font-family: 'Courier New', Courier, monospace; padding: 20px; font-size: 12px; line-height: 1.4; color: #000; width: 300px; margin: 0 auto; }
+              .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 15px; }
+              .section { margin-bottom: 15px; border-bottom: 1px dashed #ccc; padding-bottom: 10px; }
+              .section-title { font-weight: bold; display: block; margin-bottom: 5px; text-transform: uppercase; }
+              table { width: 100%; border-collapse: collapse; }
+              table td { padding: 2px 0; }
+              .total-row { font-weight: bold; border-top: 1px solid #000; padding-top: 5px; margin-top: 5px; }
+              .grand-total { border: 2px solid #000; padding: 10px; text-align: center; margin-top: 15px; }
+              .footer { text-align: center; margin-top: 30px; font-size: 9px; opacity: 0.7; }
+              .signature { margin-top: 40px; border-top: 1px solid #000; text-align: center; padding-top: 5px; font-size: 10px; }
+            </style>
+          </head>
+          <body>
+            <div class="header">
+              <div style="font-weight: black; font-size: 16px;">AURORA OS</div>
+              <div style="font-size: 11px; margin-top: 2px; font-weight: bold;">REPORTE DE CIERRE ${report.type}</div>
+              <div style="font-size: 9px; text-transform: uppercase;">${effectiveVenueName}</div>
+              <div style="font-size: 9px;">FECHA: ${format(new Date(report.timestamp), 'dd/MM/yyyy HH:mm')}</div>
+            </div>
+
+            <div class="section">
+              <span class="section-title">CANALES DE VENTA</span>
+              <table>
+                <tr><td>VENTAS POS (${report.posCount}):</td><td align="right">$${report.posTotal.toLocaleString()}</td></tr>
+                <tr><td>DOMICILIOS (${report.deliveryCount}):</td><td align="right">$${report.deliveryTotal.toLocaleString()}</td></tr>
+              </table>
+            </div>
+
+            <div class="section">
+              <span class="section-title">DESGLOSE DE RECAUDO</span>
+              <table>
+                <tr><td>EFECTIVO (SISTEMA):</td><td align="right">$${report.breakdown.cash.toLocaleString()}</td></tr>
+                ${report.type === 'Z' ? `
+                  <tr><td>EFECTIVO (CONTEO):</td><td align="right">$${(report.actualCashCount || 0).toLocaleString()}</td></tr>
+                  <tr style="font-weight:bold;"><td>DIFERENCIA:</td><td align="right">$${(report.discrepancy || 0).toLocaleString()}</td></tr>
+                ` : ''}
+                <tr><td>DATÁFONO:</td><td align="right">$${report.breakdown.card.toLocaleString()}</td></tr>
+                <tr><td>NEQUI/DIGITAL:</td><td align="right">$${report.breakdown.digital.toLocaleString()}</td></tr>
+              </table>
+            </div>
+
+            <div class="section">
+              <table>
+                <tr><td>BASE IMPONIBLE:</td><td align="right">$${report.totalNet.toLocaleString()}</td></tr>
+                <tr><td>IMPUESTOS (15%):</td><td align="right">$${report.totalTax.toLocaleString()}</td></tr>
+              </table>
+            </div>
+
+            <div class="grand-total">
+              <div style="font-size: 10px; font-weight: bold;">TOTAL BRUTO CONSOLIDADO</div>
+              <div style="font-size: 22px; font-weight: black;">$${report.totalGross.toLocaleString()}</div>
+            </div>
+
+            <div class="signature">FIRMA RESPONSABLE DE TURNO</div>
+            <div class="signature">FIRMA ADMINISTRACIÓN / AUDITOR</div>
+
+            <div class="footer">
+              PROTOCOLO CERO SHIELD V4.5<br>
+              Umbral Cero - Soberanía Tecnológica
+            </div>
+          </body>
+        </html>
+      `);
+      windowPrint.document.close();
+      windowPrint.focus();
+      setTimeout(() => {
+        windowPrint.print();
+        windowPrint.close();
+      }, 500);
+    }
+  }
+
   const generateReport = (type: 'X' | 'Z') => {
     if (!db || !user || !effectiveBusinessId) return
     
@@ -206,6 +285,51 @@ export default function FiscalControlPage() {
       description: "Ventas de POS y Domicilios consolidadas.",
     })
     setGenerating(null)
+  }
+
+  const handleConfirmCashCount = () => {
+    const actualCash = Number(cashInDrawer) || 0
+    const expectedCash = reportPreview.breakdown.cash
+    const discrepancy = actualCash - expectedCash
+
+    setReportPreview({
+      ...reportPreview,
+      actualCashCount: actualCash,
+      discrepancy: discrepancy
+    })
+    
+    setShowCashCount(false)
+    setIsPreviewOpen(true)
+  }
+
+  const finalizeReport = () => {
+    if (!db || !reportPreview) return
+    
+    const reportRef = doc(collection(db, "fiscal_reports"))
+    const finalData = { ...reportPreview, id: reportRef.id }
+
+    // Disparar impresión automática para el cierre Z
+    if (reportPreview.type === 'Z') {
+      printFiscalReport(finalData);
+    }
+
+    setDoc(reportRef, finalData)
+      .catch(async (err) => {
+        errorEmitter.emit('permission-error', new FirestorePermissionError({
+          path: reportRef.path,
+          operation: 'create',
+          requestResourceData: finalData
+        }))
+      })
+
+    toast({
+      title: "Reporte Guardado",
+      description: `El Cierre ${reportPreview.type} ha sido registrado e impreso.`,
+    })
+    setIsPreviewOpen(false)
+    if (reportPreview.type === 'Z') {
+      setIsClosureSuccessOpen(true)
+    }
   }
 
   const printDetailedSales = () => {
@@ -304,46 +428,6 @@ export default function FiscalControlPage() {
         windowPrint.print();
         windowPrint.close();
       }, 500);
-    }
-  }
-
-  const handleConfirmCashCount = () => {
-    const actualCash = Number(cashInDrawer) || 0
-    const expectedCash = reportPreview.breakdown.cash
-    const discrepancy = actualCash - expectedCash
-
-    setReportPreview({
-      ...reportPreview,
-      actualCashCount: actualCash,
-      discrepancy: discrepancy
-    })
-    
-    setShowCashCount(false)
-    setIsPreviewOpen(true)
-  }
-
-  const finalizeReport = () => {
-    if (!db || !reportPreview) return
-    
-    const reportRef = doc(collection(db, "fiscal_reports"))
-    const finalData = { ...reportPreview, id: reportRef.id }
-
-    setDoc(reportRef, finalData)
-      .catch(async (err) => {
-        errorEmitter.emit('permission-error', new FirestorePermissionError({
-          path: reportRef.path,
-          operation: 'create',
-          requestResourceData: finalData
-        }))
-      })
-
-    toast({
-      title: "Reporte Guardado",
-      description: `El Cierre ${reportPreview.type} ha sido registrado en local.`,
-    })
-    setIsPreviewOpen(false)
-    if (reportPreview.type === 'Z') {
-      setIsClosureSuccessOpen(true)
     }
   }
 
@@ -505,9 +589,9 @@ export default function FiscalControlPage() {
               <div className="relative">
                 <Banknote className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-300" />
                 <Input 
-                  type="number"
-                  placeholder="0.00"
-                  value={cashInDrawer}
+                  type="number" 
+                  placeholder="0.00" 
+                  value={cashInDrawer} 
                   onChange={(e) => setCashInDrawer(e.target.value)}
                   className="h-16 pl-12 rounded-2xl bg-slate-50 border-none font-black text-2xl text-primary focus:ring-2 focus:ring-primary/20"
                 />
