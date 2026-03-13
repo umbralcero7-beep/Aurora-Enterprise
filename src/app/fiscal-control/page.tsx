@@ -30,7 +30,8 @@ import {
   Coins,
   Receipt,
   MinusCircle,
-  ArrowRight
+  ArrowRight,
+  RotateCcw
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { 
@@ -84,15 +85,10 @@ export default function FiscalControlPage() {
   const [isClosureSuccessOpen, setIsClosureSuccessOpen] = useState(false)
   
   // Z Report Multi-Step State
-  const [zStep, setZStep] = useState(1) // 1: Base, 2: Conteo, 3: Gastos, 4: Preview
+  const [zStep, setZStep] = useState(1) // 1: Base, 2: Conteo Total, 3: Gastos, 4: Preview
   const [cashBase, setCashBase] = useState<string>("0")
-  const [cashInDrawer, setCashInDrawer] = useState<string>("")
+  const [cashPhysical, setCashPhysical] = useState<string>("")
   const [showZDialog, setShowZDialog] = useState(false)
-
-  // Calculadora de Efectivo
-  const [denominations, setDenominations] = useState<Record<string, number>>({
-    '100k': 0, '50k': 0, '20k': 0, '10k': 0, '5k': 0, '2k': 0, '1k': 0, 'coins': 0
-  })
 
   const userProfileRef = useMemoFirebase(() => {
     if (!db || !user?.email) return null;
@@ -173,17 +169,6 @@ export default function FiscalControlPage() {
     }
   }, [sessionInvoices, sessionDeliveries, sessionExpenses])
 
-  const totalDenominations = useMemo(() => {
-    return (denominations['100k'] * 100000) + 
-           (denominations['50k'] * 50000) + 
-           (denominations['20k'] * 20000) + 
-           (denominations['10k'] * 10000) + 
-           (denominations['5k'] * 5000) + 
-           (denominations['2k'] * 2000) + 
-           (denominations['1k'] * 1000) + 
-           (denominations['coins']);
-  }, [denominations])
-
   const printFiscalReport = (report: any) => {
     const windowPrint = window.open('', '', 'width=600,height=800');
     if (windowPrint) {
@@ -237,7 +222,7 @@ export default function FiscalControlPage() {
             </div>
 
             <div class="grand-total">
-              <div style="font-size: 10px; font-weight: bold;">TOTAL BRUTO SESIÓN</div>
+              <div style="font-size: 10px; font-weight: bold;">TOTAL BRUTO HOY</div>
               <div style="font-size: 22px; font-weight: black;">$${report.totalGross.toLocaleString()}</div>
             </div>
 
@@ -282,15 +267,15 @@ export default function FiscalControlPage() {
   }
 
   const finalizeZReport = () => {
+    const cashValue = Number(cashPhysical) || 0
     const expectedCash = stats.cash - stats.expensesTotal - (Number(cashBase) || 0)
-    const discrepancy = totalDenominations - expectedCash
+    const discrepancy = cashValue - expectedCash
 
     const finalReport = {
       ...reportPreview,
       cashBase: Number(cashBase) || 0,
-      actualCashCount: totalDenominations,
+      actualCashCount: cashValue,
       discrepancy: discrepancy,
-      denominations: denominations,
       id: doc(collection(db, "fiscal_reports")).id
     }
 
@@ -298,7 +283,7 @@ export default function FiscalControlPage() {
       .then(() => {
         printFiscalReport(finalReport);
         setShowZDialog(false); setIsClosureSuccessOpen(true);
-        setCashBase("0"); setDenominations({ '100k': 0, '50k': 0, '20k': 0, '10k': 0, '5k': 0, '2k': 0, '1k': 0, 'coins': 0 });
+        setCashBase("0"); setCashPhysical(""); setZStep(1);
       })
       .catch(err => errorEmitter.emit('permission-error', new FirestorePermissionError({ path: 'fiscal_reports', operation: 'create', requestResourceData: finalReport })))
   }
@@ -313,7 +298,7 @@ export default function FiscalControlPage() {
             <FileText className="h-8 w-8 text-primary" />
             Control Fiscal • {effectiveVenueName}
           </h1>
-          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Protocolo de Cierre Maestro de 5 Pasos.</p>
+          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Protocolo de Cierre Maestro de 4 Pasos.</p>
         </div>
         <div className="flex gap-3">
           <Button variant="outline" className="rounded-xl h-12 border-primary text-primary font-black text-[9px] uppercase tracking-widest px-6" onClick={() => generateReport('X')}>
@@ -396,6 +381,13 @@ export default function FiscalControlPage() {
               <div className="flex items-center justify-between p-4 bg-emerald-50 rounded-2xl border border-emerald-100"><div className="flex items-center gap-3"><Banknote className="h-5 w-5 text-emerald-600" /><span className="text-[10px] font-black text-emerald-800 uppercase">Efectivo</span></div><span className="text-lg font-black text-emerald-900">{formatCurrencyDetailed(stats.cash)}</span></div>
               <div className="flex items-center justify-between p-4 bg-blue-50 rounded-2xl border border-blue-100"><div className="flex items-center gap-3"><CreditCard className="h-5 w-5 text-blue-600" /><span className="text-[10px] font-black text-blue-800 uppercase">Datáfono</span></div><span className="text-lg font-black text-blue-900">{formatCurrencyDetailed(stats.card)}</span></div>
               <div className="flex items-center justify-between p-4 bg-purple-50 rounded-2xl border border-purple-100"><div className="flex items-center gap-3"><Smartphone className="h-5 w-5 text-purple-600" /><span className="text-[10px] font-black text-purple-800 uppercase">Nequi</span></div><span className="text-lg font-black text-purple-900">{formatCurrencyDetailed(stats.digital)}</span></div>
+              
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex gap-3 items-center">
+                <Info className="h-4 w-4 text-primary shrink-0" />
+                <p className="text-[8px] font-bold text-slate-500 uppercase leading-relaxed italic">
+                  Concilia los vouchers de Datáfono y el saldo en Nequi con los montos del sistema antes de cerrar.
+                </p>
+              </div>
             </CardContent>
           </Card>
         </div>
@@ -426,34 +418,24 @@ export default function FiscalControlPage() {
 
             {zStep === 2 && (
               <div className="space-y-8 animate-in fade-in slide-in-from-right-4">
-                <div className="text-center space-y-2"><h3 className="text-2xl font-black uppercase text-slate-900">2. Arqueo Desglosado</h3><p className="text-xs font-bold text-slate-400 uppercase italic">Ingresa billetes y monedas físicos en cajón.</p></div>
-                <ScrollArea className="h-[350px] pr-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    {[
-                      { id: '100k', label: '$100.000', color: 'bg-emerald-50' },
-                      { id: '50k', label: '$50.000', color: 'bg-purple-50' },
-                      { id: '20k', label: '$20.000', color: 'bg-orange-50' },
-                      { id: '10k', label: '$10.000', color: 'bg-blue-50' },
-                      { id: '5k', label: '$5.000', color: 'bg-pink-50' },
-                      { id: '2k', label: '$2.000', color: 'bg-cyan-50' },
-                      { id: '1k', label: '$1.000', color: 'bg-slate-50' },
-                      { id: 'coins', label: 'Monedas Total', color: 'bg-amber-50' },
-                    ].map((den) => (
-                      <div key={den.id} className={cn("p-4 rounded-2xl border border-transparent hover:border-slate-200 transition-all", den.color)}>
-                        <Label className="text-[10px] font-black uppercase text-slate-500">{den.label}</Label>
-                        <Input 
-                          type="number" 
-                          className="h-10 bg-white/50 border-none font-black text-sm mt-1" 
-                          placeholder="0"
-                          value={denominations[den.id] || ""}
-                          onChange={(e) => setDenominations({...denominations, [den.id]: Number(e.target.value) || 0})}
-                        />
-                      </div>
-                    ))}
+                <div className="text-center space-y-2"><h3 className="text-2xl font-black uppercase text-slate-900">2. Conteo de Efectivo</h3><p className="text-xs font-bold text-slate-400 uppercase italic">Ingresa el total de dinero físico (billetes y monedas) en caja.</p></div>
+                <div className="space-y-4">
+                  <Label className="text-[10px] font-black uppercase text-slate-400 ml-2">Total Efectivo Físico Contado</Label>
+                  <div className="relative">
+                    <Banknote className="absolute left-6 top-1/2 -translate-y-1/2 h-8 w-8 text-emerald-500" />
+                    <Input 
+                      type="number" 
+                      value={cashPhysical} 
+                      onChange={e => setCashPhysical(e.target.value)} 
+                      className="h-24 rounded-[2rem] bg-emerald-50/50 border-emerald-100 px-20 font-black text-4xl text-emerald-900 text-center" 
+                      placeholder="0" 
+                    />
                   </div>
-                </ScrollArea>
-                <div className="p-6 bg-slate-900 rounded-2xl flex justify-between items-center text-white"><span className="text-[10px] font-black uppercase tracking-widest text-primary">Total Físico:</span><span className="text-2xl font-black">{formatCurrencyDetailed(totalDenominations)}</span></div>
-                <div className="flex gap-4"><Button variant="ghost" className="flex-1 h-14 uppercase font-black text-[9px]" onClick={() => setZStep(1)}>Atrás</Button><Button className="flex-[2] h-14 bg-primary text-white rounded-xl font-black uppercase text-[9px]" onClick={() => setZStep(3)}>Validar Gastos</Button></div>
+                </div>
+                <div className="flex gap-4">
+                  <Button variant="ghost" className="flex-1 h-14 uppercase font-black text-[9px]" onClick={() => setZStep(1)}>Atrás</Button>
+                  <Button className="flex-[2] h-14 bg-primary text-white rounded-xl font-black uppercase text-[9px]" onClick={() => setZStep(3)}>Validar Gastos</Button>
+                </div>
               </div>
             )}
 
@@ -482,10 +464,10 @@ export default function FiscalControlPage() {
                   <div className="flex justify-between text-primary"><span>Base Mañana:</span><span className="font-black">-{formatCurrencyDetailed(Number(cashBase))}</span></div>
                   <div className="h-px bg-slate-200 w-full my-2 border-dashed" />
                   <div className="flex justify-between text-slate-900"><span>Efectivo Esperado:</span><span className="font-black">{formatCurrencyDetailed(stats.cash - stats.expensesTotal - Number(cashBase))}</span></div>
-                  <div className="flex justify-between text-primary"><span>Efectivo Físico:</span><span className="font-black">{formatCurrencyDetailed(totalDenominations)}</span></div>
-                  <div className={cn("flex justify-between text-lg font-black pt-4 border-t", (totalDenominations - (stats.cash - stats.expensesTotal - Number(cashBase))) < 0 ? "text-destructive" : "text-emerald-600")}>
+                  <div className="flex justify-between text-primary"><span>Efectivo Físico:</span><span className="font-black">{formatCurrencyDetailed(Number(cashPhysical))}</span></div>
+                  <div className={cn("flex justify-between text-lg font-black pt-4 border-t", (Number(cashPhysical) - (stats.cash - stats.expensesTotal - Number(cashBase))) < 0 ? "text-destructive" : "text-emerald-600")}>
                     <span>Diferencia:</span>
-                    <span>{formatCurrencyDetailed(totalDenominations - (stats.cash - stats.expensesTotal - Number(cashBase)))}</span>
+                    <span>{formatCurrencyDetailed(Number(cashPhysical) - (stats.cash - stats.expensesTotal - Number(cashBase)))}</span>
                   </div>
                 </div>
                 <Button className="w-full h-16 bg-slate-900 text-white rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-2xl" onClick={finalizeZReport}>Confirmar, Guardar e Imprimir Z</Button>
