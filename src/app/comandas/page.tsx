@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState, useMemo } from "react"
+import { useState, useMemo, useEffect } from "react"
 import { 
   Search, 
   Trash2, 
@@ -62,6 +62,7 @@ export default function ComandasPage() {
   const { user } = useUser()
   const { toast } = useToast()
   
+  const [mounted, setMounted] = useState(false)
   const [searchTerm, setSearchTerm] = useState("")
   const [cart, setCart] = useState<CartItem[]>([])
   const [activeCategory, setActiveCategory] = useState("Todos")
@@ -72,6 +73,10 @@ export default function ComandasPage() {
 
   const categories = ["Todos", "Entradas", "Platos Fuertes", "Bebidas", "Postres"]
   const tables = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"]
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   const userProfileRef = useMemoFirebase(() => {
     if (!db || !user?.email) return null;
@@ -97,12 +102,12 @@ export default function ComandasPage() {
   const { data: allOrders } = useCollection(ordersQuery)
 
   const todayOrders = useMemo(() => {
-    if (!allOrders) return []
+    if (!allOrders || !mounted) return []
     const startOfToday = new Date()
     startOfToday.setHours(0, 0, 0, 0)
     const todayIso = startOfToday.toISOString()
     return allOrders.filter(o => o.createdAt >= todayIso)
-  }, [allOrders])
+  }, [allOrders, mounted])
 
   const menuQuery = useMemoFirebase(() => {
     if (!db) return null
@@ -162,7 +167,6 @@ export default function ComandasPage() {
       waiterName: (profile?.displayName || user?.email?.split('@')[0] || 'Mesero').toUpperCase()
     }
 
-    // Escritura proactiva para soporte IndexedDB (Offline-First)
     setDoc(orderRef, orderData)
       .catch(async (err) => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
@@ -192,6 +196,8 @@ export default function ComandasPage() {
   function removeFromCart(id: string) {
     setCart(prev => prev.filter(i => i.id !== id))
   }
+
+  if (!mounted) return null;
 
   return (
     <div className="flex flex-col h-svh bg-white font-body overflow-hidden safe-area-bottom">

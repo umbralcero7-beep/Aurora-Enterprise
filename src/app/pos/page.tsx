@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState, useMemo } from "react"
+import { useState, useMemo, useEffect } from "react"
 import { 
   Search, 
   Loader2,
@@ -78,6 +78,7 @@ export default function POSPage() {
   const { toast } = useToast()
   const router = useRouter()
   
+  const [mounted, setMounted] = useState(false)
   const categories = ["Todos", "Entradas", "Platos Fuertes", "Bebidas", "Postres"]
   
   const [activeTab, setActiveTab] = useState("direct") 
@@ -98,6 +99,10 @@ export default function POSPage() {
     email: "",
     address: ""
   })
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   const userProfileRef = useMemoFirebase(() => {
     if (!db || !user?.email) return null;
@@ -176,7 +181,7 @@ export default function POSPage() {
     
     const isDirect = directCart.length > 0
     const cartToProcess = isDirect ? directCart : (selectedOrder?.items || [])
-    const totalToProcess = isDirect ? directCart.reduce((acc, i) => acc + (i.price * i.quantity), 0) * 1.15 : selectedOrder.total
+    const totalToProcess = isDirect ? directCart.reduce((acc, i) => acc + (i.price * i.quantity), 0) * 1.15 : (selectedOrder?.total || 0)
 
     if (cartToProcess.length === 0) {
       toast({ variant: "destructive", title: "Caja Vacía", description: "Selecciona productos o una mesa." })
@@ -195,7 +200,7 @@ export default function POSPage() {
     const invoiceData = {
       id: invoiceRef.id,
       orderId: isDirect ? "direct-sale" : selectedOrder.id,
-      orderNumber: isDirect ? `DIR-${Date.now().toString().slice(-4)}` : (selectedOrder.orderNumber || 'S/N'),
+      orderNumber: isDirect ? `DIR-${Date.now().toString().slice(-4)}` : (selectedOrder?.orderNumber || 'S/N'),
       invoiceNumber: invoiceNum,
       tableNumber: isDirect ? "PARA LLEVAR" : selectedOrder.tableNumber,
       customerName: isElectronic ? customerData.name : "Consumidor Final",
@@ -215,7 +220,6 @@ export default function POSPage() {
       cashierName: (profile?.displayName || user?.email?.split('@')[0] || 'CAJERO').toUpperCase()
     }
 
-    // Escritura proactiva para IndexedDB
     setDoc(invoiceRef, invoiceData)
       .catch(async (err) => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
@@ -236,8 +240,7 @@ export default function POSPage() {
         })
     }
 
-    // Asíncrono: IA facturación electrónica (No bloquea la base de datos local)
-    if (isElectronic && navigator.onLine) {
+    if (isElectronic && typeof navigator !== 'undefined' && navigator.onLine) {
       processElectronicInvoice({
         customerName: customerData.name,
         taxId: customerData.taxId,
@@ -265,6 +268,8 @@ export default function POSPage() {
   const currentTotal = directCart.length > 0 
     ? directCart.reduce((acc, i) => acc + (i.price * i.quantity), 0) * 1.15 
     : (selectedOrder?.total || 0)
+
+  if (!mounted) return null;
 
   return (
     <div className="flex flex-col lg:grid lg:grid-cols-12 h-[calc(100svh-2.5rem)] bg-white font-body overflow-hidden">
@@ -439,7 +444,7 @@ export default function POSPage() {
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    {(directCart.length > 0 ? directCart : selectedOrder.items).map((item: any) => (
+                    {(directCart.length > 0 ? directCart : (selectedOrder?.items || [])).map((item: any) => (
                       <div key={item.id} className="flex justify-between items-center">
                         <div className="flex items-center gap-2">
                           <div className="flex items-center bg-slate-50 rounded-md p-0.5 border text-[9px] font-black">

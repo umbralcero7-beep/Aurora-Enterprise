@@ -88,6 +88,7 @@ export default function DeliveriesPage() {
   const { user } = useUser()
   const { toast } = useToast()
   
+  const [mounted, setMounted] = useState(false)
   const [searchTerm, setSearchTerm] = useState("")
   const [menuSearch, setMenuSearch] = useState("")
   const [isRegisterOpen, setIsRegisterOpen] = useState(false)
@@ -109,6 +110,10 @@ export default function DeliveriesPage() {
     notes: ""
   })
   const [selectedItems, setSelectedItems] = useState<DeliveryItem[]>([])
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   const emailLower = user?.email?.toLowerCase();
   const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
@@ -150,16 +155,16 @@ export default function DeliveriesPage() {
   const dateLocale = language === 'es' ? es : enUS
 
   const todayCount = useMemo(() => {
-    if (!deliveries) return 0
+    if (!deliveries || !mounted) return 0
     const startOfToday = new Date()
     startOfToday.setHours(0, 0, 0, 0)
     return deliveries.filter(d => new Date(d.createdAt) >= startOfToday && d.status !== 'Anulado').length
-  }, [deliveries])
+  }, [deliveries, mounted])
 
   const cancelledCount = useMemo(() => {
-    if (!deliveries) return 0
+    if (!deliveries || !mounted) return 0
     return deliveries.filter(d => d.status === 'Anulado').length
-  }, [deliveries])
+  }, [deliveries, mounted])
 
   useEffect(() => {
     const fetchCustomer = async () => {
@@ -420,6 +425,8 @@ export default function DeliveriesPage() {
       return list.filter(d => d.status === 'Anulado')
     }
   }, [deliveries, searchTerm, viewMode])
+
+  if (!mounted) return null;
 
   return (
     <div className="p-6 md:p-10 space-y-8 bg-white min-h-full max-w-[1400px] mx-auto font-body">
@@ -698,7 +705,7 @@ export default function DeliveriesPage() {
                   <div className="space-y-3">
                     <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest border-b border-slate-50 pb-2">Comanda</p>
                     <ul className="space-y-2">
-                      {delivery.items?.map((item: any, idx: number) => (
+                      {(delivery.items || []).map((item: any, idx: number) => (
                         <li key={idx} className="flex justify-between items-center">
                           <div className="flex items-center gap-2">
                             <span className="h-5 w-5 rounded-md bg-slate-50 flex items-center justify-center text-[9px] font-black text-slate-500">{item.quantity}</span>

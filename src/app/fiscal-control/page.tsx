@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState, useMemo } from "react"
+import { useState, useMemo, useEffect } from "react"
 import { 
   FileText, 
   Printer, 
@@ -81,6 +81,7 @@ export default function FiscalControlPage() {
   const { toast } = useToast()
   const router = useRouter()
   
+  const [mounted, setMounted] = useState(false)
   const [generating, setGenerating] = useState<string | null>(null)
   const [reportPreview, setReportPreview] = useState<any | null>(null)
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
@@ -90,6 +91,10 @@ export default function FiscalControlPage() {
   const [cashBase, setCashBase] = useState<string>("0")
   const [cashPhysical, setCashPhysical] = useState<string>("")
   const [showZDialog, setShowZDialog] = useState(false)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   const userProfileRef = useMemoFirebase(() => {
     if (!db || !user?.email) return null;
@@ -134,14 +139,14 @@ export default function FiscalControlPage() {
   const { data: reports, isLoading: reportsLoading } = useCollection(fiscalReportsRef)
 
   const sessionStartIso = useMemo(() => {
-    if (reportsLoading) return new Date().toISOString(); 
+    if (reportsLoading || !mounted) return new Date().toISOString(); 
     const lastZ = (reports || []).find(r => r.type === 'Z');
     if (lastZ) return lastZ.timestamp;
     
     const d = new Date(); 
     d.setHours(0, 0, 0, 0);
     return d.toISOString();
-  }, [reports, reportsLoading])
+  }, [reports, reportsLoading, mounted])
 
   const sessionInvoices = useMemo(() => (allInvoices || []).filter(inv => (inv.timestamp || "") > sessionStartIso), [allInvoices, sessionStartIso])
   const sessionDeliveries = useMemo(() => (allDeliveries || []).filter(d => (d.createdAt || "") > sessionStartIso), [allDeliveries, sessionStartIso])
@@ -199,6 +204,7 @@ export default function FiscalControlPage() {
   }, [sessionInvoices, sessionDeliveries, sessionExpenses])
 
   const printFiscalReport = (report: any) => {
+    if (!mounted) return;
     const windowPrint = window.open('', '', 'width=600,height=800');
     if (windowPrint) {
       const formattedDate = format(new Date(report.timestamp), 'dd-MM-yyyy');
@@ -259,7 +265,7 @@ export default function FiscalControlPage() {
             <div class="section">
               <span class="section-title">DETALLE PRODUCTOS VENDIDOS</span>
               <table>
-                ${report.itemSales?.map((item: any) => `
+                ${(report.itemSales || []).map((item: any) => `
                   <tr class="item-row">
                     <td>${item.quantity}x ${item.name.toUpperCase()}</td>
                     <td align="right">$${item.total.toLocaleString()}</td>
@@ -354,7 +360,6 @@ export default function FiscalControlPage() {
           description: "Jornada cerrada correctamente. El sistema cerrará la sesión automáticamente en 3 segundos por seguridad de la sede." 
         });
         
-        // Protocolo de Cierre de Sesión Automático
         if (auth) {
           setTimeout(() => {
             signOut(auth).then(() => {
@@ -373,6 +378,8 @@ export default function FiscalControlPage() {
   }
 
   const dateLocale = language === 'es' ? es : enUS
+
+  if (!mounted) return null;
 
   return (
     <div className="p-10 space-y-10 bg-white min-h-full font-body max-w-[1600px] mx-auto">
@@ -452,7 +459,7 @@ export default function FiscalControlPage() {
                   ) : !reports || reports.length === 0 ? (
                     <TableRow><TableCell colSpan={3} className="text-center py-32 text-slate-400 font-bold italic">No hay cierres registrados.</TableCell></TableRow>
                   ) : (
-                    reports.map((report) => (
+                    (reports || []).map((report) => (
                       <TableRow key={report.id} className="hover:bg-slate-50/50 border-b border-slate-50">
                         <TableCell className="px-10 py-6"><div className="flex items-center gap-3"><span className="font-black text-slate-400 text-[10px]">#{report.reportNumber}</span><Badge className={cn("font-black uppercase text-[9px] rounded-full", report.type === 'Z' ? "bg-primary text-white" : "bg-secondary text-white")}>{report.type}</Badge></div></TableCell>
                         <TableCell className="text-[10px] font-black text-slate-500 uppercase">{format(new Date(report.timestamp), "PPpp", { locale: dateLocale })}</TableCell>
@@ -473,6 +480,13 @@ export default function FiscalControlPage() {
               <div className="flex items-center justify-between p-4 bg-emerald-50 rounded-2xl border border-emerald-100"><div className="flex items-center gap-3"><Banknote className="h-5 w-5 text-emerald-600" /><span className="text-[10px] font-black text-emerald-800 uppercase">Efectivo</span></div><span className="text-lg font-black text-emerald-900">{formatCurrencyDetailed(stats.cash)}</span></div>
               <div className="flex items-center justify-between p-4 bg-blue-50 rounded-2xl border border-blue-100"><div className="flex items-center gap-3"><CreditCard className="h-5 w-5 text-blue-600" /><span className="text-[10px] font-black text-blue-800 uppercase">Datáfono</span></div><span className="text-lg font-black text-blue-900">{formatCurrencyDetailed(stats.card)}</span></div>
               <div className="flex items-center justify-between p-4 bg-purple-50 rounded-2xl border border-purple-100"><div className="flex items-center gap-3"><Smartphone className="h-5 w-5 text-purple-600" /><span className="text-[10px] font-black text-purple-800 uppercase">Nequi</span></div><span className="text-lg font-black text-purple-900">{formatCurrencyDetailed(stats.digital)}</span></div>
+              
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex gap-3 items-center">
+                <Info className="h-4 w-4 text-primary shrink-0" />
+                <p className="text-[8px] font-bold text-slate-500 uppercase leading-relaxed italic">
+                  Concilia los vouchers de Datáfono y el saldo en Nequi con los montos del sistema antes de cerrar.
+                </p>
+              </div>
             </CardContent>
           </Card>
 
