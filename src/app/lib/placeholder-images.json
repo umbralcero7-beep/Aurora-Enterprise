@@ -24,6 +24,18 @@
       "description": "Gestión de logística y domicilios",
       "imageUrl": "https://picsum.photos/seed/aurora_delivery/800/600",
       "imageHint": "delivery truck"
+    },
+    {
+      "id": "aurora-inventory",
+      "description": "Control de insumos y materia prima",
+      "imageUrl": "https://picsum.photos/seed/aurora_inv/800/600",
+      "imageHint": "inventory management"
+    },
+    {
+      "id": "aurora-hr",
+      "description": "Gestión de talento humano",
+      "imageUrl": "https://picsum.photos/seed/aurora_hr/800/600",
+      "imageHint": "team management"
     }
   ]
 }
