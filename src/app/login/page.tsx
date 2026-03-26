@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth, useFirestore } from '@/firebase';
 import { 
   signInWithEmailAndPassword, 
@@ -41,6 +41,7 @@ export default function LoginPage() {
   const { toast } = useToast();
   const { language, setLanguage, t } = useLanguage();
   
+  const [mounted, setMounted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [showRegister, setShowRegister] = useState(false);
@@ -48,6 +49,11 @@ export default function LoginPage() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+
+  // Hydration Guard: Ensure component only renders fully on the client
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -119,6 +125,9 @@ export default function LoginPage() {
       setLoading(false);
     }
   };
+
+  // Prevent hydration mismatch by returning null during the initial server-side render pass
+  if (!mounted) return null;
 
   return (
     <div className="min-h-screen w-full flex flex-col items-center justify-center bg-slate-50 relative overflow-hidden selection:bg-primary/20">

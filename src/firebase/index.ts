@@ -41,15 +41,23 @@ export function initializeFirebase() {
 export function getSdks(firebaseApp: FirebaseApp) {
   // En v11, initializeFirestore con persistentLocalCache es el método más estable para evitar INTERNAL ASSERTION FAILED
   // especialmente en entornos de múltiples pestañas o recargas rápidas (HMR).
+  // CRITICAL: Persistence (IndexedDB) is only available in the browser.
+  const isBrowser = typeof window !== 'undefined';
   let firestore;
-  try {
-    firestore = initializeFirestore(firebaseApp, {
-      localCache: persistentLocalCache({
-        tabManager: persistentMultipleTabManager(),
-      }),
-    });
-  } catch (e) {
-    // Si ya está inicializado (puede pasar en Next.js con HMR), obtenemos la instancia existente
+
+  if (isBrowser) {
+    try {
+      firestore = initializeFirestore(firebaseApp, {
+        localCache: persistentLocalCache({
+          tabManager: persistentMultipleTabManager(),
+        }),
+      });
+    } catch (e) {
+      // Si ya está inicializado (puede pasar en Next.js con HMR), obtenemos la instancia existente
+      firestore = getFirestore(firebaseApp);
+    }
+  } else {
+    // Modo Servidor (SSR): Inicialización sin persistencia local
     firestore = getFirestore(firebaseApp);
   }
 
