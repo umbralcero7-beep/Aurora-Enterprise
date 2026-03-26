@@ -1,85 +1,952 @@
-
 {
   "entities": {
-    "Business": {
+    "User": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Business",
+      "title": "User",
       "type": "object",
-      "description": "Entidad maestra que representa una marca, unidad de negocio o establecimiento independiente. Permite el aislamiento lógico de datos en entornos multitenencia (Ejemplos: Marca_A, Marca_B).",
+      "description": "Represents a user within the system, linked to an external authentication system and associated with specific roles.",
       "properties": {
-        "id": { "type": "string", "description": "Identificador único de la unidad de negocio (ej: sede-norte-01)." },
-        "name": { "type": "string", "description": "Nombre comercial del establecimiento." },
-        "taxId": { "type": "string", "description": "NIT, RUT o identificación legal de la unidad." },
-        "address": { "type": "string" },
-        "email": { "type": "string", "format": "email" },
-        "taxRate": { "type": "number", "default": 8 },
-        "brandTheme": { "type": "string", "description": "Configuración visual específica de la unidad de negocio." }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "externalAuthId": {
+          "type": "string",
+          "description": "Identifier for the user from the external authentication system (e.g., JWT)."
+        },
+        "name": {
+          "type": "string",
+          "description": "The full name of the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the user.",
+          "format": "email"
+        },
+        "roleIds": {
+          "type": "array",
+          "description": "References to Roles assigned to this user. (Relationship: User N:N Role)",
+          "items": {
+            "type": "string"
+          }
+        }
       },
-      "required": ["id", "name", "taxId"]
+      "required": [
+        "id",
+        "externalAuthId",
+        "name",
+        "email",
+        "roleIds"
+      ]
     },
-    "Invoice": {
+    "Role": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Invoice",
+      "title": "Role",
       "type": "object",
-      "description": "Representa un documento fiscal universal vinculado a una unidad de negocio específica para cumplimiento legal.",
+      "description": "Defines a user role within the system, specifying permission levels.",
       "properties": {
-        "id": { "type": "string" },
-        "invoiceNumber": { "type": "string" },
-        "isElectronic": { "type": "boolean" },
-        "customerName": { "type": "string" },
-        "customerTaxId": { "type": "string" },
-        "total": { "type": "number" },
-        "timestamp": { "type": "string", "format": "date-time" },
-        "businessId": { "type": "string", "description": "Vínculo de propiedad con la marca para garantizar aislamiento de datos." }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Role entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the role (e.g., 'ADMIN', 'SUPERVISOR')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A description of the role's responsibilities and permissions."
+        },
+        "permissionLevel": {
+          "type": "number",
+          "description": "A numeric value representing the hierarchy or scope of permissions for this role (e.g., 5 for ADMIN, 1 for CASHIER)."
+        }
       },
-      "required": ["id", "invoiceNumber", "total", "businessId"]
+      "required": [
+        "id",
+        "name",
+        "description",
+        "permissionLevel"
+      ]
     },
-    "Vendor": {
+    "Category": {
       "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "Vendor",
+      "title": "Category",
       "type": "object",
-      "description": "Entidad inspirada en NetSuite para la gestión unificada de proveedores y cadena de suministro.",
+      "description": "Organizes products into logical groups for better management and reporting.",
       "properties": {
-        "id": { "type": "string" },
-        "name": { "type": "string" },
-        "category": { "type": "string", "enum": ["Alimentos", "Bebidas", "Servicios", "Logística"] },
-        "leadTime": { "type": "number", "description": "Días promedio de entrega." },
-        "rating": { "type": "number", "description": "Calificación de cumplimiento." },
-        "businessId": { "type": "string" }
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Category entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the product category."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description of the category."
+        }
       },
-      "required": ["id", "name", "businessId"]
+      "required": [
+        "id",
+        "name",
+        "description"
+      ]
+    },
+    "Supplier": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Supplier",
+      "type": "object",
+      "description": "Represents a vendor or supplier from whom products are sourced.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Supplier entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the supplier."
+        },
+        "contactPerson": {
+          "type": "string",
+          "description": "The primary contact person at the supplier."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the supplier.",
+          "format": "email"
+        },
+        "phone": {
+          "type": "string",
+          "description": "The phone number of the supplier."
+        },
+        "address": {
+          "type": "string",
+          "description": "The physical address of the supplier."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "contactPerson",
+        "email",
+        "phone",
+        "address"
+      ]
+    },
+    "Product": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Product",
+      "type": "object",
+      "description": "Represents an item managed in the inventory, including its details and current stock.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Product entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the product."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of the product."
+        },
+        "sku": {
+          "type": "string",
+          "description": "Stock Keeping Unit (SKU) for the product, typically a unique identifier."
+        },
+        "currentStock": {
+          "type": "number",
+          "description": "The current quantity of the product in stock."
+        },
+        "reorderPoint": {
+          "type": "number",
+          "description": "The stock level at which a new order should be placed for this product."
+        },
+        "unitOfMeasure": {
+          "type": "string",
+          "description": "The unit in which the product is measured (e.g., 'units', 'kg', 'liters')."
+        },
+        "purchasePrice": {
+          "type": "number",
+          "description": "The default or last known average purchase price of the product."
+        },
+        "salePrice": {
+          "type": "number",
+          "description": "The default selling price of the product."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Indicates if the product is currently active and available for sale/purchase."
+        },
+        "categoryId": {
+          "type": "string",
+          "description": "Reference to the Category this product belongs to. (Relationship: Category 1:N Product)"
+        },
+        "supplierIds": {
+          "type": "array",
+          "description": "References to Suppliers who provide this product. (Relationship: Supplier N:N Product)",
+          "items": {
+            "type": "string"
+          }
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the product record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the product record was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "sku",
+        "currentStock",
+        "unitOfMeasure",
+        "categoryId",
+        "isActive",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StockMovement": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "StockMovement",
+      "type": "object",
+      "description": "Records every transaction that affects the quantity of a product in inventory.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the StockMovement entity."
+        },
+        "productId": {
+          "type": "string",
+          "description": "Reference to the Product affected by this movement. (Relationship: Product 1:N StockMovement)"
+        },
+        "movementType": {
+          "type": "string",
+          "description": "The type of stock movement (e.g., 'receipt', 'sale', 'adjustment', 'transfer_in', 'transfer_out', 'return')."
+        },
+        "quantity": {
+          "type": "number",
+          "description": "The quantity of product moved. Positive for inflow (receipts), negative for outflow (sales)."
+        },
+        "movementDate": {
+          "type": "string",
+          "description": "The date and time when the stock movement occurred.",
+          "format": "date-time"
+        },
+        "unitCost": {
+          "type": "number",
+          "description": "The cost per unit at the time of this movement, crucial for inventory valuation methods (FIFO, LIFO, Weighted Average)."
+        },
+        "relatedDocumentId": {
+          "type": "string",
+          "description": "Optional reference to a related document (e.g., PurchaseOrder ID, SalesOrder ID) for context."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description or reason for the stock movement."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who performed or recorded this stock movement. (Relationship: User 1:N StockMovement)"
+        }
+      },
+      "required": [
+        "id",
+        "productId",
+        "movementType",
+        "quantity",
+        "movementDate",
+        "unitCost",
+        "userId"
+      ]
+    },
+    "PurchaseOrder": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PurchaseOrder",
+      "type": "object",
+      "description": "Represents an order placed with a supplier for specific products.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the PurchaseOrder entity."
+        },
+        "supplierId": {
+          "type": "string",
+          "description": "Reference to the Supplier from whom the order is placed. (Relationship: Supplier 1:N PurchaseOrder)"
+        },
+        "orderDate": {
+          "type": "string",
+          "description": "The date and time the purchase order was created.",
+          "format": "date-time"
+        },
+        "expectedDeliveryDate": {
+          "type": "string",
+          "description": "The anticipated date of delivery for the ordered items.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the purchase order (e.g., 'pending', 'received', 'canceled')."
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "The total monetary value of all items in the purchase order."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who created this purchase order. (Relationship: User 1:N PurchaseOrder)"
+        }
+      },
+      "required": [
+        "id",
+        "supplierId",
+        "orderDate",
+        "status",
+        "totalAmount",
+        "userId"
+      ]
+    },
+    "PurchaseOrderItem": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PurchaseOrderItem",
+      "type": "object",
+      "description": "Details for a specific product within a purchase order.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the PurchaseOrderItem entity."
+        },
+        "purchaseOrderId": {
+          "type": "string",
+          "description": "Reference to the parent PurchaseOrder. (Relationship: PurchaseOrder 1:N PurchaseOrderItem)"
+        },
+        "productId": {
+          "type": "string",
+          "description": "Reference to the Product being ordered. (Relationship: Product 1:N PurchaseOrderItem)"
+        },
+        "orderedQuantity": {
+          "type": "number",
+          "description": "The quantity of the product ordered."
+        },
+        "receivedQuantity": {
+          "type": "number",
+          "description": "The quantity of the product that has been received so far."
+        },
+        "unitPrice": {
+          "type": "number",
+          "description": "The price per unit for this specific item in the purchase order."
+        },
+        "totalPrice": {
+          "type": "number",
+          "description": "The total price for this line item (orderedQuantity * unitPrice)."
+        }
+      },
+      "required": [
+        "id",
+        "purchaseOrderId",
+        "productId",
+        "orderedQuantity",
+        "receivedQuantity",
+        "unitPrice",
+        "totalPrice"
+      ]
+    },
+    "Customer": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Customer",
+      "type": "object",
+      "description": "Represents a customer who purchases products from the system.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Customer entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The full name or company name of the customer."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the customer.",
+          "format": "email"
+        },
+        "phone": {
+          "type": "string",
+          "description": "The phone number of the customer."
+        },
+        "address": {
+          "type": "string",
+          "description": "The billing or shipping address of the customer."
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "SalesOrder": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "SalesOrder",
+      "type": "object",
+      "description": "Represents a customer's order for products, containing details about the sale.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the SalesOrder entity."
+        },
+        "customerId": {
+          "type": "string",
+          "description": "Reference to the Customer who placed the order. (Relationship: Customer 1:N SalesOrder)"
+        },
+        "orderDate": {
+          "type": "string",
+          "description": "The date and time the sales order was created.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The current status of the sales order (e.g., 'pending', 'completed', 'canceled', 'shipped')."
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "The total monetary value of all items in the sales order."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who processed or created this sales order. (Relationship: User 1:N SalesOrder)"
+        }
+      },
+      "required": [
+        "id",
+        "customerId",
+        "orderDate",
+        "status",
+        "totalAmount",
+        "userId"
+      ]
+    },
+    "SalesOrderItem": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "SalesOrderItem",
+      "type": "object",
+      "description": "Details for a specific product included in a customer's sales order.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the SalesOrderItem entity."
+        },
+        "salesOrderId": {
+          "type": "string",
+          "description": "Reference to the parent SalesOrder. (Relationship: SalesOrder 1:N SalesOrderItem)"
+        },
+        "productId": {
+          "type": "string",
+          "description": "Reference to the Product being sold. (Relationship: Product 1:N SalesOrderItem)"
+        },
+        "quantity": {
+          "type": "number",
+          "description": "The quantity of the product sold in this line item."
+        },
+        "unitPrice": {
+          "type": "number",
+          "description": "The selling price per unit for this specific item in the sales order."
+        },
+        "totalPrice": {
+          "type": "number",
+          "description": "The total price for this line item (quantity * unitPrice)."
+        }
+      },
+      "required": [
+        "id",
+        "salesOrderId",
+        "productId",
+        "quantity",
+        "unitPrice",
+        "totalPrice"
+      ]
+    },
+    "DemandPrediction": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "DemandPrediction",
+      "type": "object",
+      "description": "Stores the results of AI-powered demand prediction for products.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the DemandPrediction entity."
+        },
+        "productId": {
+          "type": "string",
+          "description": "Reference to the Product for which the demand is predicted. (Relationship: Product 1:N DemandPrediction)"
+        },
+        "predictionDate": {
+          "type": "string",
+          "description": "The date and time when this prediction was generated.",
+          "format": "date-time"
+        },
+        "periodStart": {
+          "type": "string",
+          "description": "The start date of the period for which demand is predicted.",
+          "format": "date-time"
+        },
+        "periodEnd": {
+          "type": "string",
+          "description": "The end date of the period for which demand is predicted.",
+          "format": "date-time"
+        },
+        "predictedQuantity": {
+          "type": "number",
+          "description": "The predicted quantity of the product demanded for the specified period."
+        },
+        "confidenceScore": {
+          "type": "number",
+          "description": "A score indicating the confidence level of the prediction (e.g., 0.0 to 1.0)."
+        },
+        "modelVersion": {
+          "type": "string",
+          "description": "Identifier for the version of the AI model used for this prediction."
+        }
+      },
+      "required": [
+        "id",
+        "productId",
+        "predictionDate",
+        "periodStart",
+        "periodEnd",
+        "predictedQuantity",
+        "modelVersion"
+      ]
+    },
+    "AnomalyDetection": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "AnomalyDetection",
+      "type": "object",
+      "description": "Records anomalies detected by the AI module in sales or inventory data.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the AnomalyDetection entity."
+        },
+        "productId": {
+          "type": "string",
+          "description": "Reference to the Product associated with the anomaly, if applicable. (Relationship: Product 1:N AnomalyDetection)"
+        },
+        "anomalyType": {
+          "type": "string",
+          "description": "The type or category of the detected anomaly (e.g., 'UnusualSalesDrop', 'SuspiciousStockMovement')."
+        },
+        "detectionDate": {
+          "type": "string",
+          "description": "The date and time when the anomaly was detected.",
+          "format": "date-time"
+        },
+        "severity": {
+          "type": "string",
+          "description": "The severity level of the anomaly (e.g., 'low', 'medium', 'high')."
+        },
+        "description": {
+          "type": "string",
+          "description": "A detailed description of the detected anomaly and its context."
+        },
+        "dataPointDate": {
+          "type": "string",
+          "description": "The date of the data point that triggered the anomaly detection.",
+          "format": "date-time"
+        },
+        "resolved": {
+          "type": "boolean",
+          "description": "Indicates whether the anomaly has been reviewed and resolved."
+        },
+        "resolvedByUserId": {
+          "type": "string",
+          "description": "Reference to the User who resolved the anomaly. (Relationship: User 1:N AnomalyDetection)"
+        },
+        "resolvedDate": {
+          "type": "string",
+          "description": "The date and time when the anomaly was resolved.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "anomalyType",
+        "detectionDate",
+        "severity",
+        "description",
+        "dataPointDate",
+        "resolved"
+      ]
+    },
+    "OptimizationRecommendation": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "OptimizationRecommendation",
+      "type": "object",
+      "description": "Stores recommendations generated by the AI module for optimal purchasing and stock levels.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the OptimizationRecommendation entity."
+        },
+        "productId": {
+          "type": "string",
+          "description": "Reference to the Product for which the recommendation is made. (Relationship: Product 1:N OptimizationRecommendation)"
+        },
+        "recommendationDate": {
+          "type": "string",
+          "description": "The date and time when this recommendation was generated.",
+          "format": "date-time"
+        },
+        "recommendedPurchaseQuantity": {
+          "type": "number",
+          "description": "The quantity of the product recommended for purchase to optimize inventory."
+        },
+        "reasoning": {
+          "type": "string",
+          "description": "Explanation or logic behind the recommendation, often based on predicted demand and current stock."
+        },
+        "safetyStockLevel": {
+          "type": "number",
+          "description": "The calculated safety stock level considered for this recommendation."
+        },
+        "modelVersion": {
+          "type": "string",
+          "description": "Identifier for the version of the AI model used to generate this recommendation."
+        }
+      },
+      "required": [
+        "id",
+        "productId",
+        "recommendationDate",
+        "recommendedPurchaseQuantity",
+        "reasoning",
+        "modelVersion"
+      ]
     }
   },
   "auth": {
-    "providers": ["password", "anonymous"]
+    "providers": [
+      "password",
+      "anonymous"
+    ]
   },
   "firestore": {
     "structure": [
       {
-        "path": "/businesses/{businessId}",
+        "path": "/users/{userId}",
         "definition": {
-          "entityName": "Business",
-          "schema": { "$ref": "#/backend/entities/Business" },
-          "description": "Registro maestro de las unidades de negocio en el ecosistema Aurora."
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "User profiles, where userId corresponds to request.auth.uid. Access is typically restricted to the user themselves and ADMINs. The 'roleIds' array within this document is for data consistency, but authorization relies on separate role-specific collections (DBAC)."
         }
       },
       {
-        "path": "/invoices/{invoiceId}",
+        "path": "/user_roles_admin/{userId}",
         "definition": {
-          "entityName": "Invoice",
-          "schema": { "$ref": "#/backend/entities/Invoice" },
-          "description": "Registros de transacciones filtrados por businessId para garantizar soberanía de datos por marca."
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "A sentinel collection to indicate if a user (userId) has the 'ADMIN' role. Used for Authorization Independence and DBAC (Existence over Content) in security rules. No additional fields are required in this document, its mere existence grants the role.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user (Firebase Authentication UID)."
+            }
+          ]
         }
       },
       {
-        "path": "/vendors/{vendorId}",
+        "path": "/user_roles_supervisor/{userId}",
         "definition": {
-          "entityName": "Vendor",
-          "schema": { "$ref": "#/backend/entities/Vendor" },
-          "description": "Directorio maestro de proveedores para la gestión de compras y suministros."
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "A sentinel collection to indicate if a user (userId) has the 'SUPERVISOR' role. Used for Authorization Independence and DBAC (Existence over Content) in security rules. No additional fields are required in this document.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user (Firebase Authentication UID)."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/user_roles_inventory/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "A sentinel collection to indicate if a user (userId) has the 'INVENTORY' role. Used for Authorization Independence and DBAC (Existence over Content) in security rules. No additional fields are required in this document.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user (Firebase Authentication UID)."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/user_roles_auditor/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "A sentinel collection to indicate if a user (userId) has the 'AUDITOR' role. Used for Authorization Independence and DBAC (Existence over Content) in security rules. No additional fields are required in this document.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user (Firebase Authentication UID)."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/user_roles_cashier/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "A sentinel collection to indicate if a user (userId) has the 'CASHIER' role. Used for Authorization Independence and DBAC (Existence over Content) in security rules. No additional fields are required in this document.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user (Firebase Authentication UID)."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/roles/{roleId}",
+        "definition": {
+          "entityName": "Role",
+          "schema": {
+            "$ref": "#/backend/entities/Role"
+          },
+          "description": "Defines system-wide roles and their permission levels. These documents are generally read-only for most users, and only manageable by ADMINs or during system setup.",
+          "params": [
+            {
+              "name": "roleId",
+              "description": "The unique identifier for the role (e.g., 'ADMIN', 'SUPERVISOR')."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/categories/{categoryId}",
+        "definition": {
+          "entityName": "Category",
+          "schema": {
+            "$ref": "#/backend/entities/Category"
+          },
+          "description": "Stores product categories. Access is typically role-based, e.g., INVENTORY and ADMINs can manage, while AUDITORs and SUPERVISORs can read.",
+          "params": [
+            {
+              "name": "categoryId",
+              "description": "The unique identifier for the product category."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/suppliers/{supplierId}",
+        "definition": {
+          "entityName": "Supplier",
+          "schema": {
+            "$ref": "#/backend/entities/Supplier"
+          },
+          "description": "Manages supplier information. Access is typically role-based, e.g., INVENTORY and ADMINs can manage, while AUDITORs and SUPERVISORs can read.",
+          "params": [
+            {
+              "name": "supplierId",
+              "description": "The unique identifier for the supplier."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/products/{productId}",
+        "definition": {
+          "entityName": "Product",
+          "schema": {
+            "$ref": "#/backend/entities/Product"
+          },
+          "description": "Contains details for all inventory products. Access is strictly role-based: INVENTORY and ADMINs can manage, AUDITORs and SUPERVISORs can read. Includes 'categoryId' and 'supplierIds' for referencing, and 'createdAt' and 'updatedAt' for invariant checks.",
+          "params": [
+            {
+              "name": "productId",
+              "description": "The unique identifier for the product."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/stock_movements/{stockMovementId}",
+        "definition": {
+          "entityName": "StockMovement",
+          "schema": {
+            "$ref": "#/backend/entities/StockMovement"
+          },
+          "description": "Records all stock transactions. 'userId' tracks the user who performed the movement for auditing. Access is role-based: INVENTORY and ADMINs can create/read, AUDITORs can read.",
+          "params": [
+            {
+              "name": "stockMovementId",
+              "description": "The unique identifier for the stock movement."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/purchase_orders/{purchaseOrderId}",
+        "definition": {
+          "entityName": "PurchaseOrder",
+          "schema": {
+            "$ref": "#/backend/entities/PurchaseOrder"
+          },
+          "description": "Manages purchase orders placed with suppliers. 'userId' tracks the creator for auditing. Access is role-based: INVENTORY and ADMINs can manage, AUDITORs and SUPERVISORs can read. 'status' field enables explicit state modeling.",
+          "params": [
+            {
+              "name": "purchaseOrderId",
+              "description": "The unique identifier for the purchase order."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/purchase_orders/{purchaseOrderId}/items/{purchaseOrderItemId}",
+        "definition": {
+          "entityName": "PurchaseOrderItem",
+          "schema": {
+            "$ref": "#/backend/entities/PurchaseOrderItem"
+          },
+          "description": "Subcollection detailing individual items within a purchase order. Access is implicitly tied to the parent 'PurchaseOrder' document's role-based access, requiring no denormalization of authorization fields from the parent.",
+          "params": [
+            {
+              "name": "purchaseOrderId",
+              "description": "The unique identifier for the parent purchase order."
+            },
+            {
+              "name": "purchaseOrderItemId",
+              "description": "The unique identifier for the item within the purchase order."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/customers/{customerId}",
+        "definition": {
+          "entityName": "Customer",
+          "schema": {
+            "$ref": "#/backend/entities/Customer"
+          },
+          "description": "Manages customer information. Access is typically role-based, e.g., CASHIER, INVENTORY, and ADMINs can manage, AUDITORs and SUPERVISORs can read.",
+          "params": [
+            {
+              "name": "customerId",
+              "description": "The unique identifier for the customer."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/sales_orders/{salesOrderId}",
+        "definition": {
+          "entityName": "SalesOrder",
+          "schema": {
+            "$ref": "#/backend/entities/SalesOrder"
+          },
+          "description": "Manages sales orders placed by customers. 'userId' tracks the processor for auditing. Access is role-based: CASHIER and ADMINs can manage, AUDITORs, SUPERVISORs, and INVENTORY can read. 'status' field enables explicit state modeling.",
+          "params": [
+            {
+              "name": "salesOrderId",
+              "description": "The unique identifier for the sales order."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/sales_orders/{salesOrderId}/items/{salesOrderItemId}",
+        "definition": {
+          "entityName": "SalesOrderItem",
+          "schema": {
+            "$ref": "#/backend/entities/SalesOrderItem"
+          },
+          "description": "Subcollection detailing individual items within a sales order. Access is implicitly tied to the parent 'SalesOrder' document's role-based access, requiring no denormalization of authorization fields from the parent.",
+          "params": [
+            {
+              "name": "salesOrderId",
+              "description": "The unique identifier for the parent sales order."
+            },
+            {
+              "name": "salesOrderItemId",
+              "description": "The unique identifier for the item within the sales order."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/demand_predictions/{predictionId}",
+        "definition": {
+          "entityName": "DemandPrediction",
+          "schema": {
+            "$ref": "#/backend/entities/DemandPrediction"
+          },
+          "description": "Stores AI-generated demand predictions for products. Primarily read-only for roles like SUPERVISOR, INVENTORY, and ADMIN.",
+          "params": [
+            {
+              "name": "predictionId",
+              "description": "The unique identifier for the demand prediction."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/anomaly_detections/{anomalyId}",
+        "definition": {
+          "entityName": "AnomalyDetection",
+          "schema": {
+            "$ref": "#/backend/entities/AnomalyDetection"
+          },
+          "description": "Records anomalies detected by the AI module. 'resolvedByUserId' tracks resolution for auditing. Access is role-based, e.g., AUDITORs, SUPERVISORs, and ADMINs can read/manage resolution.",
+          "params": [
+            {
+              "name": "anomalyId",
+              "description": "The unique identifier for the anomaly detection record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/optimization_recommendations/{recommendationId}",
+        "definition": {
+          "entityName": "OptimizationRecommendation",
+          "schema": {
+            "$ref": "#/backend/entities/OptimizationRecommendation"
+          },
+          "description": "Stores AI-generated recommendations for purchasing and stock levels. Primarily read-only for roles like SUPERVISOR, INVENTORY, and ADMIN.",
+          "params": [
+            {
+              "name": "recommendationId",
+              "description": "The unique identifier for the optimization recommendation."
+            }
+          ]
         }
       }
     ],
-    "reasoning": "Arquitectura de multitenencia masiva diseñada para el aislamiento total de la información entre marcas independientes bajo una misma infraestructura cloud, incorporando lógicas de NetSuite OneWorld."
+    "reasoning": "The Firestore data structure for Aurora Inventory AI is designed adhering strictly to the core design principles and mandates, ensuring security, scalability, and debuggability. The primary strategy focuses on **Authorization Independence via Denormalization** and **Structural Segregation** to facilitate simple, robust, and easily debuggable security rules.\n\n**Authorization Independence (CRITICAL):**\nThis is achieved primarily through a Database Access Control (DBAC) model where user roles are denormalized into dedicated, top-level collections. Instead of storing an array of `roleIds` within a `User` document and using `get()` calls to check roles, we introduce specific collections for each role (e.g., `/user_roles_admin/{userId}`). A user is considered to have a particular role if a document with their `request.auth.uid` exists in the corresponding role collection. Firestore security rules can then use `exists(/databases/$(database)/documents/user_roles_admin/$(request.auth.uid))` which is an atomic, performant check that does not break transactions or batches, and explicitly avoids `get()` operations for authorization.\n\nFor subcollections like `PurchaseOrderItem` and `SalesOrderItem`, authorization independence is maintained because the parent documents (`PurchaseOrder`, `SalesOrder`) are not owned by a single user in a 'private data' sense that would require denormalizing an `ownerId` to the children. Instead, access to these organizational documents is granted based on a user's *system role* (e.g., 'INVENTORY' can manage Purchase Orders, 'CASHIER' can manage Sales Orders). Therefore, the security rules for these subcollections simply mirror the role-based access of their parent collection, eliminating the need to `get()` the parent document's attributes for authorization.\n\n**QAPs (Rules are not Filters):**\nQAPs are fully supported through **Structural Segregation** and the **DBAC model**:\n1.  **Structural Segregation:** Each collection (e.g., `/products`, `/categories`, `/suppliers`) holds documents that share the same security requirements. For example, all products in `/products` are accessible by users with the 'INVENTORY' role (for write) or 'AUDITOR' role (for read). This homogeneous security posture means that when a user requests a `list` of documents from a collection, the security rules do not need to filter results based on per-document permissions. Instead, if the user's role grants them `list` permission to that collection, they can retrieve all documents. This is efficient and prevents data leakage by design.\n2.  **DBAC for Roles:** By checking for role existence in dedicated collections, `list` operations for any main collection can be secured with a simple `exists()` check, ensuring that only authorized roles can perform `list` operations without requiring complex, performance-impacting filters in the rules themselves. For instance, `allow list: if exists(/databases/$(database)/documents/user_roles_inventory/$(request.auth.uid))` provides a clear and efficient way to secure `list` operations for the `/products` collection.\n\n**Consistency and Predictability:**\n*   Consistent naming conventions are used for paths (e.g., `_roles_` for role collections, descriptive wildcards like `{productId}`).\n*   Explicit state modeling is utilized (e.g., `status` field in `PurchaseOrder` and `SalesOrder`, `resolved` in `AnomalyDetection`).\n*   Hierarchical paths are maintained for nested entities (`/purchase_orders/{purchaseOrderId}/items/{purchaseOrderItemId}`) where logical. While `userId` fields exist in many entities (e.g., `StockMovement.userId`, `PurchaseOrder.userId`) for auditing and tracking, they are explicitly *not* used for primary authorization in the security rules; role-based access via DBAC is the sole determinant of permissions."
   }
 }

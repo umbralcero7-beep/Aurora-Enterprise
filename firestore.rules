@@ -1,46 +1,232 @@
+/**
+ * Aurora Inventory AI - Firestore Security Rules
+ * 
+ * CORE PHILOSOPHY
+ * This ruleset implements a Database Access Control (DBAC) model based on "Existence over Content." 
+ * Instead of checking fields within a user's document, authorization is determined by the existence 
+ * of a document in specific sentinel role collections (e.g., /user_roles_admin/). This ensures 
+ * high performance, atomic checks, and avoids costly get() calls during authorization.
+ * 
+ * DATA STRUCTURE
+ * - /users/{userId}: Private user profiles.
+ * - /user_roles_{role}/{userId}: Sentinel collections providing role-based access.
+ * - /products, /categories, /suppliers: Central inventory management.
+ * - /purchase_orders, /sales_orders: Transactional records with nested item subcollections.
+ * - /stock_movements: Auditable log of all inventory changes.
+ * - /demand_predictions, /anomaly_detections, /optimization_recommendations: AI-generated insights.
+ * 
+ * KEY SECURITY DECISIONS
+ * - Authorization Independence: User roles are separated from user data to prevent privilege escalation.
+ * - Structural Segregation: Access is managed at the collection level based on system roles.
+ * - Relational Integrity: On creation of transactional records, the 'userId' field is strictly validated
+ *   against the authenticated user's UID to ensure accurate auditing.
+ * - Prototyping Flexibility: Data types and general schemas are not enforced to allow rapid development; 
+ *   only critical relationship and ownership fields are validated.
+ */
 
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    /**
-     * AURORA OS V10.0 - PROTOCOLO DE BLINDAJE "CERO SHIELD"
-     * Implementación de Zero-Trust y Aislamiento Lógico por ADN de Negocio.
+
+    // --- HELPER FUNCTIONS ---
+
+    /** @description Checks if the user is authenticated with Firebase Auth. */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /** @description Checks if a user has a specific role via sentinel collection existence. */
+    function hasRole(role) {
+      // FIX: Corrected path interpolation for `exists()`.
+      // The `$(variable)` syntax is for path wildcards in `match` statements.
+      // For dynamic parts within an `exists()` path string literal, use string concatenation.
+      // Use path() to convert the string literal into a path type for exists().
+      let rolePath = path("/databases/" + database + "/documents/user_roles_" + role + "/" + request.auth.uid);
+      return isSignedIn() && exists(rolePath);
+    }
+
+    function isAdmin() { return hasRole('admin'); }
+    function isSupervisor() { return hasRole('supervisor'); }
+    function isInventory() { return hasRole('inventory'); }
+    function isAuditor() { return hasRole('auditor'); }
+    function isCashier() { return hasRole('cashier'); }
+
+    /** @description Checks if the user matches the provided userId. */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /** @description Verifies document existence for state-changing operations. */
+    function isExisting() {
+      return resource != null;
+    }
+
+    // --- COLLECTION RULES ---
+
+    /** 
+     * @description User profiles. Users can manage their own profile; Admins can manage all.
+     * @path /users/{userId}
+     * @allow (get) Authenticated user or Admin.
+     * @deny (write) If UID in path does not match request.auth.uid or user is not Admin.
+     * @principle Ownership and Admin oversight.
      */
-    
-    // Función maestra de auditoría de identidad
-    function getUserData() {
-      return get(/databases/$(database)/documents/users/$(request.auth.token.email.lower())).data;
-    }
-
-    // Verificación de autoridad global (Soporte Umbral Cero)
-    function isSupport() {
-      return request.auth.token.email.lower() == 'umbralcero7@gmail.com' || 
-             request.auth.token.email.lower() == 'amaroisaias611@gmail.com' ||
-             getUserData().role == 'SUPPORT';
-    }
-
-    // Blindaje de Multitenencia: El usuario solo accede a su propia unidad de negocio
-    function belongsToBusiness(docData) {
-      return isSupport() || (getUserData().businessId == docData.businessId);
-    }
-
-    // 1. Protección de Perfiles de Usuario
     match /users/{userId} {
-      allow get: if true; // Permitir lectura para validación de White-list
-      allow list, update: if request.auth != null && (request.auth.token.email.lower() == userId.lower() || isSupport());
-      allow create, delete: if request.auth != null && isSupport();
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if (isOwner(userId) || isAdmin()) && isExisting();
+      allow delete: if isAdmin() && isExisting();
     }
 
-    // 2. Blindaje de Operaciones (Facturas, Insumos, Pedidos, Personal)
-    match /{collection}/{docId} {
-      allow read: if request.auth != null && (isSupport() || belongsToBusiness(resource.data));
-      allow write: if request.auth != null && (isSupport() || belongsToBusiness(request.resource.data));
+    /** 
+     * @description Sentinel collections for RBAC. Only Admins can modify role assignments.
+     * @path /user_roles_{role}/{userId}
+     * @allow (get) Signed-in users to check their own/others' status.
+     * @deny (write) Any non-Admin user.
+     * @principle DBAC (Database Access Control) management.
+     */
+    match /user_roles_admin/{userId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
     }
-    
-    // 3. Configuración Global del Sistema
-    match /config/{configId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && isSupport();
+    match /user_roles_supervisor/{userId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+    match /user_roles_inventory/{userId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+    match /user_roles_auditor/{userId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+    match /user_roles_cashier/{userId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    /** 
+     * @description Product Categories, Suppliers, and Products. Managed by Inventory/Admin.
+     * @path /categories/{id}, /suppliers/{id}, /products/{id}
+     * @allow (list) Auditor or Supervisor for review.
+     * @deny (create) Cashier or unauthenticated users.
+     * @principle Role-based management of core entities.
+     */
+    match /categories/{id} {
+      allow get, list: if isAdmin() || isInventory() || isSupervisor() || isAuditor();
+      allow create, update, delete: if (isAdmin() || isInventory()) && (request.method == 'create' || isExisting());
+    }
+    match /suppliers/{id} {
+      allow get, list: if isAdmin() || isInventory() || isSupervisor() || isAuditor();
+      allow create, update, delete: if (isAdmin() || isInventory()) && (request.method == 'create' || isExisting());
+    }
+    match /products/{id} {
+      allow get, list: if isAdmin() || isInventory() || isSupervisor() || isAuditor();
+      allow create, update, delete: if (isAdmin() || isInventory()) && (request.method == 'create' || isExisting());
+    }
+
+    /** 
+     * @description Stock Movements. Permanent audit log.
+     * @path /stock_movements/{id}
+     * @allow (create) Inventory/Admin, must link their own userId.
+     * @deny (update/delete) Disallowed to maintain audit trail integrity.
+     * @principle Immutable audit logs with creator validation.
+     */
+    match /stock_movements/{id} {
+      allow get, list: if isAdmin() || isInventory() || isAuditor();
+      allow create: if (isAdmin() || isInventory()) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if false; 
+    }
+
+    /** 
+     * @description Purchase Orders and sub-items.
+     * @path /purchase_orders/{id}
+     * @allow (manage) Inventory or Admin roles.
+     * @deny (delete) If the document does not exist or user lacks roles.
+     * @principle Transactional integrity via role restriction.
+     */
+    match /purchase_orders/{purchaseOrderId} {
+      allow get, list: if isAdmin() || isInventory() || isSupervisor() || isAuditor();
+      allow create: if (isAdmin() || isInventory()) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if (isAdmin() || isInventory()) && isExisting();
+
+      match /items/{itemId} {
+        allow get, list: if isAdmin() || isInventory() || isSupervisor() || isAuditor();
+        allow create, update, delete: if (isAdmin() || isInventory()) && (request.method == 'create' || isExisting());
+      }
+    }
+
+    /** 
+     * @description Customer data management.
+     * @path /customers/{id}
+     * @allow (manage) Cashier, Inventory, or Admin.
+     * @deny (list) Unauthenticated users.
+     * @principle Broad functional access for operational roles.
+     */
+    match /customers/{id} {
+      allow get, list: if isAdmin() || isInventory() || isCashier() || isSupervisor() || isAuditor();
+      allow create, update, delete: if (isAdmin() || isInventory() || isCashier()) && (request.method == 'create' || isExisting());
+    }
+
+    /** 
+     * @description Sales Orders and sub-items.
+     * @path /sales_orders/{id}
+     * @allow (create) Cashiers/Admins linking their UID.
+     * @deny (update) Changing the processor (userId) after creation.
+     * @principle Auditable sales processing.
+     */
+    match /sales_orders/{salesOrderId} {
+      allow get, list: if isAdmin() || isCashier() || isInventory() || isSupervisor() || isAuditor();
+      allow create: if (isAdmin() || isCashier()) && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if (isAdmin() || isCashier()) && isExisting() && request.resource.data.userId == resource.data.userId;
+
+      match /items/{itemId} {
+        allow get, list: if isAdmin() || isCashier() || isInventory() || isSupervisor() || isAuditor();
+        allow create, update, delete: if (isAdmin() || isCashier()) && (request.method == 'create' || isExisting());
+      }
+    }
+
+    /** 
+     * @description AI Module Results. Read-only for authorized roles.
+     * @path /demand_predictions/{id}, /optimization_recommendations/{id}
+     * @allow (read) Supervisor, Inventory, Admin.
+     * @deny (write) Any client-side request; these are managed by backend/AI services.
+     * @principle System-generated content protection.
+     */
+    match /demand_predictions/{id} {
+      allow get, list: if isAdmin() || isInventory() || isSupervisor();
+      allow create, update, delete: if false;
+    }
+    match /optimization_recommendations/{id} {
+      allow get, list: if isAdmin() || isInventory() || isSupervisor();
+      allow create, update, delete: if false;
+    }
+
+    /** 
+     * @description Anomaly Detections. Reviewed and resolved by Auditors/Admins.
+     * @path /anomaly_detections/{id}
+     * @allow (update) To resolve an anomaly, must link resolving userId.
+     * @deny (create) Direct client creation.
+     * @principle Supervised audit resolution.
+     */
+    match /anomaly_detections/{id} {
+      allow get, list: if isAdmin() || isAuditor() || isSupervisor();
+      allow create: if false; // Only backend/AI creates these.
+      allow update: if (isAdmin() || isAuditor()) && isExisting() && request.resource.data.resolvedByUserId == request.auth.uid;
+      allow delete: if isAdmin() && isExisting();
+    }
+
+    /** 
+     * @description System Roles definitions.
+     * @path /roles/{roleId}
+     * @allow (get) Any signed-in user.
+     * @deny (write) Anyone except Admin.
+     * @principle Read-only reference data for clients.
+     */
+    match /roles/{roleId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
     }
   }
 }

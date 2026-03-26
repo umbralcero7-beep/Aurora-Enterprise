@@ -2,68 +2,42 @@
 
 import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
-import { getAuth, Auth } from 'firebase/auth';
-import { 
-  getFirestore, 
-  initializeFirestore, 
-  persistentLocalCache, 
-  persistentMultipleTabManager,
-  Firestore,
-  memoryLocalCache
-} from 'firebase/firestore';
+import { getAuth } from 'firebase/auth';
+import { getFirestore } from 'firebase/firestore'
 
-// Singleton para mantener las instancias y evitar re-inicializaciones costosas
-let sdkInstance: { firebaseApp: FirebaseApp; auth: Auth; firestore: Firestore } | null = null;
-
+// IMPORTANT: DO NOT MODIFY THIS FUNCTION
 export function initializeFirebase() {
-  // Patrón singleton para evitar múltiples inicializaciones en entornos SSR/HMR
-  if (sdkInstance) return sdkInstance;
-
-  let firebaseApp: FirebaseApp;
-  
   if (!getApps().length) {
+    // Important! initializeApp() is called without any arguments because Firebase App Hosting
+    // integrates with the initializeApp() function to provide the environment variables needed to
+    // populate the FirebaseOptions in production. It is critical that we attempt to call initializeApp()
+    // without arguments.
+    let firebaseApp;
     try {
+      // Attempt to initialize via Firebase App Hosting environment variables
+      firebaseApp = initializeApp();
+    } catch (e) {
+      // Only warn in production because it's normal to use the firebaseConfig to initialize
+      // during development
+      if (process.env.NODE_ENV === "production") {
+        console.warn('Automatic initialization failed. Falling back to firebase config object.', e);
+      }
       firebaseApp = initializeApp(firebaseConfig);
-    } catch (e) {
-      firebaseApp = getApp();
     }
-  } else {
-    firebaseApp = getApp();
+
+    return getSdks(firebaseApp);
   }
 
-  const isBrowser = typeof window !== 'undefined';
-  let firestore: Firestore;
+  // If already initialized, return the SDKs with the already initialized App
+  return getSdks(getApp());
+}
 
-  if (isBrowser) {
-    try {
-      // Configuración de persistencia exclusiva para el navegador (Modo Offline)
-      firestore = initializeFirestore(firebaseApp, {
-        localCache: persistentLocalCache({
-          tabManager: persistentMultipleTabManager(),
-        }),
-      });
-    } catch (e) {
-      // Fallback si ya está inicializado o falla el acceso a IndexedDB
-      firestore = getFirestore(firebaseApp);
-    }
-  } else {
-    // Configuración para el servidor (SSR): Solo memoria para evitar errores de hidratación
-    try {
-      firestore = initializeFirestore(firebaseApp, {
-        localCache: memoryLocalCache(),
-      });
-    } catch (e) {
-      firestore = getFirestore(firebaseApp);
-    }
-  }
-
-  sdkInstance = {
+export function getSdks(firebaseApp: FirebaseApp) {
+  return {
     firebaseApp,
     auth: getAuth(firebaseApp),
-    firestore
+    firestore: getFirestore(firebaseApp)
   };
-
-  return sdkInstance;
 }
 
 export * from './provider';

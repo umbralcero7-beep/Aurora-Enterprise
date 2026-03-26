@@ -1,8 +1,7 @@
 'use client';
 import { getAuth, type User } from 'firebase/auth';
-import { getApps } from 'firebase/app';
 
-export type SecurityRuleContext = {
+type SecurityRuleContext = {
   path: string;
   operation: 'get' | 'list' | 'create' | 'update' | 'delete' | 'write';
   requestResourceData?: any;
@@ -37,9 +36,13 @@ interface SecurityRuleRequest {
 
 /**
  * Builds a security-rule-compliant auth object from the Firebase User.
+ * @param currentUser The currently authenticated Firebase user.
+ * @returns An object that mirrors request.auth in security rules, or null.
  */
 function buildAuthObject(currentUser: User | null): FirebaseAuthObject | null {
-  if (!currentUser) return null;
+  if (!currentUser) {
+    return null;
+  }
 
   const token: FirebaseAuthToken = {
     name: currentUser.displayName,
@@ -59,27 +62,30 @@ function buildAuthObject(currentUser: User | null): FirebaseAuthObject | null {
     },
   };
 
-  return { uid: currentUser.uid, token: token };
+  return {
+    uid: currentUser.uid,
+    token: token,
+  };
 }
 
 /**
  * Builds the complete, simulated request object for the error message.
- * Safe for SSR and pre-initialization environments.
+ * It safely tries to get the current authenticated user.
+ * @param context The context of the failed Firestore operation.
+ * @returns A structured request object.
  */
 function buildRequestObject(context: SecurityRuleContext): SecurityRuleRequest {
   let authObject: FirebaseAuthObject | null = null;
-  
-  // Solo intentamos obtener auth si Firebase ha sido inicializado y estamos en el cliente
-  if (typeof window !== 'undefined' && getApps().length > 0) {
-    try {
-      const firebaseAuth = getAuth();
-      const currentUser = firebaseAuth.currentUser;
-      if (currentUser) {
-        authObject = buildAuthObject(currentUser);
-      }
-    } catch (e) {
-      // Silencio absoluto si auth no está listo
+  try {
+    // Safely attempt to get the current user.
+    const firebaseAuth = getAuth();
+    const currentUser = firebaseAuth.currentUser;
+    if (currentUser) {
+      authObject = buildAuthObject(currentUser);
     }
+  } catch {
+    // This will catch errors if the Firebase app is not yet initialized.
+    // In this case, we'll proceed without auth information.
   }
 
   return {
@@ -90,12 +96,20 @@ function buildRequestObject(context: SecurityRuleContext): SecurityRuleRequest {
   };
 }
 
+/**
+ * Builds the final, formatted error message for the LLM.
+ * @param requestObject The simulated request object.
+ * @returns A string containing the error message and the JSON payload.
+ */
 function buildErrorMessage(requestObject: SecurityRuleRequest): string {
-  return `FirestoreError: Missing or insufficient permissions: The following request was denied by Firestore Security Rules:\n${JSON.stringify(requestObject, null, 2)}`;
+  return `Missing or insufficient permissions: The following request was denied by Firestore Security Rules:
+${JSON.stringify(requestObject, null, 2)}`;
 }
 
 /**
  * A custom error class designed to be consumed by an LLM for debugging.
+ * It structures the error information to mimic the request object
+ * available in Firestore Security Rules.
  */
 export class FirestorePermissionError extends Error {
   public readonly request: SecurityRuleRequest;
