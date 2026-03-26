@@ -16,6 +16,7 @@ import {
 let sdkInstance: { firebaseApp: FirebaseApp; auth: Auth; firestore: Firestore } | null = null;
 
 export function initializeFirebase() {
+  // Patrón singleton para evitar múltiples inicializaciones en HMR
   if (sdkInstance) return sdkInstance;
 
   let firebaseApp: FirebaseApp;
@@ -24,8 +25,7 @@ export function initializeFirebase() {
     try {
       firebaseApp = initializeApp(firebaseConfig);
     } catch (e) {
-      console.error('Firebase initialization error:', e);
-      firebaseApp = initializeApp(firebaseConfig);
+      firebaseApp = getApp();
     }
   } else {
     firebaseApp = getApp();
@@ -36,18 +36,18 @@ export function initializeFirebase() {
 
   if (isBrowser) {
     try {
-      // Intentamos inicializar con persistencia para modo Offline
+      // Configuración de persistencia exclusiva para el navegador (Modo Offline)
       firestore = initializeFirestore(firebaseApp, {
         localCache: persistentLocalCache({
           tabManager: persistentMultipleTabManager(),
         }),
       });
     } catch (e) {
-      // Si ya está inicializado o falla (ej: incógnito), obtenemos la instancia estándar
+      // Fallback si ya está inicializado o falla el acceso a IndexedDB
       firestore = getFirestore(firebaseApp);
     }
   } else {
-    // En el servidor (SSR) usamos memoria siempre
+    // Configuración para el servidor (SSR): Solo memoria
     try {
       firestore = initializeFirestore(firebaseApp, {
         localCache: memoryLocalCache(),
