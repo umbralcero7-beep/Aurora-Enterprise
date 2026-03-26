@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useMemo, useEffect } from "react"
@@ -91,6 +90,9 @@ export default function FiscalControlPage() {
   const [cashBase, setCashBase] = useState<string>("0")
   const [cashPhysical, setCashPhysical] = useState<string>("")
   const [showZDialog, setShowZDialog] = useState(false)
+  
+  // Hydration state para evitar errores de fecha servidor/cliente
+  const [sessionStartIso, setSessionStartIso] = useState<string>("")
 
   useEffect(() => {
     setMounted(true)
@@ -138,15 +140,19 @@ export default function FiscalControlPage() {
   const { data: allExpenses } = useCollection(expensesRef)
   const { data: reports, isLoading: reportsLoading } = useCollection(fiscalReportsRef)
 
-  const sessionStartIso = useMemo(() => {
-    if (reportsLoading || !mounted) return new Date().toISOString(); 
-    const lastZ = (reports || []).find(r => r.type === 'Z');
-    if (lastZ) return lastZ.timestamp;
+  // Establecer el inicio de sesión de forma segura para evitar hidratación fallida
+  useEffect(() => {
+    if (!mounted || reportsLoading) return;
     
-    const d = new Date(); 
-    d.setHours(0, 0, 0, 0);
-    return d.toISOString();
-  }, [reports, reportsLoading, mounted])
+    const lastZ = (reports || []).find(r => r.type === 'Z');
+    if (lastZ && lastZ.timestamp) {
+      setSessionStartIso(lastZ.timestamp);
+    } else {
+      const d = new Date(); 
+      d.setHours(0, 0, 0, 0);
+      setSessionStartIso(d.toISOString());
+    }
+  }, [reports, reportsLoading, mounted]);
 
   const sessionInvoices = useMemo(() => (allInvoices || []).filter(inv => (inv.timestamp || "") > sessionStartIso), [allInvoices, sessionStartIso])
   const sessionDeliveries = useMemo(() => (allDeliveries || []).filter(d => (d.createdAt || "") > sessionStartIso), [allDeliveries, sessionStartIso])
@@ -204,16 +210,15 @@ export default function FiscalControlPage() {
   }, [sessionInvoices, sessionDeliveries, sessionExpenses])
 
   const printFiscalReport = (report: any) => {
-    if (!mounted) return;
+    if (typeof window === 'undefined') return;
     const windowPrint = window.open('', '', 'width=600,height=800');
     if (windowPrint) {
       const formattedDate = format(new Date(report.timestamp), 'dd-MM-yyyy');
-      const docTitle = `Cierre_Fiscal_${report.type}_#${report.reportNumber}_${formattedDate}`;
       
       windowPrint.document.write(`
         <html>
           <head>
-            <title>${docTitle}</title>
+            <title>Reporte_Fiscal_${report.type}_#${report.reportNumber}</title>
             <style>
               body { font-family: 'Courier New', Courier, monospace; padding: 20px; font-size: 12px; line-height: 1.4; color: #000; width: 300px; margin: 0 auto; }
               .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 15px; }
@@ -224,7 +229,6 @@ export default function FiscalControlPage() {
               .grand-total { border: 2px solid #000; padding: 10px; text-align: center; margin-top: 15px; }
               .signature { margin-top: 40px; border-top: 1 solid #000; text-align: center; padding-top: 5px; font-size: 10px; }
               .serial-box { background: #000; color: #fff; padding: 5px; margin-bottom: 10px; font-weight: bold; font-size: 14px; text-align: center; }
-              .item-row { font-size: 10px; }
             </style>
           </head>
           <body>
@@ -241,7 +245,6 @@ export default function FiscalControlPage() {
                 <tr><td>VENTAS POS:</td><td align="right">${report.posCount}</td></tr>
                 <tr><td>RECAUDO POS:</td><td align="right">$${report.posTotal.toLocaleString()}</td></tr>
                 <tr><td>DOMICILIOS EXITOSOS:</td><td align="right">${report.deliveryCount}</td></tr>
-                <tr><td>DOMICILIOS ANULADOS:</td><td align="right">${report.cancelledDeliveryCount || 0}</td></tr>
                 <tr><td>RECAUDO DOM:</td><td align="right">$${report.deliveryTotal.toLocaleString()}</td></tr>
               </table>
             </div>
@@ -249,28 +252,16 @@ export default function FiscalControlPage() {
             <div class="section">
               <span class="section-title">DESGLOSE DE RECAUDO</span>
               <table>
-                <tr><td>EFECTIVO (SISTEMA):</td><td align="right">$${report.breakdown.cash.toLocaleString()}</td></tr>
+                <tr><td>EFECTIVO (SIS):</td><td align="right">$${report.breakdown.cash.toLocaleString()}</td></tr>
                 <tr><td>DATÁFONO:</td><td align="right">$${report.breakdown.card.toLocaleString()}</td></tr>
                 <tr><td>NEQUI:</td><td align="right">$${report.breakdown.digital.toLocaleString()}</td></tr>
                 ${report.type === 'Z' ? `
-                  <tr style="border-top: 1px dotted #000;"><td>GASTOS DEL DÍA (-):</td><td align="right">$${(report.expensesTotal || 0).toLocaleString()}</td></tr>
-                  <tr><td>BASE PARA MAÑANA (-):</td><td align="right">$${(report.cashBase || 0).toLocaleString()}</td></tr>
+                  <tr style="border-top: 1px dotted #000;"><td>GASTOS (-):</td><td align="right">$${(report.expensesTotal || 0).toLocaleString()}</td></tr>
+                  <tr><td>BASE (-):</td><td align="right">$${(report.cashBase || 0).toLocaleString()}</td></tr>
                   <tr style="font-weight:bold;"><td>EFECTIVO ESPERADO:</td><td align="right">$${(report.breakdown.cash - (report.expensesTotal || 0) - (report.cashBase || 0)).toLocaleString()}</td></tr>
                   <tr style="font-weight:bold;"><td>EFECTIVO FÍSICO:</td><td align="right">$${(report.actualCashCount || 0).toLocaleString()}</td></tr>
                   <tr style="font-weight:bold; color: ${report.discrepancy < 0 ? 'red' : 'black'};"><td>DIFERENCIA:</td><td align="right">$${(report.discrepancy || 0).toLocaleString()}</td></tr>
                 ` : ''}
-              </table>
-            </div>
-
-            <div class="section">
-              <span class="section-title">DETALLE PRODUCTOS VENDIDOS</span>
-              <table>
-                ${(report.itemSales || []).map((item: any) => `
-                  <tr class="item-row">
-                    <td>${item.quantity}x ${item.name.toUpperCase()}</td>
-                    <td align="right">$${item.total.toLocaleString()}</td>
-                  </tr>
-                `).join('')}
               </table>
             </div>
 
@@ -287,18 +278,12 @@ export default function FiscalControlPage() {
       `);
       windowPrint.document.close();
       windowPrint.focus();
-      setTimeout(() => { 
-        windowPrint.print(); 
-        windowPrint.close(); 
-      }, 500);
+      setTimeout(() => { windowPrint.print(); windowPrint.close(); }, 500);
     }
   }
 
   const generateReport = (type: 'X' | 'Z') => {
-    if (!db || !user || !effectiveBusinessId) {
-      toast({ variant: "destructive", title: "Atención", description: "Sincronizando identidad de sede..." });
-      return;
-    }
+    if (!db || !user || !effectiveBusinessId) return;
     setGenerating(type)
     
     const lastReportNumber = (reports || []).reduce((max, r) => Math.max(max, Number(r.reportNumber) || 0), 0);
@@ -324,8 +309,7 @@ export default function FiscalControlPage() {
 
     setReportPreview(reportData)
     if (type === 'Z') {
-      setZStep(1); 
-      setShowZDialog(true);
+      setZStep(1); setShowZDialog(true);
     } else {
       setIsPreviewOpen(true);
     }
@@ -355,24 +339,15 @@ export default function FiscalControlPage() {
         setCashPhysical(""); 
         setZStep(1);
         setReportPreview(null);
-        toast({ 
-          title: "Cierre Z Exitoso", 
-          description: "Jornada cerrada correctamente. El sistema cerrará la sesión automáticamente en 3 segundos por seguridad de la sede." 
-        });
+        toast({ title: "Cierre Z Exitoso", description: "Jornada cerrada. Sesión finalizando..." });
         
         if (auth) {
-          setTimeout(() => {
-            signOut(auth).then(() => {
-              router.push('/login');
-            });
-          }, 3000);
+          setTimeout(() => { signOut(auth).then(() => router.push('/login')); }, 3000);
         }
       })
       .catch(err => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({ 
-          path: `fiscal_reports/${finalReport.id}`, 
-          operation: 'create', 
-          requestResourceData: finalReport 
+          path: `fiscal_reports/${finalReport.id}`, operation: 'create', requestResourceData: finalReport 
         }));
       });
   }
@@ -423,7 +398,6 @@ export default function FiscalControlPage() {
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-black text-destructive tracking-tighter">{formatCurrencyDetailed(stats.expensesTotal)}</div>
-            <p className="text-[8px] mt-1 text-muted-foreground font-black uppercase tracking-tight italic">Facturas registradas en sesión.</p>
           </CardContent>
         </Card>
 
@@ -433,11 +407,8 @@ export default function FiscalControlPage() {
           </CardHeader>
           <CardContent className="flex flex-col items-center justify-center py-4 text-center">
             <div className="text-lg font-black text-slate-900 tracking-tighter leading-tight">
-              {format(new Date(sessionStartIso), "PPpp", { locale: dateLocale })}
+              {sessionStartIso ? format(new Date(sessionStartIso), "PPpp", { locale: dateLocale }) : 'Sincronizando...'}
             </div>
-            <p className="text-[8px] mt-2 text-muted-foreground font-black uppercase tracking-tight">
-              Desde Reporte Z #{reports?.find(r => r.type === 'Z')?.reportNumber || '---'}
-            </p>
           </CardContent>
         </Card>
       </div>
@@ -457,9 +428,9 @@ export default function FiscalControlPage() {
                   {reportsLoading ? (
                     <TableRow><TableCell colSpan={3} className="text-center py-24"><Loader2 className="h-10 w-10 animate-spin mx-auto text-primary"/></TableCell></TableRow>
                   ) : !reports || reports.length === 0 ? (
-                    <TableRow><TableCell colSpan={3} className="text-center py-32 text-slate-400 font-bold italic">No hay cierres registrados.</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={3} className="text-center py-32 text-slate-400 font-bold italic">Sin cierres.</TableCell></TableRow>
                   ) : (
-                    (reports || []).map((report) => (
+                    reports.map((report) => (
                       <TableRow key={report.id} className="hover:bg-slate-50/50 border-b border-slate-50">
                         <TableCell className="px-10 py-6"><div className="flex items-center gap-3"><span className="font-black text-slate-400 text-[10px]">#{report.reportNumber}</span><Badge className={cn("font-black uppercase text-[9px] rounded-full", report.type === 'Z' ? "bg-primary text-white" : "bg-secondary text-white")}>{report.type}</Badge></div></TableCell>
                         <TableCell className="text-[10px] font-black text-slate-500 uppercase">{format(new Date(report.timestamp), "PPpp", { locale: dateLocale })}</TableCell>
@@ -480,24 +451,7 @@ export default function FiscalControlPage() {
               <div className="flex items-center justify-between p-4 bg-emerald-50 rounded-2xl border border-emerald-100"><div className="flex items-center gap-3"><Banknote className="h-5 w-5 text-emerald-600" /><span className="text-[10px] font-black text-emerald-800 uppercase">Efectivo</span></div><span className="text-lg font-black text-emerald-900">{formatCurrencyDetailed(stats.cash)}</span></div>
               <div className="flex items-center justify-between p-4 bg-blue-50 rounded-2xl border border-blue-100"><div className="flex items-center gap-3"><CreditCard className="h-5 w-5 text-blue-600" /><span className="text-[10px] font-black text-blue-800 uppercase">Datáfono</span></div><span className="text-lg font-black text-blue-900">{formatCurrencyDetailed(stats.card)}</span></div>
               <div className="flex items-center justify-between p-4 bg-purple-50 rounded-2xl border border-purple-100"><div className="flex items-center gap-3"><Smartphone className="h-5 w-5 text-purple-600" /><span className="text-[10px] font-black text-purple-800 uppercase">Nequi</span></div><span className="text-lg font-black text-purple-900">{formatCurrencyDetailed(stats.digital)}</span></div>
-              
-              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex gap-3 items-center">
-                <Info className="h-4 w-4 text-primary shrink-0" />
-                <p className="text-[8px] font-bold text-slate-500 uppercase leading-relaxed italic">
-                  Concilia los vouchers de Datáfono y el saldo en Nequi con los montos del sistema antes de cerrar.
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="rounded-[2.5rem] bg-slate-50 border-slate-100 shadow-xl p-6">
-            <CardHeader className="p-0 pb-4 flex flex-row justify-between items-center">
-              <CardTitle className="text-[10px] font-black uppercase tracking-widest text-slate-400">Balance Domicilios</CardTitle>
-              <Truck className="h-4 w-4 text-primary" />
-            </CardHeader>
-            <CardContent className="p-0 space-y-3">
-              <div className="flex justify-between items-center"><span className="text-[9px] font-bold uppercase text-slate-500">Exitosos:</span><span className="font-black text-emerald-600">{stats.deliveryCount}</span></div>
-              <div className="flex justify-between items-center"><span className="text-[9px] font-bold uppercase text-slate-500">Anulados:</span><span className="font-black text-destructive">{stats.cancelledDeliveryCount}</span></div>
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex gap-3 items-center"><Info className="h-4 w-4 text-primary shrink-0" /><p className="text-[8px] font-bold text-slate-500 uppercase italic">Concilia los vouchers antes de cerrar.</p></div>
             </CardContent>
           </Card>
         </div>
@@ -506,80 +460,44 @@ export default function FiscalControlPage() {
       <Dialog open={showZDialog} onOpenChange={setShowZDialog}>
         <DialogContent className="max-w-xl rounded-[2.5rem] p-0 overflow-hidden bg-white border-none shadow-2xl">
           <div className="p-8 bg-slate-900 text-white flex justify-between items-center">
-            <div className="flex items-center gap-4">
-              <div className="h-12 w-12 rounded-2xl bg-primary/20 flex items-center justify-center border border-white/10"><ShieldCheck className="h-6 w-6 text-primary" /></div>
-              <div><DialogTitle className="text-xl font-black uppercase tracking-tighter">Protocolo Z: Paso {zStep} de 4</DialogTitle><p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Auditoría Total de Sede</p></div>
-            </div>
-            <div className="flex gap-1.5">{[1,2,3,4].map(s => <div key={s} className={cn("h-1 w-6 rounded-full transition-all", s <= zStep ? "bg-primary" : "bg-white/10")} />)}</div>
+            <div className="flex items-center gap-4"><div className="h-12 w-12 rounded-2xl bg-primary/20 flex items-center justify-center border border-white/10"><ShieldCheck className="h-6 w-6 text-primary" /></div><DialogTitle className="text-xl font-black uppercase tracking-tighter">Protocolo Z: Paso {zStep} de 4</DialogTitle></div>
           </div>
-
           <div className="p-10">
             {zStep === 1 && (
               <div className="space-y-8 animate-in fade-in slide-in-from-right-4">
-                <div className="text-center space-y-2"><h3 className="text-2xl font-black uppercase text-slate-900">1. Reserva de Base</h3><p className="text-xs font-bold text-slate-400 uppercase italic">Separa el efectivo para la apertura de mañana.</p></div>
-                <div className="space-y-4">
-                  <Label className="text-[10px] font-black uppercase text-slate-400 ml-2">Monto de Base para Mañana</Label>
-                  <Input type="number" value={cashBase} onChange={e => setCashBase(e.target.value)} className="h-20 rounded-2xl bg-slate-50 border-none font-black text-4xl text-primary text-center" placeholder="0" />
-                </div>
-                <Button className="w-full h-16 bg-slate-900 text-white rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl" onClick={() => setZStep(2)}>Continuar al Arqueo <ArrowRight className="ml-2 h-4 w-4" /></Button>
+                <div className="text-center space-y-2"><h3 className="text-2xl font-black uppercase text-slate-900">1. Reserva de Base</h3><p className="text-xs font-bold text-slate-400 uppercase italic">Efectivo para mañana.</p></div>
+                <div className="space-y-4"><Input type="number" value={cashBase} onChange={e => setCashBase(e.target.value)} className="h-20 rounded-2xl bg-slate-50 border-none font-black text-4xl text-primary text-center" placeholder="0" /></div>
+                <Button className="w-full h-16 bg-slate-900 text-white rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-xl" onClick={() => setZStep(2)}>Arqueo <ArrowRight className="ml-2 h-4 w-4" /></Button>
               </div>
             )}
-
             {zStep === 2 && (
               <div className="space-y-8 animate-in fade-in slide-in-from-right-4">
-                <div className="text-center space-y-2"><h3 className="text-2xl font-black uppercase text-slate-900">2. Conteo de Efectivo</h3><p className="text-xs font-bold text-slate-400 uppercase italic">Ingresa el total de dinero físico contado en caja.</p></div>
-                <div className="space-y-4">
-                  <Label className="text-[10px] font-black uppercase text-slate-400 ml-2">Total Efectivo Físico Contado</Label>
-                  <div className="relative">
-                    <Banknote className="absolute left-6 top-1/2 -translate-y-1/2 h-8 w-8 text-emerald-500" />
-                    <Input 
-                      type="number" 
-                      value={cashPhysical} 
-                      onChange={e => setCashPhysical(e.target.value)} 
-                      className="h-24 rounded-[2rem] bg-emerald-50/50 border-emerald-100 px-20 font-black text-4xl text-emerald-900 text-center" 
-                      placeholder="0" 
-                    />
-                  </div>
-                </div>
-                <div className="flex gap-4">
-                  <Button variant="ghost" className="flex-1 h-14 uppercase font-black text-[9px]" onClick={() => setZStep(1)}>Atrás</Button>
-                  <Button className="flex-[2] h-14 bg-primary text-white rounded-xl font-black uppercase text-[9px]" onClick={() => setZStep(3)}>Validar Gastos</Button>
-                </div>
+                <div className="text-center space-y-2"><h3 className="text-2xl font-black uppercase text-slate-900">2. Conteo de Efectivo</h3><p className="text-xs font-bold text-slate-400 uppercase italic">Ingresa el total contado.</p></div>
+                <div className="space-y-4"><Input type="number" value={cashPhysical} onChange={e => setCashPhysical(e.target.value)} className="h-24 rounded-[2rem] bg-emerald-50 border-emerald-100 font-black text-4xl text-emerald-900 text-center" placeholder="0" /></div>
+                <div className="flex gap-4"><Button variant="ghost" className="flex-1 h-14 font-black text-[9px]" onClick={() => setZStep(1)}>Atrás</Button><Button className="flex-[2] h-14 bg-primary text-white rounded-xl font-black uppercase text-[9px]" onClick={() => setZStep(3)}>Gastos</Button></div>
               </div>
             )}
-
             {zStep === 3 && (
               <div className="space-y-8 animate-in fade-in slide-in-from-right-4">
-                <div className="text-center space-y-2"><h3 className="text-2xl font-black uppercase text-slate-900">3. Auditoría de Gastos</h3><p className="text-xs font-bold text-slate-400 uppercase italic">Facturas pagadas con el efectivo de hoy.</p></div>
+                <div className="text-center space-y-2"><h3 className="text-2xl font-black uppercase text-slate-900">3. Auditoría de Gastos</h3></div>
                 <div className="bg-slate-50 rounded-[2rem] p-8 border border-slate-100 space-y-6">
-                  <div className="flex justify-between items-center"><span className="text-[10px] font-black uppercase text-slate-400 tracking-widest">Compras Registradas</span><span className="text-xl font-black text-destructive">{formatCurrencyDetailed(stats.expensesTotal)}</span></div>
-                  <ScrollArea className="h-[150px] bg-white rounded-xl p-4 border border-slate-50">
-                    {sessionExpenses.length === 0 ? <p className="text-[9px] text-center py-10 font-bold uppercase text-slate-300 italic">Sin gastos registrados.</p> : (
-                      <div className="space-y-3">{sessionExpenses.map(e => <div key={e.id} className="flex justify-between text-[10px] font-bold uppercase"><span>{e.description}</span><span className="text-destructive">-{formatCurrencyDetailed(e.amount)}</span></div>)}</div>
-                    )}
-                  </ScrollArea>
+                  <div className="flex justify-between items-center"><span className="text-[10px] font-black uppercase text-slate-400">Total Gastos</span><span className="text-xl font-black text-destructive">{formatCurrencyDetailed(stats.expensesTotal)}</span></div>
                 </div>
-                <div className="flex gap-4"><Button variant="ghost" className="flex-1 h-14 uppercase font-black text-[9px]" onClick={() => setZStep(2)}>Atrás</Button><Button className="flex-[2] h-14 bg-primary text-white rounded-xl font-black uppercase text-[9px]" onClick={() => setZStep(4)}>Finalizar Reporte Z</Button></div>
+                <div className="flex gap-4"><Button variant="ghost" className="flex-1 h-14 font-black text-[9px]" onClick={() => setZStep(2)}>Atrás</Button><Button className="flex-[2] h-14 bg-primary text-white rounded-xl font-black uppercase text-[9px]" onClick={() => setZStep(4)}>Finalizar Z</Button></div>
               </div>
             )}
-
             {zStep === 4 && (
               <div className="space-y-8 animate-in fade-in slide-in-from-right-4">
-                <div className="text-center space-y-2"><h3 className="text-2xl font-black uppercase text-slate-900">4. Resumen Fiscal</h3><p className="text-xs font-bold text-slate-400 uppercase italic">Conciliación final de la jornada.</p></div>
+                <div className="text-center space-y-2"><h3 className="text-2xl font-black uppercase text-slate-900">4. Resumen Fiscal</h3></div>
                 <div className="bg-slate-50 p-8 rounded-[2rem] border border-slate-100 space-y-4 text-[11px] font-mono uppercase">
-                  <div className="flex justify-between"><span>Ventas Brutas:</span><span className="font-black">{formatCurrencyDetailed(stats.totalCombined)}</span></div>
-                  <div className="flex justify-between"><span>Efectivo Sistema:</span><span className="font-black">{formatCurrencyDetailed(stats.cash)}</span></div>
-                  <div className="flex justify-between text-destructive"><span>Gastos Deducidos:</span><span className="font-black">-{formatCurrencyDetailed(stats.expensesTotal)}</span></div>
-                  <div className="flex justify-between text-primary"><span>Base Mañana:</span><span className="font-black">-{formatCurrencyDetailed(Number(cashBase))}</span></div>
-                  <div className="h-px bg-slate-200 w-full my-2 border-dashed" />
-                  <div className="flex justify-between text-slate-900"><span>Efectivo Esperado:</span><span className="font-black">{formatCurrencyDetailed(stats.cash - stats.expensesTotal - Number(cashBase))}</span></div>
+                  <div className="flex justify-between"><span>Ventas:</span><span className="font-black">{formatCurrencyDetailed(stats.totalCombined)}</span></div>
                   <div className="flex justify-between text-primary"><span>Efectivo Físico:</span><span className="font-black">{formatCurrencyDetailed(Number(cashPhysical))}</span></div>
                   <div className={cn("flex justify-between text-lg font-black pt-4 border-t", (Number(cashPhysical) - (stats.cash - stats.expensesTotal - Number(cashBase))) < 0 ? "text-destructive" : "text-emerald-600")}>
                     <span>Diferencia:</span>
                     <span>{formatCurrencyDetailed(Number(cashPhysical) - (stats.cash - stats.expensesTotal - Number(cashBase)))}</span>
                   </div>
                 </div>
-                <Button className="w-full h-16 bg-slate-900 text-white rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-2xl" onClick={finalizeZReport}>Confirmar, Guardar e Imprimir Z</Button>
+                <Button className="w-full h-16 bg-slate-900 text-white rounded-2xl font-black uppercase text-[10px] shadow-2xl" onClick={finalizeZReport}>Confirmar e Imprimir Z</Button>
               </div>
             )}
           </div>
@@ -588,18 +506,9 @@ export default function FiscalControlPage() {
 
       <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
         <DialogContent className="max-w-md p-0 overflow-hidden bg-white rounded-[2.5rem] shadow-2xl border-none">
-          <div className="p-8 bg-slate-900 text-white flex justify-between items-center"><DialogTitle className="text-xl font-black uppercase">Reporte Parcial X</DialogTitle><button onClick={() => setIsPreviewOpen(false)}><X className="h-6 w-6 opacity-50" /></button></div>
-          <ScrollArea className="max-h-[60vh] p-10"><div className="bg-slate-50 p-8 rounded-3xl font-mono text-[11px] space-y-4"><div className="text-center border-b border-dashed pb-6 mb-6 font-black">AURORA OS</div><div className="flex justify-between"><span>SERIAL:</span><span className="font-black text-primary">#{reportPreview?.reportNumber}</span></div><div className="flex justify-between"><span>TIPO:</span><span className="font-black">X (PARCIAL)</span></div><div className="flex justify-between"><span>FECHA:</span><span className="font-black">{format(new Date(), 'dd/MM/yyyy HH:mm')}</span></div><div className="border-y border-dashed py-6 my-6 space-y-3"><div className="flex justify-between"><span>VENTAS POS:</span><span>{formatCurrencyDetailed(stats.posTotal)}</span></div><div className="flex justify-between"><span>DOMICILIOS:</span><span>{formatCurrencyDetailed(stats.deliveryTotal)}</span></div><div className="flex justify-between font-black text-lg pt-2 border-t"><span>TOTAL:</span><span>{formatCurrencyDetailed(stats.totalCombined)}</span></div></div></div></ScrollArea>
-          <div className="p-8 border-t bg-slate-50"><Button className="w-full h-14 bg-primary text-white rounded-xl font-black uppercase text-[9px]" onClick={() => { printFiscalReport(reportPreview); setIsPreviewOpen(false); }}>Imprimir Soporte X</Button></div>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={isClosureSuccessOpen} onOpenChange={setIsClosureSuccessOpen}>
-        <DialogContent className="max-w-md rounded-[2.5rem] p-10 bg-white text-center border-none shadow-2xl">
-          <div className="h-20 w-20 bg-emerald-500 text-white rounded-full mx-auto flex items-center justify-center shadow-xl mb-6"><ShieldCheck className="h-10 w-10" /></div>
-          <DialogTitle className="text-2xl font-black uppercase mb-2">Jornada Cerrada</DialogTitle>
-          <DialogDescription className="text-xs font-bold text-slate-400 italic mb-8">El sistema se ha reiniciado. Se ha emitido el respaldo fiscal serializado para archivo físico.</DialogDescription>
-          <Button className="w-full h-14 bg-primary rounded-2xl font-black text-[10px] uppercase shadow-lg" onClick={() => setIsClosureSuccessOpen(false)}>Finalizar Auditoría</Button>
+          <div className="p-8 bg-slate-900 text-white flex justify-between items-center"><DialogTitle className="text-xl font-black uppercase">Reporte Parcial X</DialogTitle></div>
+          <ScrollArea className="max-h-[60vh] p-10"><div className="bg-slate-50 p-8 rounded-3xl font-mono text-[11px] space-y-4"><div className="text-center border-b border-dashed pb-6 mb-6 font-black">AURORA OS</div><div className="flex justify-between"><span>TOTAL:</span><span>{formatCurrencyDetailed(stats.totalCombined)}</span></div></div></ScrollArea>
+          <div className="p-8 border-t bg-slate-50"><Button className="w-full h-14 bg-primary text-white rounded-xl font-black uppercase text-[9px]" onClick={() => { printFiscalReport(reportPreview); setIsPreviewOpen(false); }}>Imprimir X</Button></div>
         </DialogContent>
       </Dialog>
     </div>

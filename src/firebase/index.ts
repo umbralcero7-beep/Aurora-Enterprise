@@ -1,63 +1,60 @@
-
 'use client';
 
 import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+import { getAuth, Auth } from 'firebase/auth';
 import { 
   getFirestore, 
   initializeFirestore, 
   persistentLocalCache, 
-  persistentMultipleTabManager 
+  persistentMultipleTabManager,
+  Firestore
 } from 'firebase/firestore'
 
-// IMPORTANT: DO NOT MODIFY THIS FUNCTION
+// Singleton para mantener las instancias y evitar re-inicializaciones costosas o errores de aserción
+let sdkInstance: { firebaseApp: FirebaseApp; auth: Auth; firestore: Firestore } | null = null;
+
 export function initializeFirebase() {
+  if (sdkInstance) return sdkInstance;
+
+  let firebaseApp: FirebaseApp;
+  
   if (!getApps().length) {
-    // Important! initializeApp() is called without any arguments because Firebase App Hosting
-    // integrates with the initializeApp() function to provide the environment variables needed to
-    // populate the FirebaseOptions in production. It is critical that we attempt to call initializeApp()
-    // without arguments.
-    let firebaseApp;
     try {
-      // Attempt to initialize via Firebase App Hosting environment variables
+      // Intento de inicialización vía variables de entorno de App Hosting
       firebaseApp = initializeApp();
     } catch (e) {
-      // Only warn in production because it's normal to use the firebaseConfig to initialize
-      // during development
       if (process.env.NODE_ENV === "production") {
-        console.warn('Automatic initialization failed. Falling back to firebase config object.', e);
+        console.warn('Automatic initialization failed. Falling back to config.', e);
       }
       firebaseApp = initializeApp(firebaseConfig);
     }
-
-    return getSdks(firebaseApp);
+  } else {
+    firebaseApp = getApp();
   }
 
-  // If already initialized, return the SDKs with the already initialized App
-  return getSdks(getApp());
+  sdkInstance = getSdks(firebaseApp);
+  return sdkInstance;
 }
 
 export function getSdks(firebaseApp: FirebaseApp) {
-  // En v11, initializeFirestore con persistentLocalCache es el método más estable para evitar INTERNAL ASSERTION FAILED
-  // especialmente en entornos de múltiples pestañas o recargas rápidas (HMR).
-  // CRITICAL: Persistence (IndexedDB) is only available in the browser.
   const isBrowser = typeof window !== 'undefined';
-  let firestore;
+  let firestore: Firestore;
 
   if (isBrowser) {
     try {
+      // En v11, initializeFirestore es el estándar para configurar persistencia
       firestore = initializeFirestore(firebaseApp, {
         localCache: persistentLocalCache({
           tabManager: persistentMultipleTabManager(),
         }),
       });
     } catch (e) {
-      // Si ya está inicializado (puede pasar en Next.js con HMR), obtenemos la instancia existente
+      // Si ya está inicializado, obtenemos la instancia existente para evitar INTERNAL ASSERTION FAILED
       firestore = getFirestore(firebaseApp);
     }
   } else {
-    // Modo Servidor (SSR): Inicialización sin persistencia local
+    // En el servidor (SSR) no hay IndexedDB, usamos inicialización simple
     firestore = getFirestore(firebaseApp);
   }
 

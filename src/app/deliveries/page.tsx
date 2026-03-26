@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useMemo, useEffect } from "react"
@@ -66,7 +65,6 @@ import { es, enUS } from "date-fns/locale"
 import { errorEmitter } from "@/firebase/error-emitter"
 import { FirestorePermissionError } from "@/firebase/errors"
 
-// Carta Aurora Precargada para Respaldo Demo
 const DEFAULT_MENU = [
   { id: 'p1', name: 'Hamburguesa Aurora', price: 35000, category: 'Platos Fuertes', available: true },
   { id: 'p2', name: 'Empanadas de Carne (3)', price: 15000, category: 'Entradas', available: true },
@@ -158,7 +156,7 @@ export default function DeliveriesPage() {
     if (!deliveries || !mounted) return 0
     const startOfToday = new Date()
     startOfToday.setHours(0, 0, 0, 0)
-    return deliveries.filter(d => new Date(d.createdAt) >= startOfToday && d.status !== 'Anulado').length
+    return deliveries.filter(d => d.createdAt && new Date(d.createdAt) >= startOfToday && d.status !== 'Anulado').length
   }, [deliveries, mounted])
 
   const cancelledCount = useMemo(() => {
@@ -185,11 +183,7 @@ export default function DeliveriesPage() {
               address: customer.address || prev.address
             }))
             setCustomerRecognized(true)
-            toast({
-              title: "Cero: Reconocimiento Exitoso",
-              description: `Datos cargados de ${customer.name}.`,
-              duration: 2500
-            })
+            toast({ title: "Cero: Reconocimiento Exitoso", description: `Datos cargados de ${customer.name}.`, duration: 2500 })
           } else {
             setCustomerRecognized(false)
           }
@@ -205,7 +199,7 @@ export default function DeliveriesPage() {
 
     const timer = setTimeout(fetchCustomer, 800)
     return () => clearTimeout(timer)
-  }, [deliveryData.phone, db, effectiveBusinessId])
+  }, [deliveryData.phone, db, effectiveBusinessId, toast])
 
   const activeMenu = (menuItems && menuItems.length > 0) ? menuItems : DEFAULT_MENU;
 
@@ -241,6 +235,7 @@ export default function DeliveriesPage() {
   const total = selectedItems.reduce((acc, i) => acc + (i.price * i.quantity), 0)
 
   const handlePrint = (order: any) => {
+    if (typeof window === 'undefined') return;
     const windowPrint = window.open('', '', 'width=600,height=800');
     if (windowPrint) {
       const ticketContent = (title: string) => `
@@ -324,6 +319,7 @@ export default function DeliveriesPage() {
       total: total,
       status: "Pendiente",
       venueId: effectiveBusinessId,
+      businessId: effectiveBusinessId,
       assignedVenue: effectiveVenueName,
       createdAt: new Date().toISOString(),
       registeredBy: user?.email || "System"
@@ -359,8 +355,7 @@ export default function DeliveriesPage() {
         }))
       });
 
-    toast({ title: "Despacho Iniciado", description: `Comanda #${orderNumber} enviada localmente (DUPLICADA).` })
-    
+    toast({ title: "Despacho Iniciado", description: `Comanda #${orderNumber} enviada localmente.` })
     handlePrint(orderData);
 
     setIsRegisterOpen(false)
@@ -398,7 +393,7 @@ export default function DeliveriesPage() {
 
   const confirmCancellation = () => {
     if (!cancellingDelivery || !cancelReason.trim() || confirmOrderNum !== cancellingDelivery.orderNumber.toString()) {
-      toast({ variant: "destructive", title: "Error de Validación", description: "Verifica el número de domicilio y el motivo." })
+      toast({ variant: "destructive", title: "Error de Validación", description: "Verifica el número de domicilio." })
       return
     }
 
@@ -436,7 +431,7 @@ export default function DeliveriesPage() {
             <Truck className="h-8 w-8 text-primary" />
             {t.deliveries.title} • {effectiveVenueName}
           </h1>
-          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Gestión de Domicilios y Duplicidad de Control (Rec/Mot).</p>
+          <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Gestión de Domicilios y Control Dual (Rec/Mot).</p>
         </div>
         <div className="flex gap-3 w-full md:w-auto">
           <Button 
@@ -447,7 +442,7 @@ export default function DeliveriesPage() {
             onClick={() => setViewMode(viewMode === 'active' ? 'cancelled' : 'active')}
           >
             <XCircle className="mr-2 h-4 w-4" /> 
-            {viewMode === 'active' ? `Domicilios Anulados (${cancelledCount})` : "Ver Domicilios Activos"}
+            {viewMode === 'active' ? `Anulados (${cancelledCount})` : "Ver Activos"}
           </Button>
           <Dialog open={isRegisterOpen} onOpenChange={setIsRegisterOpen}>
             <DialogTrigger asChild>
@@ -465,31 +460,29 @@ export default function DeliveriesPage() {
                         Comanda #{todayCount + 1}
                       </DialogTitle>
                       {customerRecognized && (
-                        <Badge className="bg-emerald-50 text-white font-black text-[7px] uppercase tracking-widest animate-in fade-in zoom-in-95 duration-500">
+                        <Badge className="bg-emerald-50 text-emerald-600 font-black text-[7px] uppercase tracking-widest animate-in fade-in zoom-in-95 duration-500">
                           <Bot className="h-2.5 w-2.5 mr-1" /> Cero: Conocido
                         </Badge>
                       )}
                     </div>
-                    <DialogDescription className="text-xs font-bold italic text-slate-400">Reconocimiento automático de clientes (Escala Masiva).</DialogDescription>
                   </DialogHeader>
                   <div className="space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="space-y-1">
-                        <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-2">Teléfono (Búsqueda CRM)</Label>
+                        <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-2">Teléfono (CRM)</Label>
                         <div className="relative">
-                          <Phone className={cn("absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 transition-colors", isSearchingCustomer ? "animate-pulse text-primary" : customerRecognized ? "text-emerald-500" : "text-slate-300")} />
+                          <Phone className={cn("absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4", isSearchingCustomer ? "animate-pulse text-primary" : customerRecognized ? "text-emerald-500" : "text-slate-300")} />
                           <Input 
                             type="tel"
-                            placeholder="300 000 0000"
-                            className={cn("h-12 pl-12 rounded-xl bg-slate-50 border-none font-black text-sm", customerRecognized && "ring-2 ring-emerald-500/20 bg-emerald-50/10")}
+                            placeholder="300..."
+                            className={cn("h-12 pl-12 rounded-xl bg-slate-50 border-none font-black text-sm", customerRecognized && "ring-2 ring-emerald-500/20")}
                             value={deliveryData.phone}
                             onChange={(e) => setDeliveryData({...deliveryData, phone: e.target.value})}
                           />
-                          {customerRecognized && <Check className="absolute right-4 top-1/2 -translate-y-1/2 h-4 w-4 text-emerald-500 animate-in zoom-in duration-300" />}
                         </div>
                       </div>
                       <div className="space-y-1">
-                        <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-2">Nombre del Cliente</Label>
+                        <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-2">Nombre</Label>
                         <div className="relative">
                           <User className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300" />
                           <Input 
@@ -501,31 +494,21 @@ export default function DeliveriesPage() {
                       </div>
                     </div>
                     <div className="space-y-1">
-                      <div className="flex justify-between items-center ml-2">
-                        <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400">Dirección de Entrega</Label>
-                        {customerRecognized && (
-                          <span className="text-[7px] font-black text-primary uppercase flex items-center gap-1 animate-pulse">
-                            <History className="h-2 w-2" /> Última registrada
-                          </span>
-                        )}
-                      </div>
-                      <div className="relative group">
-                        <MapPin className={cn("absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4", customerRecognized ? "text-primary" : "text-slate-300")} />
+                      <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-2">Dirección de Entrega</Label>
+                      <div className="relative">
+                        <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300" />
                         <Input 
-                          className={cn("h-12 pl-12 rounded-xl bg-slate-50 border-none font-bold text-xs uppercase transition-all", customerRecognized && "bg-white border-2 border-primary/10 shadow-inner")}
+                          className="h-12 pl-12 rounded-xl bg-slate-50 border-none font-bold text-xs uppercase"
                           value={deliveryData.address}
                           onChange={(e) => setDeliveryData({...deliveryData, address: e.target.value})}
                         />
-                        <button className="absolute right-4 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <Edit2 className="h-3 w-3 text-slate-300 hover:text-primary" />
-                        </button>
                       </div>
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-2">Instrucciones Especiales</Label>
+                      <Label className="text-[9px] font-black uppercase tracking-widest text-slate-400 ml-2">Instrucciones</Label>
                       <Textarea 
                         className="h-20 rounded-xl bg-slate-50 border-none font-bold text-xs pt-3 uppercase resize-none"
-                        placeholder="Ej: Portería, apto 201..."
+                        placeholder="Ej: Apto 201..."
                         value={deliveryData.notes}
                         onChange={(e) => setDeliveryData({...deliveryData, notes: e.target.value})}
                       />
@@ -596,7 +579,11 @@ export default function DeliveriesPage() {
                       <span className="text-[9px] font-black uppercase text-slate-400">Total Pedido</span>
                       <span className="text-xl font-black text-primary tracking-tighter">{formatCurrencyDetailed(total)}</span>
                     </div>
-                    <Button className="w-full bg-primary hover:bg-primary/90 h-14 rounded-xl font-black text-[10px] uppercase tracking-widest shadow-lg shadow-primary/20 flex gap-2 active:scale-95" onClick={handleRegister} disabled={isFinishing}>
+                    <Button 
+                      className="w-full bg-primary hover:bg-primary/90 h-14 rounded-xl font-black text-[10px] uppercase tracking-widest shadow-lg shadow-primary/20 flex gap-2 active:scale-95" 
+                      onClick={handleRegister} 
+                      disabled={isFinishing || selectedItems.length === 0}
+                    >
                       {isFinishing ? <Loader2 className="animate-spin h-4 w-4" /> : <><Printer className="h-4 w-4" /> Despachar e Imprimir (x2)</>}
                     </Button>
                   </div>
@@ -607,38 +594,11 @@ export default function DeliveriesPage() {
         </div>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card className="bg-slate-50 border-slate-100 shadow-xl rounded-[2rem] p-2 transition-all hover:shadow-2xl">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Domicilios de Hoy</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-4xl font-black text-primary tracking-tighter">{todayCount}</div>
-            <p className="text-[9px] mt-2 text-muted-foreground font-black uppercase tracking-tight flex items-center gap-1">
-              <TrendingUp className="h-3 w-3 text-emerald-500" /> Trazabilidad Activa
-            </p>
-          </CardContent>
-        </Card>
-        <Card className="bg-slate-50 border-slate-100 shadow-xl rounded-[2rem] p-2 transition-all hover:shadow-2xl">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Estado de Bajas</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-4xl font-black text-slate-900 tracking-tighter">
-              {cancelledCount}
-            </div>
-            <p className="text-[9px] mt-2 text-muted-foreground font-black uppercase tracking-tight flex items-center gap-1">
-              <XCircle className="h-3 w-3 text-destructive" /> Registros Anulados
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
       <div className="relative">
         <Search className="absolute left-6 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
         <Input 
-          placeholder="Buscar por # Comanda, teléfono o nombre..."
-          className="pl-16 h-16 rounded-[1.8rem] bg-slate-50 border-none text-sm font-bold placeholder:text-slate-300 shadow-none focus:ring-2 focus:ring-primary/10"
+          placeholder="Buscar domicilio..."
+          className="pl-16 h-16 rounded-[1.8rem] bg-slate-50 border-none text-sm font-bold placeholder:text-slate-300"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
         />
@@ -647,16 +607,14 @@ export default function DeliveriesPage() {
       {isLoading ? (
         <div className="flex flex-col items-center justify-center py-40 gap-4">
           <Loader2 className="h-10 w-10 animate-spin text-primary" />
-          <p className="font-black text-primary uppercase text-[10px] tracking-widest">Consultando Flujo Externo...</p>
+          <p className="font-black text-primary uppercase text-[10px] tracking-widest">Consultando Flujo...</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {filteredDeliveries.length === 0 ? (
             <div className="col-span-full py-40 text-center border-4 border-dashed rounded-[2.5rem] bg-slate-50/50">
               <Truck className="h-16 w-16 mx-auto mb-6 opacity-10 text-slate-400" />
-              <p className="text-slate-300 font-black uppercase text-xs tracking-widest">
-                {viewMode === 'active' ? "No hay domicilios activos" : "No hay domicilios anulados"}
-              </p>
+              <p className="text-slate-300 font-black uppercase text-xs tracking-widest">Sin registros</p>
             </div>
           ) : (
             filteredDeliveries.map((delivery) => (
@@ -666,15 +624,13 @@ export default function DeliveriesPage() {
               )}>
                 <CardHeader className="bg-slate-50/50 p-8 border-b border-slate-100">
                   <div className="flex justify-between items-start mb-4">
-                    <div className="flex flex-col gap-2">
-                      <Badge className={cn("font-black text-[10px] px-4 py-1.5 rounded-full uppercase tracking-widest border-none shadow-sm", 
-                        delivery.status === 'Pendiente' ? "bg-orange-500 text-white" : 
-                        delivery.status === 'En Camino' ? "bg-primary text-white" : 
-                        delivery.status === 'Anulado' ? "bg-slate-900 text-white" : "bg-emerald-500 text-white"
-                      )}>
-                        #DOM-{delivery.orderNumber} • {delivery.status}
-                      </Badge>
-                    </div>
+                    <Badge className={cn("font-black text-[10px] px-4 py-1.5 rounded-full uppercase tracking-widest border-none shadow-sm", 
+                      delivery.status === 'Pendiente' ? "bg-orange-500 text-white" : 
+                      delivery.status === 'En Camino' ? "bg-primary text-white" : 
+                      delivery.status === 'Anulado' ? "bg-slate-900 text-white" : "bg-emerald-500 text-white"
+                    )}>
+                      #DOM-{delivery.orderNumber} • {delivery.status}
+                    </Badge>
                     <span className="text-[10px] font-black text-slate-400 uppercase flex items-center gap-2">
                       <Clock className="h-3 w-3" />
                       {delivery.createdAt ? formatDistanceToNow(new Date(delivery.createdAt), { locale: dateLocale }) : "---"}
@@ -709,7 +665,7 @@ export default function DeliveriesPage() {
                         <li key={idx} className="flex justify-between items-center">
                           <div className="flex items-center gap-2">
                             <span className="h-5 w-5 rounded-md bg-slate-50 flex items-center justify-center text-[9px] font-black text-slate-500">{item.quantity}</span>
-                            <span className="text-[10px] font-bold text-slate-600 uppercase truncate max-w-[1400px]">{item.name}</span>
+                            <span className="text-[10px] font-bold text-slate-600 uppercase truncate max-w-[120px]">{item.name}</span>
                           </div>
                           <span className="text-[10px] font-black text-slate-400">{formatCurrencyDetailed(item.price * item.quantity)}</span>
                         </li>
@@ -719,14 +675,12 @@ export default function DeliveriesPage() {
 
                   <div className="flex justify-between items-end border-t border-slate-50 pt-6">
                     <div className="space-y-1">
-                      <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Total recaudado</p>
+                      <p className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Total</p>
                       <p className="text-2xl font-black text-primary tracking-tighter">{formatCurrencyDetailed(delivery.total)}</p>
                     </div>
-                    <div className="flex gap-2">
-                      <Button variant="ghost" size="icon" className="rounded-xl h-10 w-10 text-slate-200 hover:text-primary transition-all" onClick={() => handlePrint(delivery)}>
-                        <Printer className="h-5 w-5" />
-                      </Button>
-                    </div>
+                    <Button variant="ghost" size="icon" className="rounded-xl h-10 w-10 text-slate-200 hover:text-primary" onClick={() => handlePrint(delivery)}>
+                      <Printer className="h-5 w-5" />
+                    </Button>
                   </div>
                 </CardContent>
                 <CardFooter className="p-8 pt-0 bg-white">
@@ -734,21 +688,21 @@ export default function DeliveriesPage() {
                     {delivery.status === 'Pendiente' && (
                       <>
                         <Button className="w-full bg-primary h-11 rounded-xl font-black text-[9px] uppercase tracking-widest" onClick={() => updateStatus(delivery.id, "En Camino")}>
-                          Marcar en Camino
+                          En Camino
                         </Button>
                         <Button 
                           variant="outline" 
                           className="w-full border-destructive text-destructive h-11 rounded-xl font-black text-[9px] uppercase tracking-widest"
                           onClick={() => handleOpenCancelDialog(delivery)}
                         >
-                          Anular Pedido
+                          Anular
                         </Button>
                       </>
                     )}
                     {delivery.status === 'En Camino' && (
                       <>
                         <Button className="w-full bg-emerald-500 h-11 rounded-xl font-black text-[9px] uppercase tracking-widest" onClick={() => updateStatus(delivery.id, "Entregado")}>
-                          Confirmar Entrega
+                          Entregado
                         </Button>
                         <Button 
                           variant="outline" 
@@ -765,18 +719,13 @@ export default function DeliveriesPage() {
                       </div>
                     )}
                     {delivery.status === 'Anulado' && (
-                      <>
-                        <div className="col-span-1 flex items-center justify-center gap-2 py-3 bg-slate-900 rounded-xl text-white font-black text-[9px] uppercase">
-                          <XCircle className="h-4 w-4" /> Anulado
-                        </div>
-                        <Button variant="outline" className="w-full border-primary text-primary h-11 rounded-xl font-black text-[9px] uppercase tracking-widest" onClick={() => updateStatus(delivery.id, "Pendiente")}>
-                          <RotateCcw className="h-3 w-3 mr-2" /> Restaurar
-                        </Button>
-                      </>
+                      <div className="col-span-2 flex items-center justify-center gap-2 py-3 bg-slate-900 rounded-xl text-white font-black text-[9px] uppercase">
+                        <XCircle className="h-4 w-4" /> Anulado
+                      </div>
                     )}
                     {delivery.status !== 'Entregado' && delivery.status !== 'Anulado' && (
                       <Button variant="outline" className="col-span-2 w-full border-slate-100 h-11 rounded-xl font-black text-[9px] uppercase tracking-widest" onClick={() => window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(delivery.address)}`, '_blank')}>
-                        <Navigation className="h-3 w-3 mr-2" /> Ver Ruta en Mapas
+                        <Navigation className="h-3 w-3 mr-2" /> Ver Ruta
                       </Button>
                     )}
                   </div>
@@ -787,63 +736,51 @@ export default function DeliveriesPage() {
         </div>
       )}
 
-      {/* DIÁLOGO DE ANULACIÓN MAESTRO */}
       <Dialog open={isCancelDialogOpen} onOpenChange={setIsCancelDialogOpen}>
         <DialogContent className="max-w-md rounded-[2.5rem] p-10 bg-white border-none shadow-2xl">
           <DialogHeader className="space-y-4">
-            <div className="h-16 w-16 bg-destructive/10 text-destructive rounded-[1.5rem] flex items-center justify-center shadow-inner">
+            <div className="h-16 w-16 bg-destructive/10 text-destructive rounded-[1.5rem] flex items-center justify-center">
               <AlertTriangle className="h-8 w-8" />
             </div>
-            <div className="space-y-1">
-              <DialogTitle className="text-2xl font-black uppercase tracking-tighter text-slate-900">Protocolo de Anulación</DialogTitle>
-              <DialogDescription className="text-xs font-bold text-slate-400 italic">
-                Sede: {effectiveVenueName} • Auditoría Obligatoria
-              </DialogDescription>
-            </div>
+            <DialogTitle className="text-2xl font-black uppercase tracking-tighter text-slate-900">Protocolo de Anulación</DialogTitle>
           </DialogHeader>
 
           <div className="py-8 space-y-6">
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Confirmar # de Domicilio</Label>
-              <div className="relative">
-                <Hash className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-300" />
-                <Input 
-                  placeholder={`Escribe ${cancellingDelivery?.orderNumber} para confirmar`}
-                  value={confirmOrderNum}
-                  onChange={(e) => setConfirmOrderNum(e.target.value)}
-                  className="h-14 pl-12 rounded-2xl bg-slate-50 border-none font-black text-sm uppercase focus:ring-2 focus:ring-destructive/20"
-                />
-              </div>
+              <Input 
+                placeholder={`Escribe ${cancellingDelivery?.orderNumber} para confirmar`}
+                value={confirmOrderNum}
+                onChange={(e) => setConfirmOrderNum(e.target.value)}
+                className="h-14 rounded-2xl bg-slate-50 border-none font-black text-sm uppercase"
+              />
             </div>
 
             <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Motivo de la Anulación</Label>
-              <div className="relative">
-                <ClipboardList className="absolute left-4 top-6 h-4 w-4 text-slate-300" />
-                <Textarea 
-                  placeholder="Ej: Cliente no respondió, error en dirección, pedido duplicado..."
-                  value={cancelReason}
-                  onChange={(e) => setCancelReason(e.target.value)}
-                  className="h-32 pl-12 pt-5 rounded-2xl bg-slate-50 border-none font-bold text-xs uppercase resize-none focus:ring-2 focus:ring-destructive/20"
-                />
-              </div>
+              <Label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Motivo</Label>
+              <Textarea 
+                placeholder="Motivo de la baja..."
+                value={cancelReason}
+                onChange={(e) => setCancelReason(e.target.value)}
+                className="h-32 rounded-2xl bg-slate-50 border-none font-bold text-xs uppercase resize-none"
+              />
             </div>
           </div>
 
           <DialogFooter className="flex flex-col gap-3">
             <Button 
-              className="w-full h-16 bg-destructive hover:bg-destructive/90 text-white rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-destructive/20 transition-all active:scale-95 disabled:opacity-30"
+              className="w-full h-16 bg-destructive hover:bg-destructive/90 text-white rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-destructive/20"
               onClick={confirmCancellation}
               disabled={loading || !cancelReason.trim() || confirmOrderNum !== cancellingDelivery?.orderNumber.toString()}
             >
-              {loading ? <Loader2 className="animate-spin h-5 w-5" /> : "Ejecutar Anulación de Registro"}
+              {loading ? <Loader2 className="animate-spin h-5 w-5" /> : "Ejecutar Anulación"}
             </Button>
             <Button 
               variant="ghost" 
               className="w-full h-12 font-black text-[10px] uppercase text-slate-400"
               onClick={() => setIsCancelDialogOpen(false)}
             >
-              Mantener Pedido Activo
+              Cerrar
             </Button>
           </DialogFooter>
         </DialogContent>
