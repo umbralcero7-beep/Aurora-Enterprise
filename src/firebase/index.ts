@@ -8,10 +8,11 @@ import {
   initializeFirestore, 
   persistentLocalCache, 
   persistentMultipleTabManager,
-  Firestore
-} from 'firebase/firestore'
+  Firestore,
+  memoryLocalCache
+} from 'firebase/firestore';
 
-// Singleton para mantener las instancias y evitar re-inicializaciones costosas o errores de aserción
+// Singleton para mantener las instancias y evitar re-inicializaciones costosas
 let sdkInstance: { firebaseApp: FirebaseApp; auth: Auth; firestore: Firestore } | null = null;
 
 export function initializeFirebase() {
@@ -21,48 +22,48 @@ export function initializeFirebase() {
   
   if (!getApps().length) {
     try {
-      // Intento de inicialización vía variables de entorno de App Hosting
-      firebaseApp = initializeApp();
+      firebaseApp = initializeApp(firebaseConfig);
     } catch (e) {
-      if (process.env.NODE_ENV === "production") {
-        console.warn('Automatic initialization failed. Falling back to config.', e);
-      }
+      console.error('Firebase initialization error:', e);
       firebaseApp = initializeApp(firebaseConfig);
     }
   } else {
     firebaseApp = getApp();
   }
 
-  sdkInstance = getSdks(firebaseApp);
-  return sdkInstance;
-}
-
-export function getSdks(firebaseApp: FirebaseApp) {
   const isBrowser = typeof window !== 'undefined';
   let firestore: Firestore;
 
   if (isBrowser) {
     try {
-      // En v11, initializeFirestore es el estándar para configurar persistencia
+      // Intentamos inicializar con persistencia para modo Offline
       firestore = initializeFirestore(firebaseApp, {
         localCache: persistentLocalCache({
           tabManager: persistentMultipleTabManager(),
         }),
       });
     } catch (e) {
-      // Si ya está inicializado, obtenemos la instancia existente para evitar INTERNAL ASSERTION FAILED
+      // Si ya está inicializado o falla (ej: incógnito), obtenemos la instancia estándar
       firestore = getFirestore(firebaseApp);
     }
   } else {
-    // En el servidor (SSR) no hay IndexedDB, usamos inicialización simple
-    firestore = getFirestore(firebaseApp);
+    // En el servidor (SSR) usamos memoria siempre
+    try {
+      firestore = initializeFirestore(firebaseApp, {
+        localCache: memoryLocalCache(),
+      });
+    } catch (e) {
+      firestore = getFirestore(firebaseApp);
+    }
   }
 
-  return {
+  sdkInstance = {
     firebaseApp,
     auth: getAuth(firebaseApp),
     firestore
   };
+
+  return sdkInstance;
 }
 
 export * from './provider';
