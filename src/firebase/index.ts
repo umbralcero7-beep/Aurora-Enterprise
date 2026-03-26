@@ -2,42 +2,64 @@
 
 import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+import { getAuth, Auth } from 'firebase/auth';
 import { 
   initializeFirestore, 
   getFirestore, 
   persistentLocalCache, 
-  persistentMultipleTabManager 
+  persistentMultipleTabManager,
+  Firestore
 } from 'firebase/firestore';
 
+// Instancias compartidas para prevenir inicializaciones múltiples (Patrón Singleton)
+let sharedApp: FirebaseApp | undefined;
+let sharedAuth: Auth | undefined;
+let sharedDb: Firestore | undefined;
+
+/**
+ * Inicializa los servicios de Firebase de forma segura.
+ * Implementa una lógica de caché para evitar el error "initializeFirestore() has already been called".
+ */
 export function initializeFirebase() {
-  let app: FirebaseApp;
-  
-  if (!getApps().length) {
-    try {
-      app = initializeApp();
-    } catch (e) {
-      app = initializeApp(firebaseConfig);
+  // 1. Inicializar App
+  if (!sharedApp) {
+    if (getApps().length > 0) {
+      sharedApp = getApp();
+    } else {
+      sharedApp = initializeApp(firebaseConfig);
     }
-  } else {
-    app = getApp();
   }
 
-  const auth = getAuth(app);
-  
-  // Protocolo de Persistencia Atómica para Modo Offline
-  const db = typeof window !== 'undefined' 
-    ? initializeFirestore(app, {
-        localCache: persistentLocalCache({
-          tabManager: persistentMultipleTabManager()
-        })
-      })
-    : getFirestore(app);
+  // 2. Inicializar Auth
+  if (!sharedAuth) {
+    sharedAuth = getAuth(sharedApp);
+  }
+
+  // 3. Inicializar Firestore con persistencia local si estamos en el navegador
+  if (!sharedDb) {
+    if (typeof window !== 'undefined') {
+      try {
+        // Intentar inicialización con caché persistente (Modo Offline Atómico)
+        sharedDb = initializeFirestore(sharedApp, {
+          localCache: persistentLocalCache({
+            tabManager: persistentMultipleTabManager()
+          })
+        });
+      } catch (e) {
+        // Si ya fue inicializado por otro proceso, recuperamos la instancia existente
+        console.warn("Firestore ya inicializado, recuperando instancia...");
+        sharedDb = getFirestore(sharedApp);
+      }
+    } else {
+      // En el servidor (SSR) usamos la inicialización estándar
+      sharedDb = getFirestore(sharedApp);
+    }
+  }
 
   return {
-    firebaseApp: app,
-    auth,
-    firestore: db
+    firebaseApp: sharedApp,
+    auth: sharedAuth,
+    firestore: sharedDb
   };
 }
 
