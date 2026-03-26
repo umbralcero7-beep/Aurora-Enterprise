@@ -154,9 +154,20 @@ export default function FiscalControlPage() {
     }
   }, [reports, reportsLoading, mounted]);
 
-  const sessionInvoices = useMemo(() => (allInvoices || []).filter(inv => (inv.timestamp || "") > sessionStartIso), [allInvoices, sessionStartIso])
-  const sessionDeliveries = useMemo(() => (allDeliveries || []).filter(d => (d.createdAt || "") > sessionStartIso), [allDeliveries, sessionStartIso])
-  const sessionExpenses = useMemo(() => (allExpenses || []).filter(e => (e.createdAt || "") > sessionStartIso), [allExpenses, sessionStartIso])
+  const sessionInvoices = useMemo(() => {
+    if (!allInvoices || !sessionStartIso) return [];
+    return allInvoices.filter(inv => (inv.timestamp || "") > sessionStartIso);
+  }, [allInvoices, sessionStartIso]);
+
+  const sessionDeliveries = useMemo(() => {
+    if (!allDeliveries || !sessionStartIso) return [];
+    return allDeliveries.filter(d => (d.createdAt || "") > sessionStartIso);
+  }, [allDeliveries, sessionStartIso]);
+
+  const sessionExpenses = useMemo(() => {
+    if (!allExpenses || !sessionStartIso) return [];
+    return allExpenses.filter(e => (e.createdAt || "") > sessionStartIso);
+  }, [allExpenses, sessionStartIso]);
 
   const stats = useMemo(() => {
     const itemMap: Record<string, { name: string, quantity: number, total: number }> = {}
@@ -213,8 +224,6 @@ export default function FiscalControlPage() {
     if (typeof window === 'undefined') return;
     const windowPrint = window.open('', '', 'width=600,height=800');
     if (windowPrint) {
-      const formattedDate = format(new Date(report.timestamp), 'dd-MM-yyyy');
-      
       windowPrint.document.write(`
         <html>
           <head>
@@ -451,7 +460,10 @@ export default function FiscalControlPage() {
               <div className="flex items-center justify-between p-4 bg-emerald-50 rounded-2xl border border-emerald-100"><div className="flex items-center gap-3"><Banknote className="h-5 w-5 text-emerald-600" /><span className="text-[10px] font-black text-emerald-800 uppercase">Efectivo</span></div><span className="text-lg font-black text-emerald-900">{formatCurrencyDetailed(stats.cash)}</span></div>
               <div className="flex items-center justify-between p-4 bg-blue-50 rounded-2xl border border-blue-100"><div className="flex items-center gap-3"><CreditCard className="h-5 w-5 text-blue-600" /><span className="text-[10px] font-black text-blue-800 uppercase">Datáfono</span></div><span className="text-lg font-black text-blue-900">{formatCurrencyDetailed(stats.card)}</span></div>
               <div className="flex items-center justify-between p-4 bg-purple-50 rounded-2xl border border-purple-100"><div className="flex items-center gap-3"><Smartphone className="h-5 w-5 text-purple-600" /><span className="text-[10px] font-black text-purple-800 uppercase">Nequi</span></div><span className="text-lg font-black text-purple-900">{formatCurrencyDetailed(stats.digital)}</span></div>
-              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex gap-3 items-center"><Info className="h-4 w-4 text-primary shrink-0" /><p className="text-[8px] font-bold text-slate-500 uppercase italic">Concilia los vouchers antes de cerrar.</p></div>
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 flex gap-3 items-center">
+                <Info className="h-4 w-4 text-primary shrink-0" />
+                <p className="text-[8px] font-bold text-slate-500 uppercase italic">Concilia los vouchers antes de cerrar.</p>
+              </div>
             </CardContent>
           </Card>
         </div>

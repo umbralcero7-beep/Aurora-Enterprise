@@ -104,7 +104,7 @@ export default function ReportsPage() {
   useEffect(() => {
     if (!mounted || reportsLoading) return;
     
-    if (lastZReport) {
+    if (lastZReport && lastZReport.timestamp) {
       setSessionStartIso(lastZReport.timestamp);
     } else {
       const d = new Date()
