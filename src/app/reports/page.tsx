@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect, useMemo } from "react"
@@ -60,16 +59,16 @@ export default function ReportsPage() {
   const { toast } = useToast()
   
   const [mounted, setMounted] = useState(false)
-  
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
+  const [sessionStartIso, setSessionStartIso] = useState<string>("")
   const [chatInput, setChatInput] = useState("")
   const [chatLoading, setChatLoading] = useState(false)
   const [messages, setMessages] = useState<any[]>([
     { role: 'assistant', content: "Soy Cero. He activado el panel de consolidación global. ¿Deseas auditar el ROI consolidado o generar la checklist de inventario?" }
   ])
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   const emailLower = user?.email?.toLowerCase();
   const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
@@ -95,19 +94,24 @@ export default function ReportsPage() {
     )
   }, [db, effectiveBusinessId])
 
-  const { data: reports } = useCollection(fiscalReportsRef)
+  const { data: reports, isLoading: reportsLoading } = useCollection(fiscalReportsRef)
 
   // Obtener el último reporte Z para extraer los productos vendidos
   const lastZReport = useMemo(() => {
     return (reports || []).find(r => r.type === 'Z');
   }, [reports])
 
-  const sessionStartIso = useMemo(() => {
-    if (lastZReport) return lastZReport.timestamp;
-    const d = new Date()
-    d.setHours(0, 0, 0, 0)
-    return d.toISOString()
-  }, [lastZReport])
+  useEffect(() => {
+    if (!mounted || reportsLoading) return;
+    
+    if (lastZReport) {
+      setSessionStartIso(lastZReport.timestamp);
+    } else {
+      const d = new Date()
+      d.setHours(0, 0, 0, 0)
+      setSessionStartIso(d.toISOString())
+    }
+  }, [lastZReport, reportsLoading, mounted])
 
   const invoicesRef = useMemoFirebase(() => {
     if (!db || !effectiveBusinessId) return null
@@ -129,21 +133,17 @@ export default function ReportsPage() {
   const { data: allDeliveries } = useCollection(deliveriesRef)
 
   const currentSessionInvoices = useMemo(() => {
-    if (!allInvoices) return []
+    if (!allInvoices || !sessionStartIso) return []
     return allInvoices.filter(inv => (inv.timestamp || "") > sessionStartIso)
   }, [allInvoices, sessionStartIso])
 
   const currentSessionDeliveries = useMemo(() => {
-    if (!allDeliveries) return []
+    if (!allDeliveries || !sessionStartIso) return []
     return allDeliveries.filter(d => (d.createdAt || "") > sessionStartIso && d.status !== 'Anulado')
   }, [allDeliveries, sessionStartIso])
 
   const stats = useMemo(() => {
     const itemMap: Record<string, { name: string, quantity: number }> = {}
-    
-    // Si estamos viendo una sesión ya cerrada (basada en el último Z), usamos esos datos.
-    // Si la sesión está abierta, consolidamos en tiempo real.
-    const itemsToProcess = currentSessionInvoices.length > 0 ? [...currentSessionInvoices] : [];
     
     currentSessionInvoices.forEach(inv => {
       inv.items?.forEach((item: any) => {
@@ -173,12 +173,12 @@ export default function ReportsPage() {
   }, [currentSessionInvoices, currentSessionDeliveries])
 
   const printInventoryChecklist = () => {
+    if (typeof window === 'undefined') return;
     const windowPrint = window.open('', '', 'width=600,height=800');
     if (windowPrint) {
       const formattedDate = format(new Date(), 'dd-MM-yyyy');
       const docTitle = `Checklist_Inventario_Auditada_${formattedDate}`;
       
-      // Si la sesión está limpia, intentar usar los datos del último Reporte Z
       const activeItemSales = stats.itemSales.length > 0 ? stats.itemSales : (lastZReport?.itemSales || []);
 
       windowPrint.document.write(`
@@ -254,7 +254,7 @@ export default function ReportsPage() {
       const res = await analyzeInventory({ query: userMsg.content, currentInventory: [] })
       setMessages(prev => [...prev, { role: 'assistant', content: res.response }])
     } catch (error) {
-      setMessages(prev => [...prev, { role: 'assistant', content: "Reconectando..." }])
+      setMessages(prev => [...prev, { role: 'assistant', content: "Reconectando con el núcleo..." }])
     } finally { setChatLoading(false) }
   }
 
@@ -340,7 +340,7 @@ export default function ReportsPage() {
                     </div>
                     <div>
                       <p className="text-xs font-black text-slate-900 uppercase">Balance de Ventas por Producto</p>
-                      <p className="text-[9px] text-slate-400 font-bold uppercase">Sincronización: {format(new Date(), 'dd/MM/yyyy')}</p>
+                      <p className="text-[9px] text-slate-400 font-bold uppercase">Ciclo Actual de Auditoría</p>
                     </div>
                   </div>
                   <Button className="bg-primary hover:bg-primary/90 h-10 rounded-xl font-black text-[9px] uppercase tracking-widest px-6" onClick={printInventoryChecklist}>
@@ -384,13 +384,20 @@ export default function ReportsPage() {
                       {msg.content}
                     </div>
                   ))}
+                  {chatLoading && <div className="animate-pulse text-primary font-black text-[8px] uppercase">Procesando consulta BI...</div>}
                 </div>
               </ScrollArea>
             </CardContent>
             <CardFooter className="p-8 border-t border-white/5">
               <form onSubmit={handleChatSend} className="flex gap-2 w-full">
-                <Input placeholder="Consultar métricas..." value={chatInput} onChange={e => setChatInput(e.target.value)} className="bg-white/5 border-white/10 h-12 text-white text-[10px]" />
-                <Button type="submit" className="h-12 w-12 bg-primary shrink-0"><Send className="h-4 w-4" /></Button>
+                <Input 
+                  placeholder="Consultar métricas..." 
+                  value={chatInput} 
+                  onChange={e => setChatInput(e.target.value)} 
+                  className="bg-white/5 border-white/10 h-12 text-white text-[10px]" 
+                  disabled={chatLoading}
+                />
+                <Button type="submit" className="h-12 w-12 bg-primary shrink-0" disabled={chatLoading}><Send className="h-4 w-4" /></Button>
               </form>
             </CardFooter>
           </Card>

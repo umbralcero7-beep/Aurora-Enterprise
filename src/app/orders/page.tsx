@@ -1,7 +1,6 @@
-
 "use client"
 
-import { useState, useMemo } from "react"
+import { useState, useMemo, useEffect } from "react"
 import { 
   Clock, 
   Search, 
@@ -43,7 +42,12 @@ export default function OrdersPage() {
   const db = useFirestore()
   const { user } = useUser()
   const { toast } = useToast()
+  const [mounted, setMounted] = useState(false)
   const [searchTerm, setSearchTerm] = useState("")
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   const userProfileRef = useMemoFirebase(() => {
     if (!db || !user?.email) return null;
@@ -85,12 +89,14 @@ export default function OrdersPage() {
     })
   }, [orders])
 
-  const filteredOrders = sortedOrders.filter(order => 
-    order.tableNumber?.toString().includes(searchTerm) ||
-    order.waiterName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    order.assignedVenue?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    order.orderNumber?.toString().includes(searchTerm)
-  )
+  const filteredOrders = useMemo(() => {
+    return sortedOrders.filter(order => 
+      order.tableNumber?.toString().includes(searchTerm) ||
+      order.waiterName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      order.assignedVenue?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      order.orderNumber?.toString().includes(searchTerm)
+    )
+  }, [sortedOrders, searchTerm])
 
   const updateOrderStatus = (order: any) => {
     if (!db) return
@@ -99,7 +105,6 @@ export default function OrdersPage() {
     if (order.status === "Preparing") newStatus = "Ready"
     if (order.status === "Ready" || order.status === "Closed") return
 
-    // Actualización proactiva para soporte IndexedDB
     updateDoc(doc(db, "orders", order.id), { status: newStatus })
       .catch(async (err) => {
         errorEmitter.emit('permission-error', new FirestorePermissionError({
@@ -138,6 +143,8 @@ export default function OrdersPage() {
   }
 
   const dateLocale = language === 'es' ? es : enUS
+
+  if (!mounted) return null;
 
   return (
     <div className="p-6 md:p-10 space-y-10 bg-white min-h-full font-body max-w-[1600px] mx-auto">

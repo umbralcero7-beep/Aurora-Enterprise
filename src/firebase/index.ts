@@ -16,7 +16,7 @@ import {
 let sdkInstance: { firebaseApp: FirebaseApp; auth: Auth; firestore: Firestore } | null = null;
 
 export function initializeFirebase() {
-  // Patrón singleton para evitar múltiples inicializaciones en HMR
+  // Patrón singleton para evitar múltiples inicializaciones en entornos SSR/HMR
   if (sdkInstance) return sdkInstance;
 
   let firebaseApp: FirebaseApp;
@@ -47,7 +47,7 @@ export function initializeFirebase() {
       firestore = getFirestore(firebaseApp);
     }
   } else {
-    // Configuración para el servidor (SSR): Solo memoria
+    // Configuración para el servidor (SSR): Solo memoria para evitar errores de hidratación
     try {
       firestore = initializeFirestore(firebaseApp, {
         localCache: memoryLocalCache(),
