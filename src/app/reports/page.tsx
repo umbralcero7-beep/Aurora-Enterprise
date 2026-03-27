@@ -2,28 +2,16 @@
 
 import { useState, useEffect, useMemo } from "react"
 import { 
-  DollarSign, 
-  Target,
-  TrendingUp,
-  Send,
-  Loader2,
-  ShieldCheck,
-  Terminal,
-  WifiOff,
-  ClipboardCheck,
-  Printer,
-  PackageCheck,
-  BrainCircuit,
-  X,
-  FileSpreadsheet,
-  Globe,
-  Activity,
-  Layers,
-  BarChart3,
-  Truck,
-  ShoppingBag,
-  History,
-  CheckCircle2
+  TrendingUp, 
+  Send, 
+  Loader2, 
+  Printer, 
+  BrainCircuit, 
+  FileSpreadsheet, 
+  Globe, 
+  Activity, 
+  Truck, 
+  ShoppingBag
 } from "lucide-react"
 import { 
   Card, 
@@ -37,26 +25,15 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { 
-  Dialog, 
-  DialogContent, 
-  DialogHeader, 
-  DialogTitle, 
-  DialogDescription, 
-  DialogFooter
-} from "@/components/ui/dialog"
 import { useFirestore, useMemoFirebase, useUser, useDoc, useCollection } from "@/firebase"
 import { collection, query, where, orderBy, doc, limit } from "firebase/firestore"
 import { analyzeInventory } from "@/ai/flows/inventory-analyst-flow"
 import { cn, formatCurrencyDetailed } from "@/lib/utils"
-import * as XLSX from 'xlsx'
-import { useToast } from "@/hooks/use-toast"
 import { format } from "date-fns"
 
 export default function ReportsPage() {
   const db = useFirestore()
   const { user } = useUser()
-  const { toast } = useToast()
   
   const [mounted, setMounted] = useState(false)
   const [sessionStartIso, setSessionStartIso] = useState<string>("")
@@ -70,15 +47,15 @@ export default function ReportsPage() {
     setMounted(true)
   }, [])
 
-  const emailLower = user?.email?.toLowerCase();
-  const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
-
   const userProfileRef = useMemoFirebase(() => {
     if (!db || !user?.email) return null;
     return doc(db, "users", user.email.toLowerCase());
   }, [db, user?.email]);
 
   const { data: profile } = useDoc(userProfileRef);
+
+  const emailLower = user?.email?.toLowerCase();
+  const isSuperUser = emailLower === 'umbralcero7@gmail.com' || emailLower === 'amaroisaias611@gmail.com';
 
   const isSupport = profile?.role === 'SUPPORT' || isSuperUser;
   const effectiveBusinessId = profile?.businessId || (isSuperUser ? 'matu' : null);
@@ -329,7 +306,7 @@ export default function ReportsPage() {
                 <CardTitle className="text-xl font-black text-slate-900 uppercase">Auditoría de Insumos (Post-Cierre)</CardTitle>
                 <CardDescription className="text-[10px] font-black text-slate-400 uppercase mt-1">Checklist auto-generada con los platos y bebidas vendidos.</CardDescription>
               </div>
-              <ClipboardCheck className="h-8 w-8 text-primary" />
+              <FileSpreadsheet className="h-8 w-8 text-primary" />
             </CardHeader>
             <CardContent className="p-0 space-y-8">
               <div className="p-8 border-2 border-dashed rounded-3xl bg-slate-50/50 space-y-6">

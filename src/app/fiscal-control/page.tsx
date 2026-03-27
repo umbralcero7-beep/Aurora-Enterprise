@@ -3,42 +3,23 @@
 import { useState, useMemo, useEffect } from "react"
 import { 
   FileText, 
-  Printer, 
   History, 
-  AlertCircle, 
-  CheckCircle2, 
   Loader2, 
   Zap,
   ShieldCheck,
   Banknote,
   CreditCard,
   Smartphone,
-  TrendingUp,
-  ClipboardCheck,
-  PackageCheck,
-  BrainCircuit,
-  Calculator,
-  X,
-  AlertTriangle,
-  Truck,
-  ShoppingBag,
-  ListOrdered,
-  Hash,
   Wallet,
   Info,
-  Coins,
-  Receipt,
-  MinusCircle,
-  ArrowRight,
-  RotateCcw
+  ArrowRight
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { 
   Card, 
   CardContent, 
   CardHeader, 
-  CardTitle, 
-  CardDescription 
+  CardTitle 
 } from "@/components/ui/card"
 import {
   Table,
@@ -54,7 +35,7 @@ import { Label } from "@/components/ui/label"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { useLanguage } from "@/context/language-context"
 import { useCollection, useFirestore, useUser, useMemoFirebase, useDoc, useAuth } from "@/firebase"
-import { collection, query, orderBy, getDocs, where, doc, setDoc, limit } from "firebase/firestore"
+import { collection, query, orderBy, where, doc, setDoc, limit } from "firebase/firestore"
 import { signOut } from "firebase/auth"
 import { format } from "date-fns"
 import { es, enUS } from "date-fns/locale"
@@ -63,7 +44,6 @@ import {
   DialogContent, 
   DialogHeader, 
   DialogTitle, 
-  DialogDescription, 
   DialogFooter
 } from "@/components/ui/dialog"
 import { useToast } from "@/hooks/use-toast"
@@ -84,14 +64,12 @@ export default function FiscalControlPage() {
   const [generating, setGenerating] = useState<string | null>(null)
   const [reportPreview, setReportPreview] = useState<any | null>(null)
   const [isPreviewOpen, setIsPreviewOpen] = useState(false)
-  const [isClosureSuccessOpen, setIsClosureSuccessOpen] = useState(false)
   
   const [zStep, setZStep] = useState(1)
   const [cashBase, setCashBase] = useState<string>("0")
   const [cashPhysical, setCashPhysical] = useState<string>("")
   const [showZDialog, setShowZDialog] = useState(false)
   
-  // Hydration state para evitar errores de fecha servidor/cliente
   const [sessionStartIso, setSessionStartIso] = useState<string>("")
 
   useEffect(() => {
@@ -140,7 +118,6 @@ export default function FiscalControlPage() {
   const { data: allExpenses } = useCollection(expensesRef)
   const { data: reports, isLoading: reportsLoading } = useCollection(fiscalReportsRef)
 
-  // Establecer el inicio de sesión de forma segura para evitar hidratación fallida
   useEffect(() => {
     if (!mounted || reportsLoading) return;
     
@@ -255,6 +232,15 @@ export default function FiscalControlPage() {
                 <tr><td>RECAUDO POS:</td><td align="right">$${report.posTotal.toLocaleString()}</td></tr>
                 <tr><td>DOMICILIOS EXITOSOS:</td><td align="right">${report.deliveryCount}</td></tr>
                 <tr><td>RECAUDO DOM:</td><td align="right">$${report.deliveryTotal.toLocaleString()}</td></tr>
+              </table>
+            </div>
+
+            <div class="section">
+              <span class="section-title">DETALLE DE PRODUCTOS</span>
+              <table>
+                ${(report.itemSales || []).map((item: any) => `
+                  <tr><td>${item.quantity}x ${item.name.toUpperCase()}</td><td align="right">$${item.total ? item.total.toLocaleString() : '---'}</td></tr>
+                `).join('')}
               </table>
             </div>
 
@@ -376,11 +362,11 @@ export default function FiscalControlPage() {
           <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-1 italic">Protocolo de Cierre Maestro Auditado.</p>
         </div>
         <div className="flex gap-3">
-          <Button variant="outline" className="rounded-xl h-12 border-primary text-primary font-black text-[9px] uppercase tracking-widest px-6" onClick={() => generateReport('X')}>
-            <Zap className="mr-2 h-4 w-4" /> Reporte Parcial (X)
+          <Button variant="outline" className="rounded-xl h-12 border-primary text-primary font-black text-[9px] uppercase tracking-widest px-6" onClick={() => generateReport('X')} disabled={!!generating}>
+            {generating === 'X' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Zap className="mr-2 h-4 w-4" />} Reporte Parcial (X)
           </Button>
-          <Button className="bg-primary hover:bg-primary/90 rounded-xl h-12 font-black text-[9px] uppercase tracking-widest px-8 shadow-xl shadow-primary/20" onClick={() => generateReport('Z')}>
-            <ShieldCheck className="mr-2 h-4 w-4" /> Cerrar Jornada (Z)
+          <Button className="bg-primary hover:bg-primary/90 rounded-xl h-12 font-black text-[9px] uppercase tracking-widest px-8 shadow-xl shadow-primary/20" onClick={() => generateReport('Z')} disabled={!!generating}>
+            {generating === 'Z' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldCheck className="mr-2 h-4 w-4" />} Cerrar Jornada (Z)
           </Button>
         </div>
       </div>

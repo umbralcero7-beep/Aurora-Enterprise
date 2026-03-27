@@ -45,9 +45,9 @@ export function initializeFirebase() {
             tabManager: persistentMultipleTabManager()
           })
         });
-      } catch (e) {
-        // Si ya fue inicializado por otro proceso, recuperamos la instancia existente
-        console.warn("Firestore ya inicializado, recuperando instancia...");
+      } catch (e: any) {
+        // Si ya fue inicializado por otro proceso o con diferentes opciones, recuperamos la instancia existente
+        console.warn("Firestore ya inicializado o conflicto de opciones, recuperando instancia activa...");
         sharedDb = getFirestore(sharedApp);
       }
     } else {
